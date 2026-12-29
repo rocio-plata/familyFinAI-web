@@ -15,3 +15,18 @@ services:
       - type: rewrite
         source: /*
         destination: /index.html
+    headers:
+      # Solo contenido propio y sin poder incrustarse en otras páginas. vite.config.ts aplica estas
+      # mismas cabeceras en `preview`, así que las pruebas de navegador las verifican.
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /*
+        name: Permissions-Policy
+        value: camera=(), microphone=(), geolocation=(), payment=(), usb=()

@@ -26,6 +26,8 @@ function failureMessage(error: unknown) {
   if (error instanceof ApiError) {
     if (error.code === "IDENTITY.INVALID_CREDENTIALS") return { text: errors.credentials };
     if (error.code === "IDENTITY.EMAIL_ALREADY_REGISTERED") return { text: errors.emailTaken };
+    if (error.code === "HTTP.TOO_MANY_REQUESTS") return { text: errors.tooMany };
+    if (error.code === "IDENTITY.WEAK_PASSWORD") return { text: errors.passwordCommon };
     if (error.kind === "network") return { text: errors.offline, retry: true };
   }
   return { text: errors.generic, retry: true };

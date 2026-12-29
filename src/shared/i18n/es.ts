@@ -56,6 +56,9 @@ export const texts = {
       credentials: "Correo o contraseña incorrectos.",
       emailTaken:
         "No pudimos crear la cuenta con esos datos. Si ya tienes una cuenta, inicia sesión.",
+      tooMany: "Demasiados intentos. Vuelve a intentarlo más tarde.",
+      // la web ya exige la longitud: el servidor solo la rechaza por ser muy usada
+      passwordCommon: "Esa contraseña es demasiado fácil de adivinar. Usa otra.",
       offline: "Sin conexión. Revisa tu red e inténtalo de nuevo.",
       generic: "No pudimos completar la operación. Inténtalo de nuevo.",
     },
