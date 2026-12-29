@@ -11,8 +11,11 @@ const failure = (status: number, error: string) => json(status, { error, message
 // cada ruta consume sus respuestas en orden
 function fakeFetch(routes: Record<string, Reply[]>) {
   const calls: { path: string; token: string | null; body: unknown }[] = [];
+  const order: string[] = [];
   const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const path = String(input);
+    order.push(path);
+    if (path === HEALTH) return new Response(JSON.stringify({ status: "ok" }));
     const headers = new Headers(init?.headers);
     calls.push({
       path,
@@ -28,7 +31,7 @@ function fakeFetch(routes: Record<string, Reply[]>) {
     });
   });
   const count = (path: string) => calls.filter((call) => call.path === path).length;
-  return { fetch, calls, count };
+  return { fetch, calls, count, order };
 }
 
 // canales enlazados, como dos pestañas del mismo navegador
@@ -40,6 +43,7 @@ function channelPair(): [SessionChannel, SessionChannel] {
 }
 
 const REFRESH = "/api/auth/web/refresh";
+const HEALTH = "/api/health";
 const LOGIN = "/api/auth/web/login";
 const LOGOUT = "/api/auth/web/logout";
 const DATA = "/api/me/families";
@@ -47,6 +51,16 @@ const DATA = "/api/me/families";
 afterEach(() => vi.useRealTimers());
 
 describe("arranque", () => {
+  test("despierta el servidor antes de enviar la renovación", async () => {
+    // una renovación cortada por una recarga mientras el servidor despierta se tomaría por un robo
+    const api = fakeFetch({ [REFRESH]: [signedIn("a1")] });
+    const session = createSession({ fetch: api.fetch });
+
+    await session.start();
+
+    expect(api.order).toEqual([HEALTH, REFRESH]);
+  });
+
   test("con cookie válida queda con sesión", async () => {
     const api = fakeFetch({ [REFRESH]: [signedIn("a1")] });
     const session = createSession({ fetch: api.fetch });
@@ -161,7 +175,7 @@ describe("acceso y cierre", () => {
     await two.start();
 
     await one.logout();
-    expect(two.getState()).toEqual({ status: "signedOut" });
+    expect(two.getState()).toEqual({ status: "signedOut", loggedOut: true });
 
     await one.login({ email: "c@d.cl", password: "secreta12", remember: true });
     await vi.waitFor(() => expect(two.getState()).toEqual({ status: "signedIn", userId: "u2" }));

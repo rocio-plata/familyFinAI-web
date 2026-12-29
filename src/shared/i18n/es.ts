@@ -36,6 +36,13 @@ export const texts = {
     toRegister: { question: "¿No tienes cuenta?", link: "Crear cuenta" },
     toLogin: { question: "¿Ya tienes cuenta?", link: "Iniciar sesión" },
     retry: "Reintentar",
+    logout: "Cerrar sesión",
+    logoutTitle: "¿Cerrar sesión?",
+    logoutDetail:
+      "Se cerrará tu sesión en este navegador. En tus otros dispositivos seguirá abierta.",
+    logoutBusy: "Cerrando…",
+    logoutOffline: "Necesitas conexión para cerrar sesión.",
+    cancel: "Cancelar",
     checking: "Cargando…",
     slow: "El servidor estaba en reposo: puede tardar alrededor de un minuto.",
     errors: {

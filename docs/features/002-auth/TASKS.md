@@ -13,7 +13,7 @@ validación realizada y la evidencia anotada. Rama del backend: `feat/web-sessio
 | T-03 | Backend: publicar y comprobar la app | Hecha |
 | T-04 | Web: sesión y cliente HTTP | Hecha |
 | T-05 | Web: formularios y rutas protegidas | Hecha |
-| T-06 | Web: cierre, pestañas y aviso de arranque | Pendiente |
+| T-06 | Web: cierre, pestañas y aviso de arranque | Hecha |
 | T-07 | Publicación y pruebas reales | Pendiente |
 | T-08 | Cierre | Pendiente |
 
@@ -63,7 +63,7 @@ validación realizada y la evidencia anotada. Rama del backend: `feat/web-sessio
 - **Depende de:** T-05
 - **Criterios:** CA-11 a CA-14
 - **Validación:** Tests de componentes y Playwright.
-- **Evidencia:** —
+- **Evidencia:** 2026-12-29, rama `feat/auth` (sin commit): `npm test` 44/44, Playwright 34/34 en Chrome y WebKit, `lint` y `build` en verde. Contra el backend local en Chrome: tres pestañas con 24 recargas sin perder la sesión, el cierre en una se refleja en las otras y no quedan cookies ni almacenamiento. Se encontró y corrigió que recargar durante una renovación lenta cerraba todas las sesiones (5 de 5; 0 de 5 tras despertar antes el servidor).
 
 ## T-07: Publicación y pruebas reales
 

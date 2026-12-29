@@ -17,7 +17,8 @@ export function RequireSession() {
 
   if (state.status === "signedIn") return <Outlet />;
   if (state.status === "signedOut") {
-    return <Navigate to={LOGIN_PATH} replace state={{ from: `${pathname}${search}${hash}` }} />;
+    const from = state.loggedOut ? undefined : `${pathname}${search}${hash}`;
+    return <Navigate to={LOGIN_PATH} replace state={{ from }} />;
   }
   return <Pending state={state} />;
 }

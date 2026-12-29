@@ -203,6 +203,8 @@ Escribe Ninguna en las decisiones pendientes cuando estén resueltas. -->
     robo y **cierra también las sesiones nuevas de la app**. Ya ocurre entre dos móviles; no se cambia
     aquí para no alterar el comportamiento de la app.
   - Si se pierde la respuesta de una renovación, la siguiente se trata como robo. También ocurre hoy.
+    Al recargar la web es fácil provocarlo si el servidor está despertando, así que antes de renovar se
+    le despierta con `GET /api/health` (2026-12-29). Queda el riesgo si la propia renovación tarda.
   - Si Render dejara de reenviar cookies, el acceso dejaría de funcionar: se comprueba al publicar.
 - **Decisiones pendientes:** nombre de la rama del backend (propuesta: `feat/web-session`).
 

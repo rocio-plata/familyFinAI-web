@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { describe, expect, test } from "vitest";
@@ -212,5 +212,49 @@ describe("acceso", () => {
     await press(t.retry);
 
     await heading(texts.sections.home);
+  });
+});
+
+describe("cierre de sesión", () => {
+  const LOGOUT = "/api/auth/web/logout";
+
+  async function openDialog(routes: Record<string, Reply[]>) {
+    const api = open("/reportes", { [REFRESH]: [signedIn], ...routes });
+    await heading(texts.sections.reports);
+    await press(texts.header.profile);
+    await press(t.logout);
+    screen.getByRole("dialog", { name: t.logoutTitle });
+    return api;
+  }
+  const confirm = () =>
+    userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: t.logout }));
+
+  test("CA-11 pide confirmación y cancelar no cierra nada", async () => {
+    const api = await openDialog({});
+
+    await press(t.cancel);
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(api.calls.some((call) => call.path === LOGOUT)).toBe(false);
+  });
+
+  test("CA-11 al confirmar vuelve al acceso y después lleva a Inicio", async () => {
+    await openDialog({ [LOGOUT]: [{ status: 204 }], [LOGIN]: [signedIn] });
+
+    await confirm();
+
+    await heading(t.loginTitle);
+    await fillLogin();
+    await press(t.loginSubmit);
+    await heading(texts.sections.home);
+  });
+
+  test("sin red explica por qué no se cerró y sigue dentro", async () => {
+    await openDialog({ [LOGOUT]: ["network"] });
+
+    await confirm();
+
+    expect((await screen.findByRole("alert")).textContent).toBe(t.logoutOffline);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(texts.sections.reports);
   });
 });

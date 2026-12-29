@@ -10,12 +10,14 @@ export type EndReason = "expired" | "security";
 
 export type SessionState =
   | { status: "checking"; slow: boolean }
-  | { status: "signedOut"; reason?: EndReason }
+  /** `loggedOut`: la persona cerró la sesión, así que no se recuerda la sección en la que estaba. */
+  | { status: "signedOut"; reason?: EndReason; loggedOut?: boolean }
   | { status: "signedIn"; userId: string }
   /** No se pudo saber si hay sesión; se reintenta con `start`. */
   | { status: "unreachable"; error: Exclude<ApiErrorKind, "api"> };
 
-export type SessionMessage = { type: "signedIn" } | { type: "signedOut"; reason?: EndReason };
+export type SessionMessage =
+  { type: "signedIn" } | { type: "signedOut"; reason?: EndReason; loggedOut?: boolean };
 
 export type SessionChannel = {
   postMessage(message: SessionMessage): void;
@@ -62,16 +64,24 @@ export function createSession({ fetch, channel, lock = (task) => task() }: Depen
     setState({ status: "signedIn", userId });
   }
 
-  function close(reason?: EndReason) {
+  function close(details: { reason?: EndReason; loggedOut?: boolean } = {}) {
     epoch += 1;
     accessToken = undefined;
-    setState(reason ? { status: "signedOut", reason } : { status: "signedOut" });
+    setState({
+      status: "signedOut",
+      ...(details.reason && { reason: details.reason }),
+      ...(details.loggedOut && { loggedOut: true }),
+    });
   }
 
   function renew(onSlow?: () => void): Promise<void> {
     renewing ??= lock(async () => {
       const startedAt = epoch;
       const wasSignedIn = state.status === "signedIn";
+      // El servidor puede tardar un minuto en despertar. Se espera con una petición inofensiva: si la
+      // página se recargara con la renovación pendiente, la cookie nueva se perdería y el backend
+      // trataría la siguiente como un robo, cerrando todas las sesiones.
+      await apiRequest(fetch, "/api/health", { onSlow });
       try {
         const credentials = (await apiRequest(fetch, "/api/auth/web/refresh", {
           method: "POST",
@@ -82,7 +92,7 @@ export function createSession({ fetch, channel, lock = (task) => task() }: Depen
         const reason = error instanceof ApiError ? END_REASONS[error.code ?? ""] : undefined;
         if (reason && epoch === startedAt) {
           // al arrancar no se distingue una sesión expirada de no haber entrado nunca
-          close(wasSignedIn || reason === "security" ? reason : undefined);
+          close(wasSignedIn || reason === "security" ? { reason } : {});
           if (wasSignedIn) channel?.postMessage({ type: "signedOut", reason });
         }
         throw error;
@@ -131,7 +141,7 @@ export function createSession({ fetch, channel, lock = (task) => task() }: Depen
 
   if (channel) {
     channel.onmessage = ({ data }) => {
-      if (data.type === "signedOut") close(data.reason);
+      if (data.type === "signedOut") close({ reason: data.reason, loggedOut: data.loggedOut });
       // puede ser otra cuenta: se renueva para saber cuál
       else void renew().catch(() => {});
     };
@@ -155,8 +165,8 @@ export function createSession({ fetch, channel, lock = (task) => task() }: Depen
     logout: () =>
       lock(async () => {
         await apiRequest(fetch, "/api/auth/web/logout", { method: "POST" });
-        close();
-        channel?.postMessage({ type: "signedOut" });
+        close({ loggedOut: true });
+        channel?.postMessage({ type: "signedOut", loggedOut: true });
       }),
   };
 }

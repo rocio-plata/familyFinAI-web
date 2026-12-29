@@ -8,6 +8,7 @@ export const failure = (status: number, error: string): Reply => ({ status, body
 export function fakeApi(routes: Record<string, Reply[]>) {
   const calls: { path: string; body: unknown }[] = [];
   async function fetch(path: string, init?: RequestInit) {
+    if (path === "/api/health") return new Response(JSON.stringify({ status: "ok" }));
     calls.push({ path, body: init?.body ? JSON.parse(String(init.body)) : undefined });
     const reply = routes[path]?.shift();
     if (!reply) throw new Error(`Sin respuesta para ${path}`);
