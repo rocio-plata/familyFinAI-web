@@ -4,7 +4,8 @@ Web de FamilyFin AI, para gestionar desde el computador las finanzas de las mism
 la app Android. Consume el mismo backend.
 
 - **Publicada en:** https://familyfinai-web.onrender.com
-- **Estado:** andamiaje (navegación y páginas provisionales). El orden de trabajo está en
+- **Estado:** registro, acceso y sesión; las secciones son todavía páginas provisionales. El orden de
+  trabajo está en
   [`docs/ROADMAP.md`](docs/ROADMAP.md).
 - **Stack:** React, TypeScript y Vite.
 
@@ -16,6 +17,9 @@ Requiere Node 22 (ver `.node-version`).
 npm ci
 npm run dev
 ```
+
+La web llama a la API en `/api`; en desarrollo se reenvía a `http://localhost:3000` (el backend, con
+`npm run dev` en su repositorio). Otro destino: `API_PROXY_TARGET`.
 
 Comprobaciones: `npm run lint`, `npm run build`, `npm test` y `npm run test:e2e` (usa Chrome y Edge
 instalados; Firefox y WebKit se instalan con `npx playwright install firefox webkit`).

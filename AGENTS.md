@@ -55,10 +55,25 @@ persistencia.
 
 - `src/app/`: arranque, rutas (`App.tsx`), disposición (`Layout`, `Header`, `Sidebar`) y la lista de
   secciones (`sections.tsx`), que define el orden del menú.
-- `src/features/<nombre>/`: una carpeta por funcionalidad. Hoy, páginas provisionales.
+- `src/features/<nombre>/`: una carpeta por funcionalidad. Hoy, `auth` y páginas provisionales.
 - `src/shared/`: tema (`theme/theme.css`, colores de la app), textos (`i18n/es.ts`, sin textos fijos
   en componentes) y componentes comunes (`ui/`).
 - Estilos con CSS Modules y variables CSS. El menú se pliega por debajo de 1024 px.
+
+## Sesión y acceso a la API
+
+- La API se llama en el mismo origen (`/api/…`): Render la reescribe al backend (`render.yaml`) y en
+  desarrollo lo hace el proxy de Vite. No hay CORS.
+- `features/auth/session.ts` es la única fuente de la sesión. El acceso vive solo en memoria; la
+  credencial de larga duración está en una cookie `httpOnly` que gestionan las rutas `/auth/web/*`.
+  Nada de la sesión se guarda en el almacenamiento del navegador.
+- Las peticiones con sesión van por `session.request`, que renueva una vez ante un 401 del acceso.
+  No llamar a `fetch` directamente.
+- Las renovaciones van de una en una entre pestañas (Web Locks) y entrar o salir se avisa por
+  `BroadcastChannel`. Antes de renovar se despierta el servidor con `GET /api/health`: **no quitarlo**,
+  una renovación cortada por una recarga hace que el backend cierre todas las sesiones.
+- Al añadir datos de la persona en memoria o en disco, borrarlos al terminar la sesión.
+- Tests: la API se simula (`src/test-api.ts` y `tests/e2e/api-mock.ts`); la CI no tiene backend.
 
 ## Validación
 
