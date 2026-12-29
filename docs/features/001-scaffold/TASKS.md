@@ -7,12 +7,12 @@ validación realizada y la evidencia anotada.
 
 | ID | Objetivo | Estado |
 | --- | --- | --- |
-| T-01 | Proyecto y herramientas | Pendiente |
-| T-02 | Identidad visual y textos | Pendiente |
-| T-03 | Layout, menú, cabecera y rutas | Pendiente |
-| T-04 | Menú plegable y accesibilidad | Pendiente |
-| T-05 | Pruebas en navegadores | Pendiente |
-| T-06 | Integración continua | Pendiente |
+| T-01 | Proyecto y herramientas | Hecha |
+| T-02 | Identidad visual y textos | Hecha |
+| T-03 | Layout, menú, cabecera y rutas | Hecha |
+| T-04 | Menú plegable y accesibilidad | Hecha |
+| T-05 | Pruebas en navegadores | Bloqueada |
+| T-06 | Integración continua | En curso |
 | T-07 | Publicación en Render | Pendiente |
 | T-08 | Cierre | Pendiente |
 
@@ -22,7 +22,7 @@ validación realizada y la evidencia anotada.
 - **Depende de:** —
 - **Criterios:** Base de RF-12
 - **Validación:** `npm run build`, `npm run lint` y `npm test` terminan sin errores.
-- **Evidencia:** —
+- **Evidencia:** 2026-12-28: `npm run lint`, `npm run build` y `npm test` sin errores.
 
 ## T-02: Identidad visual y textos
 
@@ -30,7 +30,7 @@ validación realizada y la evidencia anotada.
 - **Depende de:** T-01
 - **Criterios:** CA-01, CA-06, CA-09
 - **Validación:** Revisión en navegador con ambos temas; test del título e icono.
-- **Evidencia:** —
+- **Evidencia:** 2026-12-28: CA-01 y CA-06 en verde en Chrome; capturas en claro y oscuro revisadas. Textos en `es.ts`.
 
 ## T-03: Layout, menú, cabecera y rutas
 
@@ -38,7 +38,7 @@ validación realizada y la evidencia anotada.
 - **Depende de:** T-02
 - **Criterios:** CA-02, CA-03, CA-04, CA-05
 - **Validación:** Tests de componentes y recorrido en navegador.
-- **Evidencia:** —
+- **Evidencia:** 2026-12-28: 11 tests de componentes en verde; CA-03 y CA-05 en Chrome.
 
 ## T-04: Menú plegable y accesibilidad
 
@@ -46,7 +46,7 @@ validación realizada y la evidencia anotada.
 - **Depende de:** T-03
 - **Criterios:** CA-07, CA-08
 - **Validación:** Tests de componentes y repaso a 360, 768 y 1280 px.
-- **Evidencia:** —
+- **Evidencia:** 2026-12-28: CA-07 y CA-08 (teclado y axe) en Chrome. El panel tapaba el botón de la cabecera: se añadió un botón de cierre dentro del menú.
 
 ## T-05: Pruebas en navegadores
 
@@ -54,7 +54,7 @@ validación realizada y la evidencia anotada.
 - **Depende de:** T-04
 - **Criterios:** CA-01 a CA-08, CA-10
 - **Validación:** `npm run test:e2e` en verde y resultado del repaso en Safari.
-- **Evidencia:** —
+- **Evidencia:** 2026-12-28: Chrome 10/10 y WebKit 10/10. Firefox de Playwright (162.0.1) no arranca en macOS 27.2.1 («Could not find profile folder» sin ventana; también falla con ventana): se probará en CI sobre Linux (T-06). Edge no está instalado: se probará en CI. 2026-12-28: la persona informa que hizo el repaso manual en Safari, sin incidencias comunicadas.
 
 ## T-06: Integración continua
 
