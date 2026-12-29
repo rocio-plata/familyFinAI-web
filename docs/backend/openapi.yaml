@@ -1,0 +1,2064 @@
+openapi: 3.1.0
+info:
+  title: FamilyFin AI API
+  version: 1.0.0
+  description: |
+    Contrato OpenAPI de la API REST de FamilyFin AI.
+    El dinero se expresa como entero en la unidad menor de la moneda.
+servers:
+  - url: http://localhost:3000
+    description: Desarrollo local
+  - url: https://api.example.com
+    description: Produccion
+
+tags:
+  - name: Health
+  - name: Auth
+  - name: Identity
+  - name: Families
+  - name: Financial Tracking
+  - name: Budgeting
+  - name: Reporting
+  - name: AI Assistance
+
+paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: Comprueba la disponibilidad del servicio
+      operationId: getHealth
+      responses:
+        '200':
+          description: Servicio disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Registra un usuario y su familia personal
+      operationId: register
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: Usuario registrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegisterResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Inicia sesion
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Sesion iniciada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthTokens'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Rota el par de tokens
+      operationId: refresh
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refreshToken]
+              properties:
+                refreshToken:
+                  type: string
+      responses:
+        '200':
+          description: Tokens renovados
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenPair'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Revoca las sesiones del usuario
+      operationId: logout
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204':
+          description: Sesiones revocadas
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /me/profile:
+    get:
+      tags: [Identity]
+      summary: Obtiene el perfil del usuario autenticado
+      operationId: getProfile
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Perfil
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /me/display-name:
+    patch:
+      tags: [Identity]
+      summary: Actualiza el nombre visible
+      operationId: updateDisplayName
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [displayName]
+              properties:
+                displayName: { type: string, minLength: 1 }
+      responses:
+        '200':
+          description: Nombre actualizado
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [displayName]
+                properties:
+                  displayName: { type: string }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /me/password:
+    patch:
+      tags: [Identity]
+      summary: Cambia la contrasena
+      operationId: changePassword
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currentPassword, newPassword]
+              properties:
+                currentPassword: { type: string, minLength: 1 }
+                newPassword: { type: string, minLength: 1 }
+      responses:
+        '204':
+          description: Contrasena actualizada
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /families:
+    post:
+      tags: [Families]
+      summary: Crea una familia
+      operationId: createFamily
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  description: >-
+                    Se recortan los espacios al inicio y al final; el resultado debe tener
+                    entre 1 y 60 caracteres. No se exige unicidad.
+      responses:
+        '201':
+          description: Familia creada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Family'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /me/families:
+    get:
+      tags: [Families]
+      summary: Lista las familias del usuario
+      operationId: listMyFamilies
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Familias
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/FamilySummary' }
+
+  /me/invitations:
+    get:
+      tags: [Families]
+      summary: Lista las invitaciones pendientes del usuario
+      operationId: listMyInvitations
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Invitaciones
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/MyPendingInvitation' }
+
+  /me/notifications:
+    get:
+      tags: [Families]
+      summary: Lista las notificaciones de invitaciones del usuario
+      description: >
+        De la más reciente a la más antigua. `INVITATION_RECEIVED` se deriva de las invitaciones
+        dirigidas al correo del usuario; `INVITATION_ACCEPTED` e `INVITATION_DECLINED` solo llegan
+        a quien creó la invitación. Nunca incluye correos. Retención de 90 días.
+      operationId: listMyNotifications
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      responses:
+        '200':
+          description: Página de notificaciones
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NotificationsPage' }
+
+  /me/notifications/unread-count:
+    get:
+      tags: [Families]
+      summary: Cuenta las notificaciones no leídas
+      operationId: getUnreadNotificationsCount
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Contador
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [count]
+                properties:
+                  count: { type: integer, minimum: 0 }
+
+  /me/notifications/read-all:
+    post:
+      tags: [Families]
+      summary: Marca todas las notificaciones como leídas (idempotente)
+      operationId: markAllNotificationsRead
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204': { description: Notificaciones marcadas }
+
+  /me/notifications/{notificationId}/read:
+    post:
+      tags: [Families]
+      summary: Marca una notificación como leída (idempotente)
+      description: Responde 404 `FAMILY_ACCESS.NOTIFICATION_NOT_FOUND` si no existe o es de otra persona.
+      operationId: markNotificationRead
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: notificationId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Notificación marcada }
+        '404': { description: Notificación inexistente o ajena }
+
+  /me/families/order:
+    put:
+      tags: [Families]
+      summary: Reordena las familias del usuario
+      operationId: reorderMyFamilies
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [orderedFamilyIds]
+              properties:
+                orderedFamilyIds:
+                  type: array
+                  items: { $ref: '#/components/schemas/Id' }
+      responses:
+        '204': { description: Orden actualizado }
+
+  /families/{familyId}/members:
+    get:
+      tags: [Families]
+      summary: Lista los miembros de una familia
+      operationId: listMembers
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/FamilyId' }]
+      responses:
+        '200':
+          description: Miembros
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Member' }
+
+  /families/{familyId}/members/me:
+    get:
+      tags: [Families]
+      summary: Obtiene la membresia del usuario actual
+      operationId: getMyMembership
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/FamilyId' }]
+      responses:
+        '200':
+          description: Membresia
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Membership' }
+
+  /families/{familyId}/invitations:
+    get:
+      tags: [Families]
+      summary: Lista invitaciones de una familia
+      operationId: listFamilyInvitations
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - name: status
+          in: query
+          schema: { type: string, enum: [PENDING, ALL], default: PENDING }
+      responses:
+        '200':
+          description: >-
+            Invitaciones. Las vencidas conservan status PENDING; el cliente las distingue
+            por expiresAt.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Invitation' }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403': { description: FAMILY.NOT_A_MEMBER o FAMILY.INSUFFICIENT_ROLE (requiere OWNER) }
+    post:
+      tags: [Families]
+      summary: Invita a un miembro
+      operationId: inviteMember
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/FamilyId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, role]
+              properties:
+                email: { type: string, format: email }
+                role: { $ref: '#/components/schemas/Role' }
+      responses:
+        '201':
+          description: Invitacion creada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Invitation' }
+
+  /invitations/{invitationId}/accept:
+    post:
+      tags: [Families]
+      summary: Acepta una invitacion
+      operationId: acceptInvitation
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/InvitationId' }]
+      responses:
+        '204': { description: Invitacion aceptada }
+        '400': { description: FAMILY_ACCESS.INVITATION_NOT_PENDING o FAMILY_ACCESS.INVITATION_EXPIRED }
+        '403': { description: FAMILY.INVITATION_NOT_FOR_USER }
+        '404': { description: FAMILY_ACCESS.INVITATION_NOT_FOUND o FAMILY_ACCESS.FAMILY_NOT_FOUND }
+        '409': { description: FAMILY_ACCESS.ALREADY_MEMBER (la invitacion sigue PENDING) }
+
+  /invitations/{invitationId}/decline:
+    post:
+      tags: [Families]
+      summary: Rechaza una invitacion
+      operationId: declineInvitation
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/InvitationId' }]
+      responses:
+        '204': { description: Invitacion rechazada }
+        '400': { description: FAMILY_ACCESS.INVITATION_NOT_PENDING o FAMILY_ACCESS.INVITATION_EXPIRED }
+        '403': { description: FAMILY.INVITATION_NOT_FOR_USER }
+        '404': { description: FAMILY_ACCESS.INVITATION_NOT_FOUND }
+
+  /invitations/{invitationId}:
+    delete:
+      tags: [Families]
+      summary: Revoca una invitacion
+      operationId: revokeInvitation
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/InvitationId' }]
+      responses:
+        '204': { description: Invitacion revocada }
+
+  /families/{familyId}/members/{memberId}:
+    delete:
+      tags: [Families]
+      summary: Elimina un miembro o permite salir de la familia
+      description: >
+        Quitar a otra persona es exclusivo de `OWNER`. Cualquier miembro (`OWNER` o `MEMBER`)
+        puede quitarse a si mismo (`memberId` = su propio userId) para salir de la familia.
+        Se pierde el acceso, se borra su medio de pago predeterminado y se conservan sus movimientos.
+      operationId: removeMember
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { $ref: '#/components/parameters/MemberId' }
+      responses:
+        '204': { description: Miembro eliminado o salida de la familia }
+        '400': { description: "FAMILY_ACCESS.CANNOT_REMOVE_LAST_OWNER (es el unico OWNER)" }
+        '403': { description: "FAMILY.NOT_A_MEMBER, o FAMILY.INSUFFICIENT_ROLE si un MEMBER intenta quitar a otro" }
+        '404': { description: FAMILY_ACCESS.MEMBER_NOT_FOUND }
+
+  /families/{familyId}/members/{memberId}/role:
+    patch:
+      tags: [Families]
+      summary: Cambia el rol de un miembro
+      operationId: changeMemberRole
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { $ref: '#/components/parameters/MemberId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [newRole]
+              properties:
+                newRole: { $ref: '#/components/schemas/Role' }
+      responses:
+        '204': { description: Rol actualizado }
+
+  /families/{familyId}/settings/currency:
+    patch:
+      tags: [Families]
+      summary: Cambia la moneda predeterminada
+      operationId: changeDefaultCurrency
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/FamilyId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [newCurrency]
+              properties:
+                newCurrency: { $ref: '#/components/schemas/Currency' }
+      responses:
+        '204': { description: Moneda actualizada }
+
+  /families/{familyId}/settings:
+    get:
+      tags: [Families]
+      summary: Obtiene la configuracion de la familia
+      operationId: getFamilySettings
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/FamilyId' }]
+      responses:
+        '200':
+          description: Configuracion
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FamilySettings' }
+
+  /families/{familyId}/payment-methods:
+    get:
+      tags: [Financial Tracking]
+      summary: Lista medios de pago
+      operationId: listPaymentMethods
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - name: includeDeprecated
+          in: query
+          schema: { type: boolean, default: false }
+      responses:
+        '200':
+          description: Medios de pago
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/PaymentMethod' }
+    post:
+      tags: [Financial Tracking]
+      summary: Crea un medio de pago
+      operationId: createPaymentMethod
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/FamilyId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, minLength: 1 }
+      responses:
+        '201':
+          description: Medio de pago creado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaymentMethod' }
+
+  /families/{familyId}/payment-methods/{paymentMethodId}:
+    patch:
+      tags: [Financial Tracking]
+      summary: Renombra un medio de pago
+      operationId: renamePaymentMethod
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { $ref: '#/components/parameters/PaymentMethodId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, minLength: 1 }
+      responses:
+        '200':
+          description: Medio de pago actualizado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaymentMethod' }
+    delete:
+      tags: [Financial Tracking]
+      summary: Elimina un medio de pago
+      operationId: deletePaymentMethod
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { $ref: '#/components/parameters/PaymentMethodId' }
+      responses:
+        '204': { description: Medio de pago eliminado }
+
+  /families/{familyId}/payment-methods/{paymentMethodId}/deprecate:
+    post:
+      tags: [Financial Tracking]
+      summary: Marca un medio de pago como obsoleto
+      operationId: deprecatePaymentMethod
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { $ref: '#/components/parameters/PaymentMethodId' }
+      responses:
+        '204': { description: Medio de pago obsoleto }
+
+  /families/{familyId}/payment-methods/{paymentMethodId}/reactivate:
+    post:
+      tags: [Financial Tracking]
+      summary: Reactiva un medio de pago archivado (idempotente)
+      operationId: reactivatePaymentMethod
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { $ref: '#/components/parameters/PaymentMethodId' }
+      responses:
+        '204': { description: Medio de pago activo }
+        '404': { description: Medio de pago inexistente o de otra familia }
+
+  /families/{familyId}/me/default-payment-method:
+    get:
+      tags: [Financial Tracking]
+      summary: Consulta el medio de pago predeterminado del usuario
+      operationId: getDefaultPaymentMethod
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/FamilyId' }]
+      responses:
+        '200':
+          description: Medio predeterminado, o ambos campos en null si el usuario no tiene uno
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [paymentMethodId, paymentMethod]
+                properties:
+                  paymentMethodId: { type: [string, 'null'], format: uuid }
+                  paymentMethod:
+                    oneOf:
+                      - { $ref: '#/components/schemas/PaymentMethod' }
+                      - { type: 'null' }
+        '403': { description: FAMILY.NOT_A_MEMBER }
+    put:
+      tags: [Financial Tracking]
+      summary: Define el medio de pago predeterminado del usuario
+      operationId: setDefaultPaymentMethod
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/FamilyId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [paymentMethodId]
+              properties:
+                paymentMethodId: { $ref: '#/components/schemas/Id' }
+      responses:
+        '204': { description: Medio de pago predeterminado actualizado }
+        '400':
+          description: >-
+            HTTP.INVALID_REQUEST_BODY o FINANCIAL_TRACKING.PAYMENT_METHOD_NOT_ACTIVE
+        '403': { description: FAMILY.NOT_A_MEMBER }
+        '404': { description: FINANCIAL_TRACKING.PAYMENT_METHOD_NOT_FOUND (no existe o es de otra familia) }
+
+  /families/{familyId}/items:
+    get:
+      tags: [Financial Tracking]
+      summary: Lista movimientos financieros
+      operationId: listFinancialItems
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { $ref: '#/components/parameters/From' }
+        - { $ref: '#/components/parameters/To' }
+        - { $ref: '#/components/parameters/CategoryId' }
+        - { $ref: '#/components/parameters/TagId' }
+        - name: type
+          in: query
+          schema: { $ref: '#/components/schemas/ItemType' }
+      responses:
+        '200':
+          description: Movimientos
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/FinancialItem' }
+    post:
+      tags: [Financial Tracking]
+      summary: Registra un movimiento financiero
+      operationId: createFinancialItem
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/FamilyId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FinancialItemRequest' }
+      responses:
+        '201':
+          description: Movimiento creado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FinancialItem' }
+
+  /families/{familyId}/items/{itemId}:
+    patch:
+      tags: [Financial Tracking]
+      summary: Actualiza un movimiento financiero
+      operationId: updateFinancialItem
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { $ref: '#/components/parameters/ItemId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FinancialItemUpdate' }
+      responses:
+        '200':
+          description: Movimiento actualizado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FinancialItem' }
+        '409': { description: 'Es parte de una transferencia aún unida (FINANCIAL_TRACKING.ITEM_BELONGS_TO_TRANSFER)' }
+    delete:
+      tags: [Financial Tracking]
+      summary: Elimina un movimiento financiero
+      operationId: deleteFinancialItem
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { $ref: '#/components/parameters/ItemId' }
+      responses:
+        '204': { description: Movimiento eliminado }
+        '409': { description: 'Es parte de una transferencia aún unida (FINANCIAL_TRACKING.ITEM_BELONGS_TO_TRANSFER)' }
+
+  /families/{familyId}/items/{itemId}/category:
+    patch:
+      tags: [Financial Tracking]
+      summary: Reclasifica un movimiento
+      operationId: reclassifyFinancialItem
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { $ref: '#/components/parameters/ItemId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [newCategoryId]
+              properties:
+                newCategoryId: { $ref: '#/components/schemas/Id' }
+                newTagId: { type: [string, 'null'] }
+      responses:
+        '200':
+          description: Movimiento reclasificado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FinancialItem' }
+        '409': { description: 'Es parte de una transferencia aún unida (FINANCIAL_TRACKING.ITEM_BELONGS_TO_TRANSFER)' }
+
+  /families/{familyId}/transfers:
+    post:
+      tags: [Financial Tracking]
+      summary: Registra una transferencia entre dos familias
+      operationId: createTransfer
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TransferRequest' }
+      responses:
+        '201':
+          description: Las dos partes; repetir el mismo id devuelve la existente
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Transfer' }
+        '400': { description: 'Datos no válidos; details.side indica la parte cuando corresponde' }
+        '403': { description: No pertenece a la otra familia }
+        '404': { description: 'Categoría, etiqueta o medio inexistente en su familia (details.side)' }
+        '409': { description: Id ya usado con otro contenido o moneda distinta a la de una familia }
+
+  /families/{familyId}/transfers/latest:
+    get:
+      tags: [Financial Tracking]
+      summary: Devuelve la última transferencia registrada por quien consulta entre dos familias
+      operationId: getLatestTransfer
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { name: counterpartFamilyId, in: query, required: true, schema: { $ref: '#/components/schemas/Id' } }
+        - { name: direction, in: query, required: true, schema: { $ref: '#/components/schemas/TransferDirection' } }
+      responses:
+        '200':
+          description: Las dos partes
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Transfer' }
+        '204': { description: No hay ninguna }
+        '400': { description: HTTP.INVALID_REQUEST_BODY }
+        '403': { description: No pertenece a la otra familia }
+
+  /families/{familyId}/transfers/{transferId}:
+    get:
+      tags: [Financial Tracking]
+      summary: Devuelve las dos partes de una transferencia
+      operationId: getTransfer
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { $ref: '#/components/parameters/TransferId' }
+      responses:
+        '200':
+          description: Las dos partes
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Transfer' }
+        '403': { description: No pertenece a las dos familias o las partes ya están separadas }
+        '404': { description: La transferencia no existe en esta familia }
+    patch:
+      tags: [Financial Tracking]
+      summary: Cambia las dos partes de una transferencia
+      operationId: updateTransfer
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { $ref: '#/components/parameters/TransferId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TransferUpdate' }
+      responses:
+        '200':
+          description: Las dos partes actualizadas
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Transfer' }
+        '400': { description: 'Datos no válidos; details.side indica la parte cuando corresponde' }
+        '403': { description: No pertenece a las dos familias o las partes ya están separadas }
+        '404': { description: La transferencia no existe en esta familia }
+        '409': { description: Moneda distinta a la de una familia }
+    delete:
+      tags: [Financial Tracking]
+      summary: Elimina las dos partes de una transferencia
+      operationId: deleteTransfer
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { $ref: '#/components/parameters/TransferId' }
+      responses:
+        '204': { description: Transferencia eliminada }
+        '403': { description: No pertenece a las dos familias o las partes ya están separadas }
+        '404': { description: La transferencia no existe en esta familia }
+
+  /families/{familyId}/categories:
+    get:
+      tags: [Financial Tracking]
+      summary: Lista categorias y tags
+      operationId: listCategories
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - name: type
+          in: query
+          schema: { $ref: '#/components/schemas/ItemType' }
+        - name: includeDeprecated
+          in: query
+          schema: { type: boolean }
+      responses:
+        '200':
+          description: Categorias
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Category' }
+    post:
+      tags: [Financial Tracking]
+      summary: Crea una categoria
+      operationId: createCategory
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/FamilyId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type, name]
+              properties:
+                type: { $ref: '#/components/schemas/ItemType' }
+                name: { type: string, minLength: 1 }
+                icon: { type: string }
+                color: { type: string, minLength: 1, maxLength: 40 }
+      responses:
+        '201':
+          description: Categoria creada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Category' }
+
+  /families/{familyId}/categories/order:
+    put:
+      tags: [Financial Tracking]
+      summary: Reordena las categorias de un tipo
+      operationId: reorderCategories
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/FamilyId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [orderedCategoryIds]
+              properties:
+                orderedCategoryIds:
+                  type: array
+                  items: { $ref: '#/components/schemas/Id' }
+      responses:
+        '204': { description: Categorias reordenadas }
+
+  /families/{familyId}/categories/{categoryId}:
+    patch:
+      tags: [Financial Tracking]
+      summary: Actualiza una categoria
+      operationId: updateCategory
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { $ref: '#/components/parameters/CategoryIdPath' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              properties:
+                newName: { type: string, minLength: 1 }
+                newIcon: { type: [string, 'null'] }
+                newColor: { type: [string, 'null'], minLength: 1, maxLength: 40 }
+      responses:
+        '200':
+          description: Categoria actualizada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Category' }
+    delete:
+      tags: [Financial Tracking]
+      summary: Elimina una categoria
+      operationId: deleteCategory
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { $ref: '#/components/parameters/CategoryIdPath' }
+      responses:
+        '204': { description: Categoria eliminada }
+
+  /families/{familyId}/categories/{categoryId}/deprecate:
+    post:
+      tags: [Financial Tracking]
+      summary: Marca una categoria como obsoleta
+      operationId: deprecateCategory
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { $ref: '#/components/parameters/CategoryIdPath' }
+      responses:
+        '204': { description: Categoria obsoleta }
+
+  /families/{familyId}/categories/{categoryId}/reactivate:
+    post:
+      tags: [Financial Tracking]
+      summary: Reactiva una categoria archivada (conserva su posicion)
+      operationId: reactivateCategory
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { $ref: '#/components/parameters/CategoryIdPath' }
+      responses:
+        '204': { description: Categoria reactivada }
+
+  /families/{familyId}/categories/{categoryId}/tags:
+    post:
+      tags: [Financial Tracking]
+      summary: Agrega un tag a una categoria
+      operationId: addTag
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { $ref: '#/components/parameters/CategoryIdPath' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, minLength: 1 }
+      responses:
+        '201':
+          description: Tag creado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Tag' }
+
+  /families/{familyId}/categories/{categoryId}/tags/{tagId}:
+    patch:
+      tags: [Financial Tracking]
+      summary: Renombra un tag
+      operationId: renameTag
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { $ref: '#/components/parameters/CategoryIdPath' }
+        - { $ref: '#/components/parameters/TagIdPath' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, minLength: 1 }
+      responses:
+        '200':
+          description: Tag actualizado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Tag' }
+    delete:
+      tags: [Financial Tracking]
+      summary: Elimina un tag
+      operationId: deleteTag
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { $ref: '#/components/parameters/CategoryIdPath' }
+        - { $ref: '#/components/parameters/TagIdPath' }
+      responses:
+        '204': { description: Tag eliminado }
+
+  /families/{familyId}/categories/{categoryId}/tags/{tagId}/deprecate:
+    post:
+      tags: [Financial Tracking]
+      summary: Marca un tag como obsoleto
+      operationId: deprecateTag
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { $ref: '#/components/parameters/CategoryIdPath' }
+        - { $ref: '#/components/parameters/TagIdPath' }
+      responses:
+        '204': { description: Tag obsoleto }
+
+  /families/{familyId}/categories/{categoryId}/tags/{tagId}/reactivate:
+    post:
+      tags: [Financial Tracking]
+      summary: Reactiva un tag archivado (conserva su posicion)
+      operationId: reactivateTag
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { $ref: '#/components/parameters/CategoryIdPath' }
+        - { $ref: '#/components/parameters/TagIdPath' }
+      responses:
+        '204': { description: Tag reactivado }
+
+  /families/{familyId}/categories/{categoryId}/tags/order:
+    put:
+      tags: [Financial Tracking]
+      summary: Reordena los tags de una categoria
+      operationId: reorderTags
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { $ref: '#/components/parameters/CategoryIdPath' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [orderedTagIds]
+              properties:
+                orderedTagIds:
+                  type: array
+                  items: { $ref: '#/components/schemas/Id' }
+      responses:
+        '204': { description: Orden actualizado }
+
+  /families/{familyId}/budgets:
+    get:
+      tags: [Budgeting]
+      summary: Lista los presupuestos de un mes
+      operationId: listBudgets
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { $ref: '#/components/parameters/Period' }
+      responses:
+        '200':
+          description: Presupuestos del mes (por defecto el mes en curso)
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Budget' }
+    post:
+      tags: [Budgeting]
+      summary: Crea el presupuesto de una categoria en un mes
+      operationId: createBudget
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/FamilyId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [categoryId, period, amount]
+              properties:
+                categoryId: { $ref: '#/components/schemas/Id' }
+                period: { $ref: '#/components/schemas/Period' }
+                amount: { type: integer, minimum: 1 }
+                currency: { $ref: '#/components/schemas/Currency' }
+      responses:
+        '201':
+          description: Presupuesto creado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Budget' }
+        '400': { description: HTTP.INVALID_REQUEST_BODY, BUDGETING.CATEGORY_NOT_EXPENSE o FINANCIAL_TRACKING.CATEGORY_NOT_ACTIVE }
+        '404': { description: FINANCIAL_TRACKING.CATEGORY_NOT_FOUND }
+        '409': { description: BUDGETING.DUPLICATE_BUDGET o SHARED.CURRENCY_MISMATCH }
+
+  /families/{familyId}/budgets/copy-previous:
+    post:
+      tags: [Budgeting]
+      summary: Copia a un mes vacio los presupuestos del mes anterior
+      operationId: copyPreviousMonthBudgets
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/FamilyId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [period]
+              properties:
+                period: { $ref: '#/components/schemas/Period' }
+      responses:
+        '201':
+          description: Copia realizada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BudgetCopy' }
+        '400': { description: HTTP.INVALID_REQUEST_BODY o BUDGETING.NO_BUDGETS_TO_COPY }
+        '409': { description: BUDGETING.BUDGET_PERIOD_NOT_EMPTY o SHARED.CURRENCY_MISMATCH }
+
+  /families/{familyId}/budgets/{budgetId}:
+    patch:
+      tags: [Budgeting]
+      summary: Cambia el monto de un presupuesto (solo su mes)
+      operationId: changeBudgetAmount
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { $ref: '#/components/parameters/BudgetId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount]
+              properties:
+                amount: { type: integer, minimum: 1 }
+                currency: { $ref: '#/components/schemas/Currency' }
+      responses:
+        '200':
+          description: Presupuesto actualizado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Budget' }
+        '400': { description: HTTP.INVALID_REQUEST_BODY }
+        '404': { description: BUDGETING.BUDGET_NOT_FOUND }
+        '409': { description: SHARED.CURRENCY_MISMATCH }
+    delete:
+      tags: [Budgeting]
+      summary: Quita un presupuesto (solo su mes)
+      operationId: deleteBudget
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { $ref: '#/components/parameters/BudgetId' }
+      responses:
+        '204': { description: Presupuesto eliminado }
+        '400': { description: HTTP.INVALID_REQUEST_BODY }
+        '404': { description: BUDGETING.BUDGET_NOT_FOUND }
+
+  /families/{familyId}/reports/by-payment-method:
+    get:
+      tags: [Reporting]
+      summary: Gastos agrupados por medio de pago
+      operationId: reportByPaymentMethod
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { $ref: '#/components/parameters/PeriodRequired' }
+      responses:
+        '200':
+          description: Reporte
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    paymentMethodId: { $ref: '#/components/schemas/Id' }
+                    paymentMethodName: { type: string }
+                    amount: { $ref: '#/components/schemas/Money' }
+
+  /families/{familyId}/dashboard:
+    get:
+      tags: [Reporting]
+      summary: Resumen financiero del periodo
+      operationId: getDashboard
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { $ref: '#/components/parameters/Period' }
+      responses:
+        '200':
+          description: Dashboard
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Dashboard' }
+
+  /families/{familyId}/reports/breakdown:
+    get:
+      tags: [Reporting]
+      summary: Desglose por categoria
+      operationId: getCategoryBreakdown
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { $ref: '#/components/parameters/PeriodRequired' }
+        - name: type
+          in: query
+          schema: { $ref: '#/components/schemas/ItemType' }
+      responses:
+        '200':
+          description: Desglose
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    categoryId: { $ref: '#/components/schemas/Id' }
+                    categoryName: { type: string }
+                    color: { type: [string, 'null'] }
+                    amount: { $ref: '#/components/schemas/Money' }
+
+  /families/{familyId}/reports/comparison:
+    get:
+      tags: [Reporting]
+      summary: Compara dos periodos
+      operationId: comparePeriods
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - name: periodA
+          in: query
+          required: true
+          schema: { $ref: '#/components/schemas/Period' }
+        - name: periodB
+          in: query
+          required: true
+          schema: { $ref: '#/components/schemas/Period' }
+        - { $ref: '#/components/parameters/CategoryId' }
+      responses:
+        '200':
+          description: Comparacion
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PeriodComparison' }
+
+  /families/{familyId}/reports/trend:
+    get:
+      tags: [Reporting]
+      summary: Obtiene la tendencia entre periodos
+      operationId: getTrend
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - name: fromPeriod
+          in: query
+          required: true
+          schema: { $ref: '#/components/schemas/Period' }
+        - name: toPeriod
+          in: query
+          required: true
+          schema: { $ref: '#/components/schemas/Period' }
+        - { $ref: '#/components/parameters/CategoryId' }
+      responses:
+        '200':
+          description: Tendencia
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/TrendPoint' }
+
+  /families/{familyId}/reports/drilldown:
+    get:
+      tags: [Reporting]
+      summary: Desglosa los movimientos de un periodo
+      operationId: getDrilldown
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { $ref: '#/components/parameters/PeriodRequired' }
+        - { $ref: '#/components/parameters/CategoryId' }
+        - { $ref: '#/components/parameters/TagId' }
+      responses:
+        '200':
+          description: Drilldown
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [level, entries]
+                properties:
+                  level: { type: string, enum: [category, tag, item] }
+                  entries: { type: array, items: { type: object } }
+
+  /families/{familyId}/ai-usage:
+    get:
+      tags: [AI Assistance]
+      summary: Consulta el uso diario de IA
+      operationId: getAiUsage
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/FamilyId' }]
+      responses:
+        '200':
+          description: Cuota de IA
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AiUsage' }
+
+  /families/{familyId}/assistant/questions:
+    post:
+      tags: [AI Assistance]
+      summary: Pregunta al Asistente sobre las finanzas de la familia (solo lectura)
+      description: >
+        Las cifras se calculan en el backend sobre los movimientos; el modelo solo las cita.
+        Gasta 1 de la cuota diaria de IA por respuesta (también la que explica que no se puede responder).
+      operationId: askAssistant
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/FamilyId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [question, today]
+              properties:
+                question: { type: string, minLength: 1, maxLength: 500 }
+                today: { type: string, format: date, description: Fecha local del dispositivo }
+                history:
+                  type: array
+                  maxItems: 10
+                  description: Turnos anteriores (máximo 4.000 caracteres en total), del más antiguo al más reciente.
+                  items:
+                    type: object
+                    required: [role, content]
+                    properties:
+                      role: { type: string, enum: [USER, ASSISTANT] }
+                      content: { type: string }
+      responses:
+        '200':
+          description: Respuesta con las cifras usadas y la cuota restante
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AssistantAnswer' }
+        '400': { description: AI_ASSISTANCE.INVALID_QUESTION o HTTP.INVALID_REQUEST_BODY }
+        '403': { description: FAMILY.NOT_A_MEMBER }
+        '429': { description: AI_ASSISTANCE.USAGE_LIMIT_EXCEEDED }
+        '503': { description: AI_ASSISTANCE.PROVIDER_UNAVAILABLE (proveedor caído, lento o respuesta ilegible; reintentable) }
+
+  /families/{familyId}/suggestions:
+    get:
+      tags: [AI Assistance]
+      summary: Lista sugerencias pendientes
+      operationId: listSuggestions
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/FamilyId' }]
+      responses:
+        '200':
+          description: Sugerencias
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Suggestion' }
+
+  /families/{familyId}/suggestions/text:
+    post:
+      tags: [AI Assistance]
+      summary: Genera una sugerencia desde texto
+      operationId: createTextSuggestion
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/FamilyId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rawText]
+              properties:
+                rawText: { type: string, minLength: 1, maxLength: 500 }
+                supportsTransfers:
+                  type: boolean
+                  default: false
+                  description: El cliente sabe revisar transferencias entre familias.
+      responses:
+        '201':
+          description: Sugerencia creada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Suggestion' }
+        '400': { description: HTTP.INVALID_REQUEST_BODY o AI_ASSISTANCE.UNPARSEABLE_TEXT }
+        '429': { description: AI_ASSISTANCE.USAGE_LIMIT_EXCEEDED }
+        '503': { description: AI_ASSISTANCE.PROVIDER_UNAVAILABLE (proveedor de IA caido, lento o limitando; reintentable) }
+
+  /families/{familyId}/suggestions/receipt:
+    post:
+      tags: [AI Assistance]
+      summary: Genera una sugerencia desde un recibo
+      operationId: createReceiptSuggestion
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/FamilyId' }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: JPEG, PNG o WebP de hasta 10 MB.
+      responses:
+        '201':
+          description: Sugerencia creada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Suggestion' }
+        '400':
+          description: HTTP.INVALID_REQUEST_BODY, AI_ASSISTANCE.UNSUPPORTED_IMAGE_TYPE o AI_ASSISTANCE.UNREADABLE_RECEIPT
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429': { description: AI_ASSISTANCE.USAGE_LIMIT_EXCEEDED }
+        '503': { description: AI_ASSISTANCE.PROVIDER_UNAVAILABLE (proveedor de IA caido, lento o limitando; reintentable) }
+
+  /families/{familyId}/suggestions/{suggestionId}/confirm:
+    post:
+      tags: [AI Assistance]
+      summary: Confirma una sugerencia y crea el movimiento
+      description: >-
+        Idempotente: si la sugerencia ya fue confirmada responde 201 con el mismo movimiento
+        creado la primera vez, sin crear otro ni aplicar el body.
+      operationId: confirmSuggestion
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { $ref: '#/components/parameters/SuggestionId' }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SuggestionEdits'
+      responses:
+        '201':
+          description: Movimiento creado, o las dos partes si se confirma con transfer
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - { $ref: '#/components/schemas/FinancialItem' }
+                  - { $ref: '#/components/schemas/Transfer' }
+        '400':
+          description: >-
+            HTTP.INVALID_REQUEST_BODY, AI_ASSISTANCE.TRANSFER_FROM_RECEIPT,
+            AI_ASSISTANCE.SUGGESTION_NOT_PENDING,
+            AI_ASSISTANCE.SUGGESTION_EXPIRED, AI_ASSISTANCE.CATEGORY_REQUIRED,
+            FINANCIAL_TRACKING.NO_DEFAULT_PAYMENT_METHOD_SET,
+            FINANCIAL_TRACKING.PAYMENT_METHOD_NOT_ACTIVE o FINANCIAL_TRACKING.INVALID_NOTE
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403': { description: 'Con transfer, no pertenece a la otra familia' }
+        '404': { description: 'AI_ASSISTANCE.SUGGESTION_NOT_FOUND (también si la pidió otra persona) o FINANCIAL_TRACKING.PAYMENT_METHOD_NOT_FOUND' }
+        '409': { description: SHARED.CURRENCY_MISMATCH }
+
+  /families/{familyId}/suggestions/{suggestionId}:
+    delete:
+      tags: [AI Assistance]
+      summary: Descarta una sugerencia
+      operationId: discardSuggestion
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { $ref: '#/components/parameters/SuggestionId' }
+      responses:
+        '204': { description: Sugerencia descartada }
+        '404': { description: 'AI_ASSISTANCE.SUGGESTION_NOT_FOUND (también si la pidió otra persona)' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    FamilyId: { name: familyId, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
+    InvitationId: { name: invitationId, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
+    MemberId: { name: memberId, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
+    TransferId: { name: transferId, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
+    ItemId: { name: itemId, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
+    CategoryId: { name: categoryId, in: query, required: false, schema: { $ref: '#/components/schemas/Id' } }
+    TagId: { name: tagId, in: query, required: false, schema: { $ref: '#/components/schemas/Id' } }
+    CategoryIdPath: { name: categoryId, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
+    TagIdPath: { name: tagId, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
+    PaymentMethodId: { name: paymentMethodId, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
+    BudgetId: { name: budgetId, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
+    SuggestionId: { name: suggestionId, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
+    Period: { name: period, in: query, required: false, schema: { $ref: '#/components/schemas/Period' } }
+    PeriodRequired: { name: period, in: query, required: true, schema: { $ref: '#/components/schemas/Period' } }
+    From: { name: from, in: query, required: false, schema: { type: string, format: date-time } }
+    To: { name: to, in: query, required: false, schema: { type: string, format: date-time } }
+  schemas:
+    Id: { type: string, format: uuid }
+    Currency: { type: string, enum: [CLP, USD, EUR] }
+    Role: { type: string, enum: [OWNER, MEMBER] }
+    ItemType: { type: string, enum: [EXPENSE, INCOME] }
+    Period: { type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$' }
+    DateValue: { type: string, format: date-time }
+    Money:
+      type: object
+      required: [amount, currency]
+      properties:
+        amount: { type: integer }
+        currency: { $ref: '#/components/schemas/Currency' }
+    Health:
+      type: object
+      required: [status, timestamp]
+      properties:
+        status: { type: string, example: ok }
+        timestamp: { $ref: '#/components/schemas/DateValue' }
+    RegisterRequest:
+      type: object
+      required: [email, password, displayName]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, minLength: 8, format: password }
+        displayName: { type: string, minLength: 1, maxLength: 60 }
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, format: password }
+    TokenPair:
+      type: object
+      required: [accessToken, refreshToken]
+      properties:
+        accessToken: { type: string }
+        refreshToken: { type: string }
+    AuthTokens:
+      allOf:
+        - $ref: '#/components/schemas/TokenPair'
+        - type: object
+          required: [userId, email, displayName]
+          properties:
+            userId: { $ref: '#/components/schemas/Id' }
+            email: { type: string, format: email }
+            displayName: { type: string }
+    RegisterResponse:
+      allOf:
+        - $ref: '#/components/schemas/AuthTokens'
+        - type: object
+          required: [defaultFamilyId]
+          properties:
+            defaultFamilyId: { $ref: '#/components/schemas/Id' }
+    Profile:
+      type: object
+      required: [userId, email, displayName, createdAt]
+      properties:
+        userId: { $ref: '#/components/schemas/Id' }
+        email: { type: string, format: email }
+        displayName: { type: string }
+        createdAt: { $ref: '#/components/schemas/DateValue' }
+    Family:
+      type: object
+      required: [id, name, defaultCurrency]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        name: { type: string }
+        defaultCurrency: { $ref: '#/components/schemas/Currency' }
+    FamilySummary:
+      type: object
+      required: [familyId, name, role, defaultCurrency, memberCount]
+      properties:
+        familyId: { $ref: '#/components/schemas/Id' }
+        name: { type: string }
+        role: { $ref: '#/components/schemas/Role' }
+        defaultCurrency: { $ref: '#/components/schemas/Currency' }
+        memberCount: { type: integer, minimum: 1 }
+    Member:
+      type: object
+      required: [userId, role, joinedAt, displayName]
+      properties:
+        userId: { $ref: '#/components/schemas/Id' }
+        role: { $ref: '#/components/schemas/Role' }
+        joinedAt: { $ref: '#/components/schemas/DateValue' }
+        displayName: { type: [string, 'null'] }
+        email:
+          type: [string, 'null']
+          format: email
+          description: Solo se incluye cuando quien consulta es OWNER; puede ser null.
+    Membership:
+      type: object
+      properties:
+        familyId: { $ref: '#/components/schemas/Id' }
+        userId: { $ref: '#/components/schemas/Id' }
+        role: { $ref: '#/components/schemas/Role' }
+        joinedAt: { $ref: '#/components/schemas/DateValue' }
+    Invitation:
+      type: object
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        familyId: { $ref: '#/components/schemas/Id' }
+        invitedEmail: { type: string, format: email }
+        invitedBy:
+          allOf: [{ $ref: '#/components/schemas/Id' }]
+          description: Solo en GET /families/{familyId}/invitations.
+        role: { $ref: '#/components/schemas/Role' }
+        status: { type: string, enum: [PENDING, ACCEPTED, DECLINED, REVOKED, EXPIRED] }
+        expiresAt: { $ref: '#/components/schemas/DateValue' }
+    NotificationsPage:
+      type: object
+      required: [items, total, limit, offset]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Notification' }
+        total: { type: integer }
+        limit: { type: integer }
+        offset: { type: integer }
+
+    Notification:
+      type: object
+      required: [id, type, createdAt, isRead, family, actor]
+      properties:
+        id: { type: string, format: uuid }
+        type:
+          type: string
+          description: INVITATION_RECEIVED, INVITATION_ACCEPTED o INVITATION_DECLINED (tolerar desconocidos)
+        createdAt: { type: string, format: date-time }
+        isRead: { type: boolean }
+        family:
+          type: object
+          required: [id, name]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+        actor:
+          type: object
+          required: [displayName]
+          properties:
+            displayName: { type: string, nullable: true }
+        invitation:
+          type: object
+          description: Solo en INVITATION_RECEIVED
+          required: [id, role, status, expiresAt]
+          properties:
+            id: { type: string, format: uuid }
+            role: { type: string, enum: [OWNER, MEMBER] }
+            status: { type: string, enum: [PENDING, ACCEPTED, DECLINED, REVOKED, EXPIRED] }
+            expiresAt: { type: string, format: date-time }
+
+    MyPendingInvitation:
+      type: object
+      required: [id, familyId, familyName, invitedEmail, invitedBy, role, status, expiresAt]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        familyId: { $ref: '#/components/schemas/Id' }
+        familyName: { type: string }
+        invitedEmail: { type: string, format: email }
+        invitedBy:
+          type: object
+          required: [userId, displayName]
+          properties:
+            userId: { $ref: '#/components/schemas/Id' }
+            displayName: { type: [string, 'null'] }
+        role: { $ref: '#/components/schemas/Role' }
+        status: { type: string, enum: [PENDING] }
+        expiresAt: { $ref: '#/components/schemas/DateValue' }
+    FamilySettings:
+      type: object
+      required: [defaultCurrency, currencyLocked, currencyLockReasons]
+      properties:
+        defaultCurrency: { $ref: '#/components/schemas/Currency' }
+        currencyLocked: { type: boolean }
+        currencyLockReasons:
+          type: array
+          items: { type: string, enum: [ITEMS_EXIST, ACTIVE_BUDGETS_EXIST] }
+    PaymentMethod:
+      type: object
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        name: { type: string }
+        status: { type: string }
+    FinancialItemRequest:
+      type: object
+      required: [amount, categoryId, title, occurredOn]
+      properties:
+        amount: { type: integer, minimum: 1 }
+        currency: { $ref: '#/components/schemas/Currency' }
+        categoryId: { $ref: '#/components/schemas/Id' }
+        paymentMethodId: { $ref: '#/components/schemas/Id' }
+        tagId: { type: [string, 'null'], format: uuid }
+        title: { type: string, minLength: 1 }
+        note: { type: string }
+        occurredOn: { type: string, format: date-time }
+    FinancialItemUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        amount: { type: integer, minimum: 1 }
+        currency: { $ref: '#/components/schemas/Currency' }
+        occurredOn: { type: string, format: date-time }
+        title: { type: string, minLength: 1 }
+        note: { type: [string, 'null'] }
+        paymentMethodId: { $ref: '#/components/schemas/Id' }
+    FinancialItem:
+      type: object
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        familyId: { $ref: '#/components/schemas/Id' }
+        recordedBy: { $ref: '#/components/schemas/Id' }
+        type: { $ref: '#/components/schemas/ItemType' }
+        amount: { $ref: '#/components/schemas/Money' }
+        categoryId: { $ref: '#/components/schemas/Id' }
+        tagId: { type: [string, 'null'], format: uuid }
+        paymentMethodId: { type: [string, 'null'], format: uuid }
+        title: { type: string }
+        note: { type: [string, 'null'] }
+        occurredOn: { $ref: '#/components/schemas/DateValue' }
+        createdAt: { $ref: '#/components/schemas/DateValue' }
+        transfer:
+          description: Solo en movimientos listados y en las partes de una transferencia; null si no es parte de ninguna
+          oneOf:
+            - { $ref: '#/components/schemas/TransferLink' }
+            - { type: 'null' }
+    TransferDirection:
+      type: string
+      enum: [OUT, IN]
+      description: Visto desde la familia de la ruta. OUT si sale dinero de ella, IN si entra
+    TransferLink:
+      type: object
+      required: [id, direction, counterpartFamilyName, counterpartFamilyId, linked, canManage]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        direction: { $ref: '#/components/schemas/TransferDirection' }
+        counterpartFamilyName: { type: string }
+        counterpartFamilyId: { type: [string, 'null'], format: uuid }
+        linked: { type: boolean }
+        canManage: { type: boolean }
+    TransferPartRequest:
+      type: object
+      required: [categoryId, paymentMethodId]
+      properties:
+        categoryId: { $ref: '#/components/schemas/Id' }
+        tagId: { type: [string, 'null'], format: uuid }
+        paymentMethodId: { $ref: '#/components/schemas/Id' }
+    TransferRequest:
+      type: object
+      required: [id, direction, counterpartFamilyId, amount, currency, title, occurredOn, own, counterpart]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        direction: { $ref: '#/components/schemas/TransferDirection' }
+        counterpartFamilyId: { $ref: '#/components/schemas/Id' }
+        amount: { type: integer, minimum: 1 }
+        currency: { $ref: '#/components/schemas/Currency' }
+        title: { type: string, minLength: 1 }
+        note: { type: [string, 'null'] }
+        occurredOn: { type: string, format: date-time }
+        own: { $ref: '#/components/schemas/TransferPartRequest' }
+        counterpart: { $ref: '#/components/schemas/TransferPartRequest' }
+    TransferPartUpdate:
+      type: object
+      minProperties: 1
+      dependentRequired: { categoryId: [tagId], tagId: [categoryId] }
+      properties:
+        categoryId: { $ref: '#/components/schemas/Id' }
+        tagId: { type: [string, 'null'], format: uuid }
+        paymentMethodId: { $ref: '#/components/schemas/Id' }
+    TransferUpdate:
+      type: object
+      minProperties: 1
+      dependentRequired: { amount: [currency], currency: [amount] }
+      properties:
+        amount: { type: integer, minimum: 1 }
+        currency: { $ref: '#/components/schemas/Currency' }
+        title: { type: string, minLength: 1 }
+        note: { type: [string, 'null'] }
+        occurredOn: { type: string, format: date-time }
+        own: { $ref: '#/components/schemas/TransferPartUpdate' }
+        counterpart: { $ref: '#/components/schemas/TransferPartUpdate' }
+    Transfer:
+      type: object
+      required: [id, own, counterpart]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        own: { $ref: '#/components/schemas/FinancialItem' }
+        counterpart: { $ref: '#/components/schemas/FinancialItem' }
+    Tag:
+      type: object
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        name: { type: string }
+        status: { type: string }
+        displayOrder: { type: integer }
+    Category:
+      type: object
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        type: { $ref: '#/components/schemas/ItemType' }
+        name: { type: string }
+        icon: { type: [string, 'null'] }
+        color: { type: [string, 'null'] }
+        status: { type: string }
+        deprecatedAt: { type: [string, 'null'], format: date-time }
+        displayOrder: { type: integer }
+        tags: { type: array, items: { $ref: '#/components/schemas/Tag' } }
+    Budget:
+      type: object
+      required: [id, categoryId, period, limitAmount]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        categoryId: { $ref: '#/components/schemas/Id' }
+        period: { $ref: '#/components/schemas/Period' }
+        limitAmount: { $ref: '#/components/schemas/Money' }
+    BudgetCopy:
+      type: object
+      required: [period, budgets, omittedArchivedCount]
+      properties:
+        period: { $ref: '#/components/schemas/Period' }
+        budgets:
+          type: array
+          items: { $ref: '#/components/schemas/Budget' }
+        omittedArchivedCount: { type: integer, minimum: 0 }
+    Dashboard:
+      type: object
+      required: [period, currency, totalExpenses, totalIncome, balance, expenseByCategory, incomeByCategory]
+      properties:
+        period: { $ref: '#/components/schemas/Period' }
+        currency: { type: string }
+        totalExpenses: { $ref: '#/components/schemas/Money' }
+        totalIncome: { $ref: '#/components/schemas/Money' }
+        balance: { $ref: '#/components/schemas/Money' }
+        expenseByCategory:
+          type: array
+          items: { $ref: '#/components/schemas/DashboardCategory' }
+        incomeByCategory:
+          type: array
+          items: { $ref: '#/components/schemas/DashboardCategory' }
+    DashboardCategory:
+      type: object
+      required: [categoryId, name, icon, color, status, amount, percentage]
+      properties:
+        categoryId: { $ref: '#/components/schemas/Id' }
+        name: { type: string }
+        icon: { type: [string, 'null'] }
+        color: { type: [string, 'null'] }
+        status: { type: string, enum: [ACTIVE, DEPRECATED] }
+        amount: { $ref: '#/components/schemas/Money' }
+        percentage: { type: number }
+    PeriodComparison:
+      type: object
+      required: [periodA, periodB, expenseVariation, incomeVariation]
+      properties:
+        periodA: { $ref: '#/components/schemas/PeriodTotals' }
+        periodB: { $ref: '#/components/schemas/PeriodTotals' }
+        expenseVariation: { $ref: '#/components/schemas/PeriodVariation' }
+        incomeVariation: { $ref: '#/components/schemas/PeriodVariation' }
+    PeriodTotals:
+      type: object
+      required: [totalExpenses, totalIncome, balance]
+      properties:
+        totalExpenses: { $ref: '#/components/schemas/Money' }
+        totalIncome: { $ref: '#/components/schemas/Money' }
+        balance: { $ref: '#/components/schemas/Money' }
+    PeriodVariation:
+      type: object
+      required: [absolute, percentage]
+      properties:
+        absolute: { type: number }
+        percentage: { type: number }
+    TrendPoint:
+      type: object
+      properties:
+        period: { $ref: '#/components/schemas/Period' }
+        totalExpenses: { $ref: '#/components/schemas/Money' }
+        totalIncome: { $ref: '#/components/schemas/Money' }
+        balance: { $ref: '#/components/schemas/Money' }
+    AiUsage:
+      type: object
+      required: [limit, used, remaining, resetsAt]
+      properties:
+        limit: { type: integer }
+        used: { type: integer }
+        remaining: { type: integer }
+        resetsAt:
+          allOf: [{ $ref: '#/components/schemas/DateValue' }]
+          description: Primer instante del día siguiente en AI_USAGE_TIMEZONE.
+    AssistantFact:
+      type: object
+      required: [label, amount, limit, percentage, from, to, type, categoryId, tagId, paymentMethodId, memberId]
+      properties:
+        label: { type: string }
+        amount: { $ref: '#/components/schemas/Money' }
+        limit:
+          description: Solo en presupuestos (límite del mes; amount es lo gastado).
+          oneOf: [{ $ref: '#/components/schemas/Money' }, { type: 'null' }]
+        percentage:
+          type: [number, 'null']
+          description: Un decimal; con signo en las variaciones.
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        type: { type: [string, 'null'], enum: [EXPENSE, INCOME, null] }
+        categoryId: { type: [string, 'null'] }
+        tagId: { type: [string, 'null'] }
+        paymentMethodId: { type: [string, 'null'] }
+        memberId: { type: [string, 'null'], description: userId de quien registró }
+    AssistantAnswer:
+      type: object
+      required: [answer, facts, usage]
+      properties:
+        answer: { type: string, description: Texto plano en español }
+        facts: { type: array, items: { $ref: '#/components/schemas/AssistantFact' } }
+        usage: { $ref: '#/components/schemas/AiUsage' }
+    Suggestion:
+      type: object
+      required: [id, familyId, requestedBy, status, source, type, amount, categoryId, tagId, occurredOn, title, confidence, expiresAt, transfer]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        familyId: { $ref: '#/components/schemas/Id' }
+        requestedBy: { $ref: '#/components/schemas/Id' }
+        status: { type: string }
+        source: { type: string, enum: [TEXT, RECEIPT] }
+        type:
+          type: string
+          enum: [EXPENSE, INCOME]
+          description: Tipo propuesto; al confirmar, el tipo final lo decide la categoría.
+        amount: { $ref: '#/components/schemas/Money' }
+        categoryId: { type: [string, 'null'], format: uuid }
+        tagId: { type: [string, 'null'], format: uuid }
+        occurredOn: { $ref: '#/components/schemas/DateValue' }
+        title: { type: [string, 'null'] }
+        confidence: { type: number, minimum: 0, maximum: 1 }
+        expiresAt: { $ref: '#/components/schemas/DateValue' }
+        rawInput: { type: string }
+        merchantName: { type: string }
+        receiptImageRef:
+          type: string
+          description: Nombre de archivo enviado por el cliente; la imagen no se almacena.
+        transfer:
+          description: Transferencia propuesta entre esta familia y otra de la persona; null en un movimiento normal
+          oneOf:
+            - { $ref: '#/components/schemas/SuggestedTransfer' }
+            - { type: 'null' }
+    SuggestedTransfer:
+      type: object
+      required: [direction, counterpartFamilyId, issue]
+      properties:
+        direction: { $ref: '#/components/schemas/TransferDirection' }
+        counterpartFamilyId: { type: [string, 'null'], format: uuid }
+        issue:
+          type: [string, 'null']
+          enum: [AMBIGUOUS_FAMILY, OTHER_CURRENCY, null]
+          description: Por qué falta elegir la otra familia.
+    SuggestionEdits:
+      type: object
+      dependentRequired: { transfer: [paymentMethodId] }
+      properties:
+        amount:
+          type: integer
+          minimum: 1
+          description: Unidad menor; sin currency se usa la moneda de la sugerencia (la de la familia).
+        currency: { $ref: '#/components/schemas/Currency' }
+        categoryId: { $ref: '#/components/schemas/Id' }
+        tagId: { type: [string, 'null'], format: uuid }
+        occurredOn: { $ref: '#/components/schemas/DateValue' }
+        title: { type: string, minLength: 1 }
+        paymentMethodId:
+          type: string
+          minLength: 1
+          format: uuid
+          description: Sin él se usa el medio de pago predeterminado del usuario.
+        note: { type: string, maxLength: 500 }
+        transfer:
+          type: object
+          description: Confirma la sugerencia como transferencia; no se admite en un recibo.
+          required: [direction, counterpartFamilyId, counterpart]
+          properties:
+            direction: { $ref: '#/components/schemas/TransferDirection' }
+            counterpartFamilyId: { $ref: '#/components/schemas/Id' }
+            counterpart: { $ref: '#/components/schemas/TransferPartRequest' }
+    Error:
+      type: object
+      required: [error, message]
+      properties:
+        error: { type: string, example: HTTP.INVALID_REQUEST_BODY }
+        message: { type: string }
+        details: { type: object, additionalProperties: true }
+  responses:
+    BadRequest:
+      description: Solicitud invalida
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unauthorized:
+      description: Token ausente o invalido
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Conflict:
+      description: Conflicto de dominio
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
