@@ -11,8 +11,8 @@ validación realizada y la evidencia anotada.
 | T-02 | Identidad visual y textos | Hecha |
 | T-03 | Layout, menú, cabecera y rutas | Hecha |
 | T-04 | Menú plegable y accesibilidad | Hecha |
-| T-05 | Pruebas en navegadores | Bloqueada |
-| T-06 | Integración continua | En curso |
+| T-05 | Pruebas en navegadores | Hecha |
+| T-06 | Integración continua | Hecha |
 | T-07 | Publicación en Render | Pendiente |
 | T-08 | Cierre | Pendiente |
 
@@ -54,7 +54,7 @@ validación realizada y la evidencia anotada.
 - **Depende de:** T-04
 - **Criterios:** CA-01 a CA-08, CA-10
 - **Validación:** `npm run test:e2e` en verde y resultado del repaso en Safari.
-- **Evidencia:** 2026-12-28: Chrome 10/10 y WebKit 10/10. Firefox de Playwright (162.0.1) no arranca en macOS 27.2.1 («Could not find profile folder» sin ventana; también falla con ventana): se probará en CI sobre Linux (T-06). Edge no está instalado: se probará en CI. 2026-12-28: la persona informa que hizo el repaso manual en Safari, sin incidencias comunicadas.
+- **Evidencia:** 2026-12-28: Chrome 10/10 y WebKit 10/10. Firefox de Playwright (162.0.1) no arranca en macOS 27.2.1 («Could not find profile folder» sin ventana; también falla con ventana): se probará en CI sobre Linux (T-06). Edge no está instalado: se probará en CI. 2026-12-28: la persona informa que hizo el repaso manual en Safari, sin incidencias comunicadas. CI en Linux (commit `ee577a0`): Chrome, Edge, Firefox y WebKit en verde, https://github.com/rocio-plata/familyFinAI-web/actions/runs/52431846736.
 
 ## T-06: Integración continua
 
@@ -62,7 +62,7 @@ validación realizada y la evidencia anotada.
 - **Depende de:** T-05
 - **Criterios:** CA-11
 - **Validación:** Ejecución correcta y otra fallida a propósito. Requiere push autorizado.
-- **Evidencia:** —
+- **Evidencia:** 2026-12-28: ejecución correcta, https://github.com/rocio-plata/familyFinAI-web/actions/runs/52431846736. Ejecución fallida a propósito (rama temporal `ci/prueba-fallo`, ya borrada): `npm test` en rojo y los pasos siguientes omitidos, https://github.com/rocio-plata/familyFinAI-web/actions/runs/52432247941.
 
 ## T-07: Publicación en Render
 

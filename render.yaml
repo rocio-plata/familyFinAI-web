@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: familyfinai-web
+    runtime: static
+    branch: main
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+    autoDeployTrigger: checksPass
+    routes:
+      # Enlaces directos y recarga de cualquier sección.
+      - type: rewrite
+        source: /*
+        destination: /index.html
