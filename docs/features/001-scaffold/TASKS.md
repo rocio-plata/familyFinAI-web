@@ -13,8 +13,8 @@ validación realizada y la evidencia anotada.
 | T-04 | Menú plegable y accesibilidad | Hecha |
 | T-05 | Pruebas en navegadores | Hecha |
 | T-06 | Integración continua | Hecha |
-| T-07 | Publicación en Render | Pendiente |
-| T-08 | Cierre | Pendiente |
+| T-07 | Publicación en Render | Hecha |
+| T-08 | Cierre | Hecha |
 
 ## T-01: Proyecto y herramientas
 
@@ -70,7 +70,7 @@ validación realizada y la evidencia anotada.
 - **Depende de:** T-06
 - **Criterios:** CA-12
 - **Validación:** Abrir la dirección pública y un enlace directo.
-- **Evidencia:** —
+- **Evidencia:** 2026-12-28: publicado desde `main` (`8bb11b2`, CI en verde: https://github.com/rocio-plata/familyFinAI-web/actions/runs/52433289856) en https://familyfinai-web.onrender.com. La raíz, los cinco enlaces directos y una dirección inexistente responden 200; en Chrome y WebKit cada una muestra su página, también al recargar, sin errores de consola.
 
 ## T-08: Cierre
 
@@ -78,4 +78,24 @@ validación realizada y la evidencia anotada.
 - **Depende de:** T-07
 - **Criterios:** CA-01 a CA-12
 - **Validación:** Tabla de evidencias completa; lo no verificado queda indicado.
-- **Evidencia:** —
+- **Evidencia:** 2026-12-28: tabla siguiente; `README.md` y `ROADMAP.md` actualizados.
+
+## Evidencia por criterio
+
+| Criterio | Resultado | Evidencia |
+| --- | --- | --- |
+| CA-01 | Cumplido | Playwright en los cuatro navegadores y revisión de capturas (T-02) |
+| CA-02 | Cumplido | Tests de componentes (T-03) |
+| CA-03 | Cumplido | Playwright (T-05) y web publicada (T-07) |
+| CA-04 | Cumplido | Tests de componentes (T-03) |
+| CA-05 | Cumplido | Tests de componentes, Playwright y web publicada |
+| CA-06 | Cumplido | Playwright en los cuatro navegadores |
+| CA-07 | Cumplido | Playwright a 360, 768 y 1280 px |
+| CA-08 | Cumplido | Playwright: teclado y axe |
+| CA-09 | Cumplido | Tests contra el diccionario y revisión del código |
+| CA-10 | Cumplido | CI en Chrome, Edge, Firefox y WebKit; repaso en Safari informado por la persona |
+| CA-11 | Cumplido | Ejecuciones correcta y fallida (T-06) |
+| CA-12 | Cumplido | Web publicada (T-07) |
+
+**Sin verificar:** lector de pantalla; que Render retenga una publicación cuando la CI falla en `main`.
+Los datos de la cabecera («Propietario», «Familia Ejemplo») son ejemplos y no están en el diccionario.
