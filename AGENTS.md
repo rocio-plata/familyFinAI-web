@@ -18,7 +18,7 @@ persistencia.
 - **Stack acordado:** React, TypeScript y Vite. El resto de librerías y herramientas se decide en el
   PLAN de cada funcionalidad.
 - **Publicación:** Render, como sitio estático (el backend ya está en Render).
-- Todavía no hay código: el andamiaje lo define `docs/features/001-scaffold/`.
+- Node 22 (`.node-version`).
 
 ## Metodología (SDD)
 
@@ -51,6 +51,23 @@ persistencia.
 - **El repositorio es público:** nada de secretos, credenciales ni datos personales reales en
   código, documentos, fixtures o capturas.
 
+## Arquitectura actual
+
+- `src/app/`: arranque, rutas (`App.tsx`), disposición (`Layout`, `Header`, `Sidebar`) y la lista de
+  secciones (`sections.tsx`), que define el orden del menú.
+- `src/features/<nombre>/`: una carpeta por funcionalidad. Hoy, páginas provisionales.
+- `src/shared/`: tema (`theme/theme.css`, colores de la app), textos (`i18n/es.ts`, sin textos fijos
+  en componentes) y componentes comunes (`ui/`).
+- Estilos con CSS Modules y variables CSS. El menú se pliega por debajo de 1024 px.
+
 ## Validación
 
-Los comandos de compilación, tests y lint se definirán en el PLAN 001 y se registrarán aquí.
+```bash
+npm run lint
+npm run build
+npm test
+npm run test:e2e
+```
+
+`npm run test:e2e` usa el Chrome y el Edge instalados; Firefox y WebKit se instalan con
+`npx playwright install firefox webkit`. Para un solo navegador: `npm run test:e2e -- --project=chrome`.

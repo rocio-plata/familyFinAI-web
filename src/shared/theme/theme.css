@@ -1,0 +1,71 @@
+/* Colores de la app Android (ui/theme/Color.kt y Theme.kt); formas y espaciado de docs/DESIGN.md. */
+:root {
+  color-scheme: light dark;
+  --background: #eefcfa;
+  --surface: #ffffff;
+  --surface-variant: #d7e6e3;
+  --on-surface: #111e1d;
+  --on-surface-variant: #3f4946;
+  --outline-variant: #bfc9c5;
+  --primary: #00463c;
+  --on-primary: #ffffff;
+  --selected: #aaf0e0;
+  --on-selected: #00201b;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --space-xs: 0.25rem;
+  --space-sm: 0.5rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --space-xl: 2.5rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #263331;
+    --surface: #263331;
+    --surface-variant: #3f4946;
+    --on-surface: #e5f4f1;
+    --on-surface-variant: #d7e6e3;
+    --outline-variant: #707976;
+    --primary: #95d2c4;
+    --on-primary: #00201b;
+    --selected: #21695d;
+    --on-selected: #ffffff;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--on-surface);
+  font-family: "Inter Variable", system-ui, sans-serif;
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+h1 {
+  margin: 0 0 var(--space-md);
+  font-size: 1.5rem;
+  letter-spacing: -0.015em;
+}
+
+a {
+  color: var(--primary);
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}

@@ -14,7 +14,7 @@ continuación; no reemplaza a la SPEC, el PLAN ni las TASKS de cada una.
 
 | Orden | Funcionalidad | Carpeta | En la app | Estado | Notas |
 | :--: | --- | --- | --- | --- | --- |
-| 1 | Andamiaje de la web | `001-scaffold` | 001, 004 | Tareas | SPEC y PLAN aprobados; sin empezar |
+| 1 | Andamiaje de la web | `001-scaffold` | 001, 004 | En curso | T-01 a T-06 hechas; falta publicar y cerrar |
 | 2 | Autenticación y sesión | `auth` | 003 | Pendiente | Requiere decidir cambios del backend (ver abajo) |
 | 3 | Cabecera, familia activa y perfil | `header-profile` | 002, 011 | Pendiente | |
 | 4 | Categorías y etiquetas | `categories` | 005, 010 | Pendiente | |
