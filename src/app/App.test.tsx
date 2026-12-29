@@ -2,16 +2,28 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
-import { describe, expect, test } from "vitest";
+import { beforeAll, describe, expect, test } from "vitest";
+import { SessionProvider } from "../features/auth/SessionContext";
+import { createSession, type Session } from "../features/auth/session";
 import { texts } from "../shared/i18n/es";
+import { fakeApi, signedIn } from "../test-api";
 import { App } from "./App";
 import { sections } from "./sections";
 
+let session: Session;
+
+beforeAll(async () => {
+  session = createSession(fakeApi({ "/api/auth/web/refresh": [signedIn] }));
+  await session.start();
+});
+
 const open = (path = "/") =>
   render(
-    <MemoryRouter initialEntries={[path]}>
-      <App />
-    </MemoryRouter>,
+    <SessionProvider session={session}>
+      <MemoryRouter initialEntries={[path]}>
+        <App />
+      </MemoryRouter>
+    </SessionProvider>,
   );
 const menu = () => screen.getByRole("navigation", { name: texts.menu.label });
 const title = () => screen.getByRole("heading", { level: 1 }).textContent;

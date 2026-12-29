@@ -15,7 +15,7 @@ continuación; no reemplaza a la SPEC, el PLAN ni las TASKS de cada una.
 | Orden | Funcionalidad | Carpeta | En la app | Estado | Notas |
 | :--: | --- | --- | --- | --- | --- |
 | 1 | Andamiaje de la web | `001-scaffold` | 001, 004 | Hecha | Publicada en https://familyfinai-web.onrender.com |
-| 2 | Autenticación y sesión | `auth` | 003 | Pendiente | Requiere decidir cambios del backend (ver abajo) |
+| 2 | Autenticación y sesión | `002-auth` | 003 | Tareas | SPEC y PLAN aprobados; empieza por el backend |
 | 3 | Cabecera, familia activa y perfil | `header-profile` | 002, 011 | Pendiente | |
 | 4 | Categorías y etiquetas | `categories` | 005, 010 | Pendiente | |
 | 5 | Medios de pago | `payment-methods` | 006 | Pendiente | |
@@ -45,5 +45,5 @@ Propuestas, sin aprobar ni implementar; se cierran en la SPEC o el PLAN de cada 
 | --- | --- | --- | :--: |
 | Acceso desde el navegador | El backend no configura CORS | Web y API bajo el mismo dominio con un proxy, o habilitar CORS | 1, 2 |
 | Refresh token | Se entrega en el JSON y dura 30 días | Cookie `httpOnly`; access token solo en memoria | 2 |
-| Cerrar sesión | Revoca todas las sesiones del usuario | Decidir si la web necesita un cierre solo local | 2 |
+| Cerrar sesión | Revoca todas las sesiones del usuario | Cierre solo del navegador (acordado en la SPEC 002) | 2 |
 | Detalle de movimiento | No hay `GET …/items/:itemId` | Añadirlo para recargar o enlazar un detalle | 6 |

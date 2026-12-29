@@ -1,5 +1,6 @@
 // src/app/Header.tsx
 import type { Ref } from "react";
+import { AccountMenu } from "../features/auth/AccountMenu";
 import { texts } from "../shared/i18n/es";
 import { Icon } from "../shared/ui/Icon";
 import styles from "./Layout.module.css";
@@ -25,7 +26,7 @@ export function Header({ menuOpen, menuButtonRef, onToggleMenu }: HeaderProps) {
       >
         <Icon name="menu" />
       </button>
-      {/* Selector, notificaciones y perfil todavía sin acciones (RF-05). */}
+      {/* Selector y notificaciones todavía sin acciones. */}
       <button type="button" className={styles.family}>
         <span className={styles.familyText}>
           <span className={styles.visuallyHidden}>{texts.header.activeFamily} </span>
@@ -37,9 +38,7 @@ export function Header({ menuOpen, menuButtonRef, onToggleMenu }: HeaderProps) {
       <button type="button" className={styles.iconButton} aria-label={texts.header.notifications}>
         <Icon name="notifications" />
       </button>
-      <button type="button" className={styles.avatar} aria-label={texts.header.profile}>
-        {sampleHeader.initial}
-      </button>
+      <AccountMenu initial={sampleHeader.initial} buttonClassName={styles.avatar} />
     </header>
   );
 }

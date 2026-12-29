@@ -2,6 +2,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { texts } from "../../src/shared/i18n/es";
+import { mockApi } from "./api-mock";
 
 const sections = [
   ["/", texts.sections.home],
@@ -13,6 +14,8 @@ const sections = [
 
 const menu = (page: Page) => page.getByRole("navigation", { name: texts.menu.label });
 const heading = (page: Page) => page.getByRole("heading", { level: 1 });
+
+test.beforeEach(({ page }) => mockApi(page, { signedIn: true }));
 
 test("CA-01 Inicio muestra la identidad de FamilyFin AI", async ({ page }) => {
   await page.goto("/");
@@ -58,6 +61,7 @@ for (const width of [360, 768, 1280]) {
     await page.setViewportSize({ width, height: 800 });
     for (const [path] of sections) {
       await page.goto(path);
+      await expect(heading(page)).toBeVisible();
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       );
@@ -97,6 +101,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
     for (const [path] of sections) {
       await page.goto(path);
+      await expect(heading(page)).toBeVisible();
       const results = await new AxeBuilder({ page }).analyze();
       expect(results.violations).toEqual([]);
     }

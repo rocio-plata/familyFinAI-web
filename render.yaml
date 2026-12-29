@@ -7,6 +7,10 @@ services:
     staticPublishPath: ./dist
     autoDeployTrigger: checksPass
     routes:
+      # La API en el mismo origen que la web: así la cookie de sesión no es de terceros. Va primero.
+      - type: rewrite
+        source: /api/*
+        destination: https://familyfinai-backend.onrender.com/*
       # Enlaces directos y recarga de cualquier sección.
       - type: rewrite
         source: /*
