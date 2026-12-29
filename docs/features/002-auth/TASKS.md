@@ -8,11 +8,11 @@ validación realizada y la evidencia anotada. Rama del backend: `feat/web-sessio
 
 | ID | Objetivo | Estado |
 | --- | --- | --- |
-| T-01 | Backend: borrar una sola credencial | Pendiente |
-| T-02 | Backend: rutas de sesión web | Pendiente |
-| T-03 | Backend: publicar y comprobar la app | Pendiente |
-| T-04 | Web: sesión y cliente HTTP | Pendiente |
-| T-05 | Web: formularios y rutas protegidas | Pendiente |
+| T-01 | Backend: borrar una sola credencial | Hecha |
+| T-02 | Backend: rutas de sesión web | Hecha |
+| T-03 | Backend: publicar y comprobar la app | Hecha |
+| T-04 | Web: sesión y cliente HTTP | Hecha |
+| T-05 | Web: formularios y rutas protegidas | Hecha |
 | T-06 | Web: cierre, pestañas y aviso de arranque | Pendiente |
 | T-07 | Publicación y pruebas reales | Pendiente |
 | T-08 | Cierre | Pendiente |
@@ -23,7 +23,7 @@ validación realizada y la evidencia anotada. Rama del backend: `feat/web-sessio
 - **Depende de:** —
 - **Criterios:** CA-11
 - **Validación:** Tests unitarios y de integración.
-- **Evidencia:** —
+- **Evidencia:** 2026-12-28, rama `feat/web-session` del backend (sin commit): unitarios 1343/1343 e integración contra PostgreSQL local 41/41, con el borrado de una credencial.
 
 ## T-02: Backend: rutas de sesión web
 
@@ -31,7 +31,7 @@ validación realizada y la evidencia anotada. Rama del backend: `feat/web-sessio
 - **Depende de:** T-01
 - **Criterios:** CA-08, CA-10, CA-11, CA-15, CA-16
 - **Validación:** Los cinco comandos del `AGENTS.md` del backend.
-- **Evidencia:** —
+- **Evidencia:** 2026-12-28: `npm test`, `test:integration` (41/41), `test:e2e` (13/13, incluye cerrar en la web sin cerrar la app), `build` y `lint` en verde; `api-contract.md`, `openapi.yaml` y casos de uso actualizados. Sin commit.
 
 ## T-03: Backend: publicar y comprobar la app
 
@@ -39,7 +39,7 @@ validación realizada y la evidencia anotada. Rama del backend: `feat/web-sessio
 - **Depende de:** T-02
 - **Criterios:** CA-16
 - **Validación:** Rutas nuevas responden en producción; la app inicia, renueva y cierra sesión.
-- **Evidencia:** —
+- **Evidencia:** 2026-12-29: PR 186 del backend mergeado (`c3662c2`) y desplegado. En producción, a través de `/api`: sin cabecera 403; `refresh` sin cookie 401 y borra la cookie; `logout` 204; acceso inventado 401. `/auth/login` y `/auth/refresh` de la app responden como antes. Prueba con la app hecha por la persona usuaria el 2026-12-29: funciona correctamente.
 
 ## T-04: Web: sesión y cliente HTTP
 
@@ -47,7 +47,7 @@ validación realizada y la evidencia anotada. Rama del backend: `feat/web-sessio
 - **Depende de:** T-02
 - **Criterios:** CA-09, CA-10, CA-14
 - **Validación:** Tests unitarios.
-- **Evidencia:** —
+- **Evidencia:** 2026-12-29, rama `feat/auth` (sin commit): `npm test` 26/26 (15 nuevos de sesión), `lint` y `build` en verde; el proxy de desarrollo llega al backend local (`refresh` sin cookie 401). Al abrir la web no se distingue una sesión expirada de no haber entrado: en ese caso no se muestra mensaje.
 
 ## T-05: Web: formularios y rutas protegidas
 
@@ -55,7 +55,7 @@ validación realizada y la evidencia anotada. Rama del backend: `feat/web-sessio
 - **Depende de:** T-04
 - **Criterios:** CA-01 a CA-07
 - **Validación:** Tests de componentes y Playwright.
-- **Evidencia:** —
+- **Evidencia:** 2026-12-29, rama `feat/auth` (sin commit): `npm test` 40/40 (CA-01 a CA-07), Playwright 28/28 en Chrome y WebKit con la API simulada, `lint` y `build` en verde. Contra el backend local en Chrome: registro, sección pedida, recarga, correo repetido, clave errónea y acceso; la cookie no se ve desde la página y no se guarda nada en el almacenamiento. Capturas revisadas en claro y a 360 px en oscuro. Corregido un desborde a 360 px en WebKit. Firefox no arranca en este equipo y Edge no se probó: quedan para la CI. El aviso de servidor en reposo (RF-12) ya se muestra; se verifica en T-06.
 
 ## T-06: Web: cierre, pestañas y aviso de arranque
 

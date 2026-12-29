@@ -201,6 +201,9 @@ Ninguna.
 - Resuelto (2026-12-28): «Cerrar sesión» en un menú del avatar, aunque en la 001 el avatar no hacía
   nada; cierra solo este navegador; casilla «Mantener sesión iniciada», marcada; se aceptan los cambios
   del backend para que la credencial no sea legible desde la página.
+- Resuelto (2026-12-29): al abrir la web no se distingue una sesión expirada de no haber entrado, así
+  que en ese caso el acceso no muestra mensaje. El de expiración (RF-08, CA-10) aparece cuando ocurre
+  con la web en uso; el de seguridad, en ambos casos.
 
 <!-- ANTES DE SOLICITAR APROBACIÓN
 Comprueba que el alcance está acordado, los flujos son coherentes, los puntos

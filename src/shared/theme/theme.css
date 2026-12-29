@@ -11,6 +11,7 @@
   --on-primary: #ffffff;
   --selected: #aaf0e0;
   --on-selected: #00201b;
+  --error: #ba1a1a;
   --radius-md: 0.75rem;
   --radius-lg: 1rem;
   --space-xs: 0.25rem;
@@ -32,6 +33,7 @@
     --on-primary: #00201b;
     --selected: #21695d;
     --on-selected: #ffffff;
+    --error: #ffb4ab;
   }
 }
 

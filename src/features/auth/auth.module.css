@@ -1,0 +1,117 @@
+.page {
+  display: grid;
+  place-content: center;
+  min-height: 100dvh;
+  padding: var(--space-md);
+  text-align: center;
+}
+
+.card {
+  width: min(24rem, calc(100vw - 2 * var(--space-md)));
+  padding: var(--space-lg);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  text-align: left;
+}
+
+.brand {
+  margin: 0 0 var(--space-sm);
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.notice {
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-md);
+  background: var(--selected);
+  color: var(--on-selected);
+}
+
+.fields {
+  display: flex;
+  /* sin esto, fieldset no se encoge y desborda en pantallas estrechas */
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-md);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.control {
+  display: flex;
+  gap: var(--space-sm);
+}
+
+.control input {
+  flex: 1;
+  min-width: 0;
+  min-height: 3rem;
+  padding: 0 var(--space-md);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  font-size: 1rem;
+}
+
+.control input[aria-invalid="true"] {
+  border-color: var(--error);
+}
+
+.reveal {
+  min-height: 3rem;
+  padding: 0 var(--space-md);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--primary);
+  cursor: pointer;
+}
+
+.remember {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: 2.5rem;
+}
+
+.remember input {
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--primary);
+}
+
+.error {
+  margin: 0;
+  color: var(--error);
+}
+
+.primary {
+  min-height: 3rem;
+  padding: 0 var(--space-lg);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fields:disabled button {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.other {
+  margin: var(--space-md) 0 0;
+  text-align: center;
+}
