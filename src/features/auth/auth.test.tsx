@@ -135,6 +135,27 @@ describe("acceso", () => {
     expect(field(t.password).getAttribute("aria-invalid")).toBe("false");
   });
 
+  test("tras demasiados intentos lo explica y no ofrece reintentar", async () => {
+    open("/iniciar-sesion", { [LOGIN]: [failure(429, "HTTP.TOO_MANY_REQUESTS")] });
+    await heading(t.loginTitle);
+    await fillLogin();
+
+    await press(t.loginSubmit);
+
+    expect((await screen.findByRole("alert")).textContent).toBe(t.errors.tooMany);
+    expect(screen.queryByRole("button", { name: t.retry })).toBeNull();
+  });
+
+  test("una contraseña demasiado común pide elegir otra", async () => {
+    open("/crear-cuenta", { [REGISTER]: [failure(400, "IDENTITY.WEAK_PASSWORD")] });
+    await heading(t.registerTitle);
+    await fillRegister();
+
+    await press(t.registerSubmit);
+
+    expect((await screen.findByRole("alert")).textContent).toBe(t.errors.passwordCommon);
+  });
+
   test("CA-06 con un correo registrado muestra el mensaje neutro", async () => {
     open("/crear-cuenta", { [REGISTER]: [failure(409, "IDENTITY.EMAIL_ALREADY_REGISTERED")] });
     await heading(t.registerTitle);
