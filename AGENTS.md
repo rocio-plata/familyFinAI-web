@@ -56,7 +56,7 @@ persistencia.
 - `src/app/`: arranque, rutas (`App.tsx`), disposición (`Layout`, `Header`, `Sidebar`) y la lista de
   secciones (`sections.tsx`), que define el orden del menú.
 - `src/features/<nombre>/`: una carpeta por funcionalidad. Hoy, `auth`, `account`, `categories`,
-  `payment-methods`, `movements`, `dashboard`, `family`, `notifications` y páginas provisionales.
+  `payment-methods`, `movements`, `dashboard`, `family`, `notifications`, `budgets` y páginas provisionales.
 - `features/categories`: categorías y etiquetas de la familia activa (`/categorias/:categoryId?`, con
   `?tipo=ingresos`). Las reglas de `rules.ts` (orden, búsqueda, color de respaldo) son las de la app.
   Tras cada cambio se vuelve a pedir la lista; el orden se muestra antes de guardarlo y se deshace si
@@ -89,6 +89,10 @@ persistencia.
   Una invitación vencida sigue pendiente en el backend y se distingue por su fecha. No se envían correos.
   Los correos solo los ve un Propietario y no se guardan. Si el backend rechaza
   por rol o ya no se pertenece, se avisa y se vuelve a pedir todo.
+- `features/budgets`: «Presupuestos» (`/presupuestos?mes=AAAA-MM`). `rules.ts` son las reglas de
+  la app (filas, estados, «Sin presupuesto», resumen y meses): lo gastado se calcula en la web con
+  los movimientos del mes. Solo se cambian el mes actual y los 12 siguientes; el backend no lo
+  impide, así que la web lo comprueba al mostrar y otra vez al guardar, quitar y copiar.
 - `features/notifications`: «Notificaciones» (`/notificaciones`, desde la campana; `/invitaciones`
   lleva a ella): invitaciones recibidas y respuestas a las enviadas. `useNotifications` pide la
   primera tanda, la repite al volver y conserva lo ya cargado. Una respuesta se marca leída al
