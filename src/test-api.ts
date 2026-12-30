@@ -10,6 +10,11 @@ export function fakeApi(routes: Record<string, Reply[]>) {
   async function fetch(path: string, init?: RequestInit) {
     if (path === "/api/health") return new Response(JSON.stringify({ status: "ok" }));
     calls.push({ path, body: init?.body ? JSON.parse(String(init.body)) : undefined });
+    // los datos de la persona que una prueba no configura se quedan cargando y no se registran
+    if (!routes[path] && path.startsWith("/api/me/")) {
+      calls.pop();
+      return new Promise<Response>(() => {});
+    }
     const reply = routes[path]?.shift();
     if (!reply) throw new Error(`Sin respuesta para ${path}`);
     if (reply === "network") throw new TypeError("Failed to fetch");

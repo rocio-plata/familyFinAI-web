@@ -1,6 +1,8 @@
 // src/app/Layout.tsx
 import { useEffect, useRef, useState } from "react";
 import { Outlet, useLocation } from "react-router";
+import { FamilyNotices } from "../features/account/FamilyNotices";
+import { PROFILE_PATH } from "../features/auth/paths";
 import { texts } from "../shared/i18n/es";
 import { Header } from "./Header";
 import styles from "./Layout.module.css";
@@ -16,7 +18,8 @@ export function Layout() {
 
   useEffect(() => {
     const section = sections.find((item) => item.path === pathname);
-    document.title = `${section?.label ?? texts.notFound.title} · ${texts.appName}`;
+    const other = pathname === PROFILE_PATH ? texts.header.profileLink : texts.notFound.title;
+    document.title = `${section?.label ?? other} · ${texts.appName}`;
   }, [pathname]);
 
   // El menú plegable recibe el foco al abrirse y Escape lo devuelve a su botón.
@@ -73,6 +76,7 @@ export function Layout() {
           onToggleMenu={() => setMenuOpen((open) => !open)}
         />
         <main id="contenido" ref={mainRef} tabIndex={-1} className={styles.main}>
+          <FamilyNotices />
           <Outlet />
         </main>
       </div>

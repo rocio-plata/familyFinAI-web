@@ -46,6 +46,17 @@ Todas las respuestas de error (`4xx` y `5xx`) retornan una carga útil JSON con 
 - **Errores de autenticación (HTTP 401)**: `AUTH.MISSING_TOKEN` o `AUTH.INVALID_TOKEN`.
 - **Errores de autorización (HTTP 403)**: `FAMILY.NOT_A_MEMBER` o `FAMILY.INSUFFICIENT_ROLE`.
 - **Errores de dominio (`DomainError`)**: Códigos con prefijo o sufijo semántico (e.g. `CATEGORY_NOT_FOUND`, `DUPLICATE_CATEGORY_NAME`, `IDENTITY.INVALID_CREDENTIALS`).
+- **Demasiadas peticiones (HTTP 429)**: `HTTP.TOO_MANY_REQUESTS`, con cabecera `Retry-After` y
+  `details.retryAfterSeconds`. Límites por origen: 300 peticiones por minuto en cualquier ruta; 5 registros
+  por hora (app y web suman); y 5 contraseñas incorrectas cada 15 minutos por correo (entrar) o usuario
+  (cambiar contraseña), y 30 cada 15 minutos sumando todas las cuentas. Superados estos dos, se rechaza
+  aunque la contraseña sea correcta.
+- **Longitudes máximas**: correo 255; contraseña nueva 128; contraseña al entrar o actual 1024; cualquier
+  otro texto sin un máximo propio, 1000. Superarlas responde `400 HTTP.INVALID_REQUEST_BODY`.
+- **Contraseñas comunes**: al registrarse o cambiar la contraseña, una muy usada responde
+  `400 IDENTITY.WEAK_PASSWORD`. No afecta a las ya creadas.
+- **Cabeceras de seguridad**: toda respuesta lleva `Strict-Transport-Security`, `X-Content-Type-Options:
+  nosniff` y una `Content-Security-Policy` que no permite cargar ni ejecutar nada.
 - **Errores inesperados (HTTP 500)**: `{ "error": "INTERNAL.UNEXPECTED_ERROR", "message": "Something went wrong" }`.
 
 ---
@@ -57,10 +68,14 @@ Todas las respuestas de error (`4xx` y `5xx`) retornan una carga útil JSON con 
   ```http
   Authorization: Bearer <accessToken>
   ```
-- **Refresh Token**: Token opaco (UUID) almacenado en servidor.
-  - `register` y `login` emiten el refresh token; se renueva con `POST /auth/refresh` y `POST /auth/logout` revoca todos los del usuario.
+- **Refresh Token**: Token opaco aleatorio de 256 bits; el servidor guarda solo su huella SHA-256.
+  - `register` y `login` emiten el refresh token; se renueva con `POST /auth/refresh` y `POST /auth/logout` cierra todas las sesiones del usuario. Presentar después el token de una sesión cerrada responde `401 AUTH.INVALID_REFRESH_TOKEN`, sin tratarlo como un robo.
   - La web usa las rutas `/auth/web/*`, con el refresh token en una cookie y un cierre de sesión solo del navegador.
   - **Rotación estricta**: cada refresco invalida el token actual y emite un nuevo par de tokens (`accessToken` y `refreshToken`).
+  - **Cierre efectivo**: cerrar sesión (en la app o la web) o detectar un posible robo invalida al
+    momento todos los tokens de acceso emitidos (`401 AUTH.INVALID_TOKEN`). Las demás sesiones abiertas
+    siguen valiendo: basta con renovar.
+  - **Entrar de nuevo en la web**: `login` y `register` en `/auth/web/*` cierran la sesión que tuviera la cookie.
   - **Detección de reuso / posible robo**: si se presenta un refresh token ya revocado o usado previamente, se invalidan de inmediato todas las sesiones del usuario y responde `401 Unauthorized` con código `AUTH.POSSIBLE_TOKEN_THEFT`.
 
 ### 2.2 Roles en la Familia
@@ -1704,6 +1719,7 @@ Descarta una sugerencia sin persistirla en el registro financiero.
 | `IDENTITY.INVALID_CREDENTIALS` | 401 | Credenciales de login o contraseña actual erróneas. | Mostrar mensaje de credenciales incorrectas. |
 | `AUTH.INVALID_REFRESH_TOKEN` | 401 | El refresh token expiró o no existe. | Forzar redirección al login. |
 | `AUTH.POSSIBLE_TOKEN_THEFT` | 401 | Se reusó un refresh token ya utilizado. | Redirigir a login alertando sobre sesión cerrada por seguridad. |
+| `HTTP.TOO_MANY_REQUESTS` | 429 | Se superó un límite de peticiones. | "Demasiados intentos. Espera un momento." |
 | `FAMILY_ACCESS.INVALID_FAMILY_NAME` | 400 | Nombre de familia vacío o mayor a 60 caracteres. | Validar tamaño en input. |
 | `FAMILY_ACCESS.INVALID_FAMILY_ORDER` | 400 | La lista de IDs para reordenar no coincide con las familias del usuario. | Refrescar listado antes de enviar reordenamiento. |
 | `FAMILY_ACCESS.ALREADY_MEMBER` | 409 | El email invitado ya pertenece a la familia. | Alertar que el usuario ya es miembro. |

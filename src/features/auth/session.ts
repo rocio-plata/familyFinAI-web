@@ -168,5 +168,16 @@ export function createSession({ fetch, channel, lock = (task) => task() }: Depen
         close({ loggedOut: true });
         channel?.postMessage({ type: "signedOut", loggedOut: true });
       }),
+    /** Cierra todas las sesiones de la persona, también la de la app. */
+    logoutAll: async () => {
+      // fuera del candado: si el acceso caducó, `request` lo necesita para renovarlo
+      await request("/api/auth/logout", { method: "POST" });
+      await lock(async () => {
+        // ya están cerradas: si esto falla solo queda una cookie inservible
+        await apiRequest(fetch, "/api/auth/web/logout", { method: "POST" }).catch(() => {});
+        close({ loggedOut: true });
+        channel?.postMessage({ type: "signedOut", loggedOut: true });
+      });
+    },
   };
 }
