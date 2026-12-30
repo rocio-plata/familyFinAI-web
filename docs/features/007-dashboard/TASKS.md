@@ -6,9 +6,11 @@ Estados: `Pendiente` · `En curso` · `Bloqueada` · `Hecha`.
 
 | ID | Objetivo | Depende de | Criterios | Validación | Estado |
 | --- | --- | --- | --- | --- | --- |
-| T-01 | Reglas de cálculo: totales, reparto, porcentaje y comparación | — | CA-02, CA-04 a CA-07, CA-09 | Pruebas de reglas | Pendiente |
+| T-01 | Reglas de cálculo: totales, reparto, porcentaje y comparación | — | CA-02, CA-04 a CA-07, CA-09 | Pruebas de reglas | Hecha |
 | T-02 | «Inicio»: mes, totales, tipo, gráfico y comparación | T-01 | CA-01 a CA-06 | Pruebas de componentes | Pendiente |
 | T-03 | Tarjetas por categoría y medio de pago, con alta desde una categoría | T-02 | CA-07 a CA-11 | Pruebas de componentes y backend local | Pendiente |
 | T-04 | Navegador, documentación y PR | T-03 | Todos | Playwright, PR y sitio publicado | Pendiente |
 
 ## Evidencia
+
+- **T-01 (2026-12-30):** pruebas y luego código (`features/dashboard/rules.ts`, portado de la app); 209 de reglas y componentes, lint y build en verde.
