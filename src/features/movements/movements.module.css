@@ -291,3 +291,18 @@
     display: inline-block;
   }
 }
+
+.side {
+  display: grid;
+  gap: var(--space-md);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-md);
+  border: 1px solid var(--outline-variant);
+  border-radius: 12px;
+}
+
+.side legend {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}

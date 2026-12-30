@@ -175,6 +175,46 @@ export const texts = {
     formerMember: "Ex-miembro",
     noName: "Miembro de la familia",
     noCategory: "Categoría no disponible",
+    transfer: {
+      type: "Transferencia",
+      destination: "¿A qué familia?",
+      origin: "¿Desde qué familia?",
+      chooseFamily: "Elige la otra familia",
+      familyRequired: "Elige la otra familia.",
+      otherCurrency: (name: string, currency: string) => `${name} (usa ${currency})`,
+      noEligible: (name: string) =>
+        `Ninguna de tus otras familias usa la misma moneda que ${name}, así que no se puede registrar una transferencia.`,
+      invert: "Invertir origen y destino",
+      from: (name: string) => `Sale de ${name}`,
+      into: (name: string) => `Entra en ${name}`,
+      noCategories: (name: string) => `${name} no tiene categorías activas de este tipo.`,
+      noMethods: (name: string) => `${name} no tiene medios de pago activos.`,
+      categoryRequired: (name: string) => `Elige una categoría en ${name}.`,
+      methodRequired: (name: string) => `Elige un medio de pago en ${name}.`,
+      privacy: (a: string, b: string) =>
+        `Los miembros de ${a} verán el nombre de ${b}, y al revés. El concepto y las observaciones se ven en las dos familias.`,
+      save: "Guardar transferencia",
+      to: (name: string) => `Transferencia a ${name}`,
+      fromFamily: (name: string) => `Transferencia desde ${name}`,
+      linked: (a: string, b: string) =>
+        `Es una transferencia entre familias: editarla o eliminarla afecta a ${a} y a ${b}.`,
+      notManageable:
+        "No puedes editarla ni eliminarla porque no perteneces a las dos familias de la transferencia.",
+      separated: (name: string) =>
+        `Las dos partes ya no están unidas: los cambios se aplican solo en ${name}.`,
+      edit: "Editar transferencia",
+      editHint: "El monto, el concepto, la fecha y las observaciones cambian en las dos familias.",
+      delete: "Eliminar transferencia",
+      deleteTitle: "¿Eliminar la transferencia?",
+      deleteMessage: (a: string, b: string) =>
+        `Se eliminará en las dos familias: ${a} y ${b}. Esta acción no se puede deshacer.`,
+      deleted: "Transferencia eliminada.",
+      saved: "Transferencia guardada.",
+      loading: "Cargando la transferencia…",
+      noAccess: "Ya no perteneces a la otra familia.",
+      alreadySaved:
+        "Esa transferencia ya se había guardado con otros datos. Revisa los movimientos.",
+    },
     detail: {
       label: "Detalle del movimiento",
       back: "Volver a los movimientos",
@@ -191,7 +231,6 @@ export const texts = {
       deleteMessage: "Se eliminará este movimiento. Esta acción no se puede deshacer.",
       deleted: "Movimiento eliminado.",
       gone: "Ese movimiento ya no existe. Actualizamos la lista.",
-      transfer: "Es parte de una transferencia entre familias. Por ahora gestiónala en la app.",
       loading: "Cargando el movimiento…",
     },
     form: {

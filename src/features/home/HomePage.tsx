@@ -22,17 +22,19 @@ export function HomePage() {
 }
 
 function QuickAdd({ familyId, currency }: { familyId: string; currency: string }) {
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState<string>();
 
   return (
     <>
       <NewMovement
         familyId={familyId}
         currency={currency}
-        onSaved={() => setSaved(true)}
+        onSaved={(_, transfer) =>
+          setSaved(transfer ? texts.movements.transfer.saved : texts.movements.form.saved)
+        }
         onStale={() => {}}
       />
-      {saved && <p role="status">{texts.movements.form.saved}</p>}
+      {saved && <p role="status">{saved}</p>}
     </>
   );
 }

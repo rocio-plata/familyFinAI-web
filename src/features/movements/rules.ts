@@ -12,7 +12,18 @@ export type Movement = {
   occurredOn: string;
   createdAt: string;
   paymentMethodId?: string | null;
-  transfer?: { linked: boolean; direction: "OUT" | "IN" } | null;
+  transfer?: TransferLink | null;
+};
+
+export type TransferLink = {
+  id: string;
+  direction: "OUT" | "IN";
+  counterpartFamilyName: string;
+  /** Solo para quien pertenece a las dos. */
+  counterpartFamilyId: string | null;
+  /** Las dos partes siguen unidas. */
+  linked: boolean;
+  canManage: boolean;
 };
 
 // un mes es «AAAA-MM» y todo se calcula en la hora del navegador
