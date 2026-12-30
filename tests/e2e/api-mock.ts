@@ -102,18 +102,34 @@ export async function mockApi(target: Page | BrowserContext, { signedIn = false,
           },
         ],
       });
-    } else if (path === "/api/me/invitations") {
+    } else if (path === "/api/me/notifications") {
+      const family = { id: "f9", name: "Familia de la playa" };
+      const actor = { displayName: "Beto" };
+      const createdAt = "2026-12-29T12:00:00.000Z";
+      const invitation = {
+        id: "r1",
+        role: "MEMBER",
+        status: "PENDING",
+        expiresAt: "2099-01-01T12:00:00.000Z",
+      };
       return route.fulfill({
-        json: [
-          {
-            id: "r1",
-            familyId: "f9",
-            familyName: "Familia de la playa",
-            invitedBy: { userId: "u9", displayName: "Beto" },
-            role: "MEMBER",
-            expiresAt: "2099-01-01T12:00:00.000Z",
-          },
-        ],
+        json: {
+          items: [
+            {
+              id: "r1",
+              type: "INVITATION_RECEIVED",
+              isRead: false,
+              createdAt,
+              family,
+              actor,
+              invitation,
+            },
+            { id: "n1", type: "INVITATION_ACCEPTED", isRead: false, createdAt, family, actor },
+          ],
+          total: 2,
+          limit: 20,
+          offset: 0,
+        },
       });
     } else if (path === "/api/me/notifications/unread-count") {
       return route.fulfill({ json: { count: 3 } });

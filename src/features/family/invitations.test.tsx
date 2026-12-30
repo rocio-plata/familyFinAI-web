@@ -9,7 +9,6 @@ import { inInvitationOrder, inviteeError } from "./rules";
 
 const t = texts.invitations;
 const casa = { familyId: "f1", name: "Casa", role: "OWNER", defaultCurrency: "CLP" };
-const nueva = { familyId: "f2", name: "Playa", role: "MEMBER", defaultCurrency: "CLP" };
 const me = { userId: "u1", role: "OWNER", displayName: "Ana", email: "ana@example.com" };
 const ok = (body: unknown): Reply => ({ status: 200, body });
 const done: Reply = { status: 204 };
@@ -22,17 +21,7 @@ const sent = (id: string, invitedEmail: string, expiresAt = later) => ({
   status: "PENDING",
   expiresAt,
 });
-const received = {
-  id: "r1",
-  familyId: "f2",
-  familyName: "Playa",
-  invitedBy: { userId: "u9", displayName: "Beto" },
-  role: "MEMBER",
-  status: "PENDING",
-  expiresAt: later,
-};
 const SENT = "/api/families/f1/invitations";
-const MINE = "/api/me/invitations";
 
 beforeEach(() => {
   sessionStorage.clear();
@@ -48,12 +37,12 @@ async function open(path: string, routes: Record<string, Reply[]> = {}) {
     "/api/families/f1/me/default-payment-method": [ok({ paymentMethodId: null })],
     "/api/families/f1/payment-methods?includeDeprecated=true": [ok([])],
     [SENT]: [ok([])],
-    [MINE]: [ok([])],
     ...routes,
   });
   const session = createSession(api);
   await session.start();
-  return { api, router: renderApp(session, path) };
+  renderApp(session, path);
+  return { api };
 }
 
 const dialog = () => within(screen.getByRole("dialog"));
@@ -167,54 +156,5 @@ describe("invitaciones enviadas", () => {
     await screen.findByRole("list", { name: texts.family.membersTitle });
     expect(screen.queryByRole("button", { name: t.invite })).toBeNull();
     expect(calls(api, SENT)).toHaveLength(0);
-  });
-});
-
-describe("invitaciones recibidas", () => {
-  test("CA-11 la campana las abre y al aceptar se ofrece cambiar de familia", async () => {
-    const { api, router } = await open("/medios-de-pago", {
-      "/api/me/families": [ok([casa]), ok([casa, nueva])],
-      [MINE]: [ok([received]), ok([])],
-      "/api/invitations/r1/accept": [done],
-    });
-    await userEvent.click(await screen.findByRole("link", { name: texts.header.notifications }));
-    await screen.findByRole("heading", { level: 1, name: t.title });
-    expect(router.state.location.pathname).toBe("/invitaciones");
-    await screen.findByText(t.from("Beto", texts.header.roles.MEMBER));
-    await click(t.acceptOf("Playa"));
-    await screen.findByText(t.accepted("Playa"));
-    expect(calls(api, "/api/invitations/r1/accept")).toHaveLength(1);
-    await click(t.switchTo);
-    within(screen.getByRole("banner")).getByRole("button", {
-      name: new RegExp(`${texts.header.activeFamily}\\s*Playa`),
-    });
-  });
-
-  test("CA-11 rechaza con confirmación", async () => {
-    const { api } = await open("/invitaciones", {
-      [MINE]: [ok([received]), ok([])],
-      "/api/invitations/r1/decline": [done],
-    });
-    await click(t.declineOf("Playa"));
-    dialog().getByText(t.declineMessage("Playa"));
-    await confirm(t.decline);
-    await screen.findByText(t.none);
-    expect(calls(api, "/api/invitations/r1/decline")).toHaveLength(1);
-  });
-
-  test("si ya no está vigente lo dice y actualiza", async () => {
-    await open("/invitaciones", {
-      [MINE]: [ok([received]), ok([])],
-      "/api/invitations/r1/accept": [failure(400, "FAMILY_ACCESS.INVITATION_EXPIRED")],
-    });
-    await click(t.acceptOf("Playa"));
-    await screen.findByText(t.gone);
-    await screen.findByText(t.none);
-  });
-
-  test("CA-13 sin familias ofrece ver las invitaciones", async () => {
-    await open("/", { "/api/me/families": [ok([])] });
-    await userEvent.click(await screen.findByRole("link", { name: t.see }));
-    await screen.findByRole("heading", { level: 1, name: t.title });
   });
 });

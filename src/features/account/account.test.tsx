@@ -160,13 +160,13 @@ describe("campana y avatar", () => {
   const bell = (name: string) => header().findByRole("link", { name });
   const avatar = () => header().getByRole("button", { name: t.profile });
 
-  test("CA-05 muestra las sin leer y lleva a las invitaciones", async () => {
+  test("CA-05 muestra las sin leer y lleva a las notificaciones", async () => {
     const { router } = await open([list(uno)], "/", { [UNREAD]: [unread(3)] });
     const link = await bell(t.unread(3));
     expect(link.textContent).toBe("3");
 
     await userEvent.click(link);
-    expect(router.state.location.pathname).toBe("/invitaciones");
+    expect(router.state.location.pathname).toBe("/notificaciones");
   });
 
   test("CA-05 sin notificaciones no muestra número y vuelve a consultar al regresar", async () => {

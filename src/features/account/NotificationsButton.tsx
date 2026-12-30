@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import { texts } from "../../shared/i18n/es";
 import { Icon } from "../../shared/ui/Icon";
-import { INVITATIONS_PATH } from "../family/paths";
+import { NOTIFICATIONS_PATH } from "../notifications/paths";
 import { useAccount } from "./AccountContext";
 import styles from "./account.module.css";
 
@@ -12,7 +12,7 @@ export function NotificationsButton() {
   return (
     <div className={styles.bellContainer}>
       <Link
-        to={INVITATIONS_PATH}
+        to={NOTIFICATIONS_PATH}
         className={styles.bell}
         aria-label={unread > 0 ? t.unread(unread) : t.notifications}
       >
