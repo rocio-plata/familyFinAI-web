@@ -3,6 +3,8 @@ import { AiPage } from "../features/ai/AiPage";
 import { BudgetsPage } from "../features/budgets/BudgetsPage";
 import { CategoriesPage } from "../features/categories/CategoriesPage";
 import { CATEGORIES_PATH } from "../features/categories/paths";
+import { FamilyPage } from "../features/family/FamilyPage";
+import { FAMILY_PATH } from "../features/family/paths";
 import { HomePage } from "../features/home/HomePage";
 import { MovementsPage } from "../features/movements/MovementsPage";
 import { PaymentMethodsPage } from "../features/payment-methods/PaymentMethodsPage";
@@ -37,4 +39,5 @@ export const sections = [
     label: texts.sections.paymentMethods,
     Page: PaymentMethodsPage,
   },
+  { path: FAMILY_PATH, icon: "person", label: texts.family.mine, Page: FamilyPage },
 ] as const;

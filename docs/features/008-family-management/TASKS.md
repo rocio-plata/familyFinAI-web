@@ -6,7 +6,7 @@ Estados: `Pendiente` · `En curso` · `Bloqueada` · `Hecha`.
 
 | ID | Objetivo | Depende de | Criterios | Validación | Estado |
 | --- | --- | --- | --- | --- | --- |
-| T-01 | Selector: número de miembros, orden, crear familia y sin familias | — | CA-01 a CA-03, CA-13 | Pruebas de componentes | Pendiente |
+| T-01 | Selector: número de miembros, orden, crear familia y sin familias | — | CA-01 a CA-03, CA-13 | Pruebas de componentes | Hecha |
 | T-02 | «Mi familia»: miembros, roles, quitar y salir | T-01 | CA-04 a CA-06, CA-12, CA-14 | Pruebas de reglas y componentes | Pendiente |
 | T-03 | Moneda y medio de pago predeterminado | T-02 | CA-07, CA-08 | Pruebas de componentes y backend local | Pendiente |
 | T-04 | Navegador, documentación y primer PR | T-03 | CA-01 a CA-08 | Playwright, PR y sitio publicado | Pendiente |
@@ -14,3 +14,7 @@ Estados: `Pendiente` · `En curso` · `Bloqueada` · `Hecha`.
 | T-06 | Navegador, documentación y segundo PR | T-05 | Todos | Playwright, PR y sitio publicado | Pendiente |
 
 ## Evidencia
+
+- **T-01 (2026-12-30):** `npm run lint`, `npm run build`, `npm test` (230) y Playwright en Chrome y
+  WebKit (110). Contra un backend local en memoria: crear, ordenar y abrir una pestaña nueva en la
+  favorita. «Mi familia» queda como página vacía hasta la T-02.

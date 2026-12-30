@@ -146,7 +146,7 @@ describe("«Inicio»", () => {
     const { router } = await open(`/?tipo=ingresos`);
     await screen.findByRole("group", { name: t.totals });
     await userEvent.click(screen.getByRole("button", { name: /Personal/ }));
-    await userEvent.click(screen.getByRole("button", { name: /Casa/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^Casa/ }));
     await waitFor(() => expect(router.state.location.search).toBe(""));
   });
 });

@@ -1,6 +1,7 @@
 // La aplicación con un enrutador en memoria, para los tests de componentes.
 import { render } from "@testing-library/react";
-import { createMemoryRouter, RouterProvider } from "react-router";
+import { createMemoryRouter } from "react-router";
+import { RouterProvider } from "react-router/dom";
 import { App } from "./app/App";
 import { SessionProvider } from "./features/auth/SessionContext";
 import type { Session } from "./features/auth/session";

@@ -25,7 +25,7 @@ const menu = () => screen.getByRole("navigation", { name: texts.menu.label });
 const title = () => screen.getByRole("heading", { level: 1 }).textContent;
 
 describe("andamiaje", () => {
-  test("el menú ofrece las siete secciones en orden", () => {
+  test("el menú ofrece las ocho secciones en orden", () => {
     open();
     const labels = within(menu())
       .getAllByRole("link")
@@ -38,6 +38,7 @@ describe("andamiaje", () => {
       "IA",
       "Categorías",
       "Medios de pago",
+      "Mi familia",
     ]);
   });
 

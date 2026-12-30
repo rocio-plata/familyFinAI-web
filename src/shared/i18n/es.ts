@@ -136,6 +136,21 @@ export const texts = {
       "Esta etiqueta tiene movimientos asociados. Puedes archivarla en su lugar y reactivarla más tarde desde esta categoría.",
     tagInUseArchived: "Esta etiqueta archivada tiene movimientos asociados y no se puede eliminar.",
   },
+  family: {
+    mine: "Mi familia",
+    create: "Crear familia",
+    createSubmit: "Crear",
+    name: "Nombre de la familia",
+    nameHint:
+      "Lo verán sus miembros. La familia empieza en CLP; la moneda se puede cambiar antes del primer movimiento.",
+    nameRequired: "Escribe el nombre de la familia.",
+    nameTooLong: "El nombre admite hasta 60 caracteres.",
+    nameEmoji: "El nombre no puede tener emojis.",
+    nameTaken: "Ya tienes una familia con ese nombre.",
+    members: (count: number) => (count === 1 ? "1 miembro" : `${count} miembros`),
+    moveUp: (name: string) => `Subir ${name}`,
+    moveDown: (name: string) => `Bajar ${name}`,
+  },
   header: {
     activeFamily: "Familia activa:",
     notifications: "Notificaciones",
@@ -148,8 +163,7 @@ export const texts = {
     loadingFamilies: "Cargando…",
     familiesError: "No pudimos cargar tus familias.",
     noFamilies: "Sin familias",
-    noFamiliesDetail:
-      "Todavía no tienes familias. Puedes crear una o aceptar una invitación desde la app.",
+    noFamiliesDetail: "Todavía no tienes familias. Crea una, o acepta una invitación desde la app.",
     familyGone: "La familia que estabas viendo ya no está disponible.",
     nowViewing: (name: string) => `Ahora ves «${name}».`,
     dismiss: "Entendido",

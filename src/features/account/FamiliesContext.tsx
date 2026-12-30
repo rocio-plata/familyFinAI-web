@@ -1,4 +1,5 @@
 import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
+import { useSession } from "../auth/SessionContext";
 import { readActiveFamily, saveActiveFamily } from "./activeFamilyStorage";
 import { useResource } from "./useResource";
 
@@ -7,6 +8,7 @@ export type Family = {
   name: string;
   role: "OWNER" | "MEMBER";
   defaultCurrency?: string;
+  memberCount?: number;
 };
 
 type Families = {
@@ -19,12 +21,17 @@ type Families = {
   select: (familyId: string) => void;
   dismissLost: () => void;
   reload: () => void;
+  /** Una recién creada: queda en la lista y activa. */
+  add: (family: Family) => void;
+  /** La primera pasa a ser la favorita; la activa no cambia. Falla si no se pudo guardar. */
+  reorder: (familyIds: string[]) => Promise<void>;
 };
 
 const FamiliesContext = createContext<Families | null>(null);
 
 export function FamiliesProvider({ userId, children }: { userId: string; children: ReactNode }) {
-  const { data, failed, reload } = useResource<Family[]>("/api/me/families");
+  const { session } = useSession();
+  const { data, failed, reload, update } = useResource<Family[]>("/api/me/families");
   const [chosen, setChosen] = useState(() => readActiveFamily(userId));
   const [lost, setLost] = useState(false);
   const active = data?.find((family) => family.familyId === chosen) ?? data?.[0];
@@ -51,6 +58,27 @@ export function FamiliesProvider({ userId, children }: { userId: string; childre
       setLost(false);
     },
     dismissLost: () => setLost(false),
+    add: (family: Family) => {
+      update((list) => [...list.filter((one) => one.familyId !== family.familyId), family]);
+      setChosen(family.familyId);
+      setLost(false);
+      reload();
+    },
+    reorder: async (familyIds: string[]) => {
+      // se ve al momento; si no se guarda, vuelve lo del backend
+      update((list) =>
+        [...list].sort((a, b) => familyIds.indexOf(a.familyId) - familyIds.indexOf(b.familyId)),
+      );
+      try {
+        await session.request("/api/me/families/order", {
+          method: "PUT",
+          body: { orderedFamilyIds: familyIds },
+        });
+      } catch (failure) {
+        reload();
+        throw failure;
+      }
+    },
   };
   return <FamiliesContext value={value}>{children}</FamiliesContext>;
 }
