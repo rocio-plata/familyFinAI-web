@@ -8,6 +8,8 @@ import { LoginPage } from "../features/auth/LoginPage";
 import { LOGIN_PATH, PROFILE_PATH, REGISTER_PATH } from "../features/auth/paths";
 import { RegisterPage } from "../features/auth/RegisterPage";
 import { useSession } from "../features/auth/SessionContext";
+import { InvitationsPage } from "../features/family/InvitationsPage";
+import { INVITATIONS_PATH } from "../features/family/paths";
 import { forgetLastMethods } from "../features/movements/lastMethod";
 import { NotFoundPage } from "../features/not-found/NotFoundPage";
 import { SignedInLayout } from "./SignedInLayout";
@@ -39,6 +41,7 @@ export function App() {
             />
           ))}
           <Route path={PROFILE_PATH} element={<ProfilePage />} />
+          <Route path={INVITATIONS_PATH} element={<InvitationsPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Route>

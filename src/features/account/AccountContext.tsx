@@ -11,6 +11,7 @@ type Account = {
   /** El nombre ya guardado en el backend. */
   setDisplayName: (displayName: string) => void;
   unread: number;
+  reloadUnread: () => void;
 };
 
 const AccountContext = createContext<Account | null>(null);
@@ -25,6 +26,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     reloadProfile: profile.reload,
     setDisplayName: (displayName: string) => profile.update((data) => ({ ...data, displayName })),
     unread: unread.data?.count ?? 0,
+    reloadUnread: unread.reload,
   };
   return <AccountContext value={value}>{children}</AccountContext>;
 }

@@ -32,6 +32,7 @@ beforeEach(() => {
 async function open(routes: Record<string, Reply[]> = {}) {
   const api = fakeApi({
     "/api/auth/web/refresh": [signedIn],
+    "/api/families/f1/invitations": [{ status: 200, body: [] }],
     "/api/me/families": [ok([casa])],
     [`${base}/members`]: [ok([me])],
     [`${base}/settings`]: [settings()],

@@ -85,7 +85,10 @@ persistencia.
 - `features/family`: «Mi familia» (`/familia`) y el alta de familias, que se abre desde el selector o
   desde el aviso sin familias. La familia activa y su lista siguen en `FamiliesContext` (`add`,
   `reorder`, `leave`). Miembros, roles, quitar, salir, moneda (solo Propietario) y el medio de pago
-  predeterminado propio. Los correos solo los ve un Propietario y no se guardan. Si el backend rechaza
+  predeterminado propio, e invitaciones enviadas (solo Propietario). Las recibidas están en
+  `/invitaciones`, que abre la campana; las demás notificaciones aún no se muestran en la web. Una
+  invitación vencida sigue pendiente en el backend y se distingue por su fecha. No se envían correos.
+  Los correos solo los ve un Propietario y no se guardan. Si el backend rechaza
   por rol o ya no se pertenece, se avisa y se vuelve a pedir todo.
 - El `RouterProvider` es el de `react-router/dom`: al crear una familia se navega con `flushSync`
   antes de cambiar la activa, para que la sección anterior no reescriba la dirección.

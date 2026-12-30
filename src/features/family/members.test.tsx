@@ -25,6 +25,7 @@ beforeEach(() => {
 async function open(routes: Record<string, Reply[]>) {
   const api = fakeApi({
     "/api/auth/web/refresh": [signedIn],
+    "/api/families/f1/invitations": [{ status: 200, body: [] }],
     "/api/families/f1/settings": [ok({ currencyLocked: false, currencyLockReasons: [] })],
     "/api/families/f1/me/default-payment-method": [ok({ paymentMethodId: null })],
     "/api/families/f1/payment-methods?includeDeprecated=true": [ok([])],

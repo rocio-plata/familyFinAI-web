@@ -59,7 +59,7 @@ describe("andamiaje", () => {
     await header.findByRole("button", {
       name: new RegExp(`${texts.header.activeFamily}\\s*Familia Uno`),
     });
-    header.getByRole("button", { name: texts.header.notifications });
+    header.getByRole("link", { name: texts.header.notifications });
     header.getByRole("button", { name: texts.header.profile });
   });
 

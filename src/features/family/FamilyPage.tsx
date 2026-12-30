@@ -9,6 +9,7 @@ import { DefaultMethodSection } from "./DefaultMethodSection";
 import styles from "./family.module.css";
 import { type Action, MemberDialog, type Outdated } from "./MemberDialog";
 import { inMemberOrder, type Member, memberName } from "./rules";
+import { SentInvitations } from "./SentInvitations";
 
 const t = texts.family;
 
@@ -147,6 +148,7 @@ function Detail({ family, title, onNotice }: Props) {
         ))}
       </ul>
 
+      {owner && <SentInvitations familyId={familyId} members={data} onOutdated={outdated} />}
       {owner && (
         <CurrencySection
           familyId={familyId}
