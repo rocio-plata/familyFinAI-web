@@ -78,3 +78,18 @@ export function byDay(movements: Movement[]) {
   }
   return days;
 }
+
+const two = (value: number) => String(value).padStart(2, "0");
+
+/** «AAAA-MM-DD» del día que está a `offset` días de hoy. */
+export function dayFromNow(offset: number, now = new Date()) {
+  const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
+  return `${key(date.getFullYear(), date.getMonth())}-${two(date.getDate())}`;
+}
+
+/** Como la app: hoy con la hora actual y otro día a las 12:00, para que no cambie con la zona. */
+export function occurredOn(day: string, now = new Date()) {
+  if (day === dayFromNow(0, now)) return now.toISOString();
+  const [year, month, date] = day.split("-").map(Number) as [number, number, number];
+  return new Date(year, month - 1, date, 12).toISOString();
+}

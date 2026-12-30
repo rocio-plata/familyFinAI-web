@@ -1,4 +1,4 @@
-import { useContext } from "react";
+import { useContext, useState } from "react";
 import { useSearchParams } from "react-router";
 import { texts } from "../../shared/i18n/es";
 import { SubtitleContext } from "../../shared/ui/SubtitleContext";
@@ -9,6 +9,7 @@ import { CategoryIcon } from "../categories/CategoryIcon";
 import { type Category, type CategoryType, colorOf, inDisplayOrder } from "../categories/rules";
 import { formatMoney, formatSigned } from "./money";
 import styles from "./movements.module.css";
+import { NewMovement } from "./NewMovement";
 import {
   byDay,
   currentMonth,
@@ -149,6 +150,19 @@ function MonthList(props: ListProps) {
     `/api/families/${familyId}/items?${new URLSearchParams(monthRange(month))}`,
   );
 
+  const [notice, setNotice] = useState<string>();
+
+  const saved = (date: string) => {
+    const on = new Date(date);
+    const where = currentMonth(on);
+    setNotice(
+      where === month
+        ? texts.movements.form.saved
+        : texts.movements.form.savedIn(monthLabel(where)),
+    );
+    movements.reload();
+  };
+
   if (!movements.data || !categories.data || (!members.data && !members.failed)) {
     return movements.failed || categories.failed ? (
       <div role="alert">
@@ -207,6 +221,13 @@ function MonthList(props: ListProps) {
 
   return (
     <>
+      <NewMovement
+        familyId={familyId}
+        currency={currency}
+        onSaved={saved}
+        onStale={movements.reload}
+      />
+      {notice && <p role="status">{notice}</p>}
       <fieldset className={styles.summary}>
         <legend className={styles.hidden}>{t.summary}</legend>
         <dl>

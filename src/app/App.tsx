@@ -8,6 +8,7 @@ import { LoginPage } from "../features/auth/LoginPage";
 import { LOGIN_PATH, PROFILE_PATH, REGISTER_PATH } from "../features/auth/paths";
 import { RegisterPage } from "../features/auth/RegisterPage";
 import { useSession } from "../features/auth/SessionContext";
+import { forgetLastMethods } from "../features/movements/lastMethod";
 import { NotFoundPage } from "../features/not-found/NotFoundPage";
 import { SignedInLayout } from "./SignedInLayout";
 import { sections } from "./sections";
@@ -17,7 +18,9 @@ export function App() {
 
   // no queda nada de la persona al terminar la sesión, sea como sea que termine
   useEffect(() => {
-    if (state.status === "signedOut") forgetActiveFamily();
+    if (state.status !== "signedOut") return;
+    forgetActiveFamily();
+    forgetLastMethods();
   }, [state.status]);
 
   return (

@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test } from "vitest";
 import { texts } from "../../shared/i18n/es";
@@ -53,7 +53,10 @@ const october = [
   }),
 ];
 
-beforeEach(() => sessionStorage.clear());
+beforeEach(() => {
+  sessionStorage.clear();
+  localStorage.clear();
+});
 
 async function open(
   at = "/movimientos?mes=2026-10",
@@ -158,5 +161,157 @@ describe("lista de movimientos", () => {
     await screen.findByText(t.loadError);
     await press(texts.auth.retry);
     await screen.findByText("Pan");
+  });
+});
+
+describe("alta de un movimiento", () => {
+  const f = texts.movements.form;
+  const METHODS = "/api/families/f1/payment-methods?includeDeprecated=true";
+  const POST = "/api/families/f1/items";
+  const methods = [
+    { id: "m1", name: "Efectivo", status: "ACTIVE" },
+    { id: "m2", name: "Banco", status: "ACTIVE" },
+    { id: "m3", name: "Cheque", status: "DEPRECATED" },
+  ];
+  const month = currentMonth();
+  const created = movement("Feria", { occurredOn: new Date().toISOString() });
+
+  async function openForm(routes: Record<string, Reply[]> = {}, at = "/movimientos") {
+    const result = await open(
+      at,
+      {
+        [items(month)]: [ok([]), ok([created]), ok([created])],
+        [METHODS]: [ok(methods), ok(methods), ok(methods)],
+        "/api/families/f1/categories?includeDeprecated=true": Array.from({ length: 4 }, () =>
+          ok(categories),
+        ),
+        [POST]: [{ status: 201, body: created }],
+        ...routes,
+      },
+      month,
+    );
+    await userEvent.click(await screen.findByRole("button", { name: f.create }));
+    await dialog().findByRole("option", { name: "Banco" });
+    await dialog().findByRole("radio", { name: "Alimentación" });
+    return result;
+  }
+  const dialog = () => within(screen.getByRole("dialog"));
+  const field = (name: string) => dialog().getByRole<HTMLInputElement>("textbox", { name });
+  const type = (name: string, text: string) => userEvent.type(field(name), text);
+  const click = (name: string) => userEvent.click(dialog().getByRole("button", { name }));
+  const pick = (name: string) => userEvent.click(dialog().getByRole("radio", { name }));
+  const select = (name: string, option: string) =>
+    userEvent.selectOptions(dialog().getByRole("combobox", { name }), option);
+  const posts = (api: ReturnType<typeof fakeApi>) => api.calls.filter((call) => call.path === POST);
+  async function fill() {
+    await type(f.amount, "1500+2300-200");
+    await type(f.concept, " Feria ");
+    await pick("Alimentación");
+    await select(f.method, "Banco");
+  }
+
+  test("CA-05 y CA-09 registra con las sumas resueltas y aparece en el mes", async () => {
+    const { api } = await openForm();
+    await type(f.amount, "1500+2300-200");
+    dialog().getByText(/= \$\s?3\.600/);
+    await userEvent.click(field(f.concept));
+    expect(field(f.amount).value).toBe("3600");
+    await type(f.concept, " Feria ");
+    await pick("Alimentación");
+    await select(f.method, "Banco");
+    await click(texts.profile.save);
+
+    await screen.findByText("Feria");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(posts(api)[0]?.body).toEqual({
+      amount: 3600,
+      currency: "CLP",
+      categoryId: "c1",
+      paymentMethodId: "m2",
+      title: "Feria",
+      occurredOn: expect.any(String),
+    });
+  });
+
+  test("CA-06 solo ofrece lo activo del tipo, y cambiar de tipo quita la categoría", async () => {
+    await openForm();
+    expect(dialog().queryByRole("radio", { name: "Sueldo" })).toBeNull();
+    await pick("Alimentación");
+    // su única etiqueta está archivada
+    expect(dialog().queryByRole("combobox", { name: f.tag })).toBeNull();
+    expect(dialog().queryByRole("option", { name: "Cheque" })).toBeNull();
+    await click(f.incomeType);
+    expect(dialog().getByRole<HTMLInputElement>("radio", { name: "Sueldo" }).checked).toBe(false);
+  });
+
+  test("CA-07 no admite una fecha futura", async () => {
+    const { api } = await openForm();
+    await fill();
+    const date = dialog().getByLabelText<HTMLInputElement>(f.date);
+    expect(date.max).toBe(date.value);
+    fireEvent.change(date, { target: { value: "2099-01-01" } });
+    await click(texts.profile.save);
+    dialog().getByText(f.futureDate);
+    expect(posts(api)).toEqual([]);
+  });
+
+  test("faltan datos y se dice junto a cada campo", async () => {
+    const { api } = await openForm();
+    await click(texts.profile.save);
+    for (const message of [f.amountRequired, f.conceptRequired, f.categoryRequired]) {
+      dialog().getByText(message);
+    }
+    dialog().getByText(f.methodRequired);
+    expect(posts(api)).toEqual([]);
+  });
+
+  test("CA-08 propone el último medio usado", async () => {
+    await openForm();
+    expect(dialog().getByRole<HTMLSelectElement>("combobox", { name: f.method }).value).toBe("");
+    await fill();
+    await click(texts.profile.save);
+    await screen.findByText("Feria");
+    await userEvent.click(screen.getByRole("button", { name: f.create }));
+    await waitFor(() =>
+      expect(dialog().getByRole<HTMLSelectElement>("combobox", { name: f.method }).value).toBe(
+        "m2",
+      ),
+    );
+  });
+
+  test("si falla la red y sí se guardó, reintentar no duplica", async () => {
+    const saved = movement("Feria", {
+      amount: { amount: 3600, currency: "CLP" },
+      paymentMethodId: "m2",
+      occurredOn: new Date().toISOString(),
+      createdAt: new Date().toISOString(),
+    });
+    const { api } = await openForm({
+      [items(month)]: [ok([]), ok([saved]), ok([saved])],
+      [POST]: ["network"],
+    });
+    await fill();
+    await click(texts.profile.save);
+    await dialog().findByText(texts.auth.errors.offline);
+    await click(texts.profile.save);
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(posts(api)).toHaveLength(1);
+  });
+
+  test("un rechazo del backend se muestra en su campo", async () => {
+    await openForm({
+      [POST]: [failure(400, "FINANCIAL_TRACKING.CATEGORY_NOT_ACTIVE")],
+    });
+    await fill();
+    await click(texts.profile.save);
+    await dialog().findByText(f.categoryGone);
+  });
+
+  test("se puede registrar desde Inicio", async () => {
+    await openForm({}, "/");
+    await fill();
+    await click(texts.profile.save);
+    await screen.findByText(f.saved);
   });
 });
