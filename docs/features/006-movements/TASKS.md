@@ -6,11 +6,14 @@ Estados: `Pendiente` · `En curso` · `Bloqueada` · `Hecha`.
 
 | ID | Objetivo | Depende de | Criterios | Validación | Estado |
 | --- | --- | --- | --- | --- | --- |
-| T-01 | Backend: consultar un movimiento por id (`feat/get-financial-item`) | — | CA-10 | Unitarias, integración, e2e y publicación | Pendiente |
-| T-02 | Montos, fechas, lista del mes, resumen y filtro (`feat/movements`) | — | CA-01 a CA-04 | Reglas y componentes | Pendiente |
+| T-01 | Backend: consultar un movimiento por id (`feat/get-financial-item`) | — | CA-10 | Unitarias, integración, e2e y publicación | En curso |
+| T-02 | Montos, fechas, lista del mes, resumen y filtro (`feat/movements`) | — | CA-01 a CA-04 | Reglas y componentes | Hecha |
 | T-03 | Alta | T-02 | CA-05 a CA-09 | Componentes y backend local | Pendiente |
 | T-04 | Detalle, edición y eliminación | T-01, T-03 | CA-10 a CA-12, CA-17 | Componentes y backend local | Pendiente |
 | T-05 | Navegador, documentación y primer PR | T-04 | CA-01 a CA-12, CA-17 | Playwright, PR y sitio publicado | Pendiente |
 | T-06 | Transferencias (`feat/transfers`) y segundo PR | T-05 | CA-13 a CA-16 | Componentes, dos familias, PR | Pendiente |
 
 ## Evidencia
+
+- **T-01 (2026-12-30):** prueba de la ruta escrita antes y luego en verde; unitarias, integración, e2e, build y lint del backend en verde. Falta el PR y la publicación.
+- **T-02 (2026-12-30):** pruebas y luego código; 162 de reglas y componentes, 84 de navegador en Chrome y WebKit (lista a 360 px, claro y oscuro), lint y build en verde. Contra un backend local en memoria: mes vacío, resumen con un gasto y un ingreso y mes anterior.

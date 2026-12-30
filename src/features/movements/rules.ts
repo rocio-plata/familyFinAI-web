@@ -1,0 +1,80 @@
+import type { CategoryType } from "../categories/rules";
+
+export type Movement = {
+  id: string;
+  type: CategoryType;
+  amount: { amount: number; currency: string };
+  categoryId: string;
+  tagId?: string | null;
+  title: string;
+  note?: string | null;
+  recordedBy: string;
+  occurredOn: string;
+  createdAt: string;
+};
+
+// un mes es «AAAA-MM» y todo se calcula en la hora del navegador
+const key = (year: number, month: number) => `${year}-${String(month + 1).padStart(2, "0")}`;
+const parts = (month: string) => month.split("-").map(Number) as [number, number];
+
+export const currentMonth = (today = new Date()) => key(today.getFullYear(), today.getMonth());
+
+export function shiftMonth(month: string, by: number) {
+  const [year, number] = parts(month);
+  const date = new Date(year, number - 1 + by, 1);
+  return key(date.getFullYear(), date.getMonth());
+}
+
+/** El de la dirección, salvo que falte, esté mal escrito o sea futuro. */
+export function monthFromParam(value: string | null, today = new Date()) {
+  const current = currentMonth(today);
+  return value && /^\d{4}-(0[1-9]|1[0-2])$/.test(value) && value <= current ? value : current;
+}
+
+export function monthRange(month: string) {
+  const [year, number] = parts(month);
+  return {
+    from: new Date(year, number - 1, 1).toISOString(),
+    to: new Date(year, number, 0, 23, 59, 59, 999).toISOString(),
+  };
+}
+
+const monthName = new Intl.DateTimeFormat("es", { month: "long", year: "numeric" });
+const dayName = new Intl.DateTimeFormat("es", { weekday: "long", day: "numeric", month: "long" });
+
+export function monthLabel(month: string) {
+  const [year, number] = parts(month);
+  return monthName.format(new Date(year, number - 1, 1));
+}
+
+export const dayLabel = (date: string) => dayName.format(new Date(date));
+
+const signed = ({ type, amount }: Movement) => (type === "INCOME" ? amount.amount : -amount.amount);
+
+export function totals(movements: Movement[]) {
+  const sum = (type: CategoryType) =>
+    movements
+      .filter((movement) => movement.type === type)
+      .reduce((total, { amount }) => total + amount.amount, 0);
+  const income = sum("INCOME");
+  const expense = sum("EXPENSE");
+  return { income, expense, balance: income - expense };
+}
+
+export function byDay(movements: Movement[]) {
+  const day = (movement: Movement) => new Date(movement.occurredOn).setHours(0, 0, 0, 0);
+  const sorted = [...movements].sort(
+    (a, b) => day(b) - day(a) || Date.parse(b.createdAt) - Date.parse(a.createdAt),
+  );
+  const days: { day: number; date: string; items: Movement[]; subtotal: number }[] = [];
+  for (const movement of sorted) {
+    let last = days.at(-1);
+    if (last?.day !== day(movement)) {
+      last = { day: day(movement), date: movement.occurredOn, items: [], subtotal: 0 };
+      days.push(last);
+    }
+    last.items.push(movement);
+    last.subtotal += signed(movement);
+  }
+  return days;
+}
