@@ -79,3 +79,19 @@ for (const scheme of ["light", "dark"] as const) {
     expect(overflow).toBeLessThanOrEqual(0);
   });
 }
+
+test("al pulsar «+» y «−» el cursor sigue en el monto", async ({ page }) => {
+  await mockApi(page, { signedIn: true });
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/movimientos");
+  await page.getByRole("button", { name: texts.movements.form.create }).click();
+  const dialog = page.getByRole("dialog");
+  const amount = dialog.getByRole("textbox", { name: texts.movements.form.amount });
+  await amount.fill("1500");
+  await dialog.getByRole("button", { name: texts.movements.form.add }).click();
+  await page.keyboard.type("200");
+  await dialog.getByRole("button", { name: texts.movements.form.subtract }).click();
+  await page.keyboard.type("100");
+  await expect(amount).toBeFocused();
+  await expect(amount).toHaveValue("1500+200-100");
+});

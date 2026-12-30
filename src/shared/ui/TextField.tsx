@@ -1,11 +1,15 @@
-import { type InputHTMLAttributes, type MouseEvent, useId, useState } from "react";
+import { type InputHTMLAttributes, type MouseEvent, type Ref, useId, useState } from "react";
 import { texts } from "../i18n/es";
 import styles from "./FormDialog.module.css";
 
 // sin esto, el clic quita el foco, aparece un error, el botón se desplaza y el clic se pierde
 const keepFocus = (event: MouseEvent) => event.preventDefault();
 
-type Props = InputHTMLAttributes<HTMLInputElement> & { label: string; error?: string };
+type Props = InputHTMLAttributes<HTMLInputElement> & {
+  label: string;
+  error?: string;
+  ref?: Ref<HTMLInputElement>;
+};
 
 /** Campo con etiqueta y error. Los de contraseña se pueden mostrar. */
 export function TextField({ label, error, type = "text", ...input }: Props) {

@@ -1,5 +1,5 @@
 // Campos que comparten el formulario de un movimiento y el de una transferencia.
-import { type FocusEvent, useId } from "react";
+import { type FocusEvent, useId, useRef } from "react";
 import { texts } from "../../shared/i18n/es";
 import { TextField } from "../../shared/ui/TextField";
 import { CategoryIcon } from "../categories/CategoryIcon";
@@ -22,6 +22,7 @@ type AmountProps = {
 };
 
 export function AmountField({ value, currency, error, onChange }: AmountProps) {
+  const input = useRef<HTMLInputElement>(null);
   const result = isExpression(value) ? evaluate(value, currency) : undefined;
   const leave = (event: FocusEvent) => {
     // pulsar «+» o «−» no es salir del campo
@@ -33,6 +34,7 @@ export function AmountField({ value, currency, error, onChange }: AmountProps) {
   return (
     <>
       <TextField
+        ref={input}
         label={t.amount}
         value={value}
         inputMode="decimal"
@@ -54,7 +56,12 @@ export function AmountField({ value, currency, error, onChange }: AmountProps) {
             data-operator
             className={styles.action}
             aria-label={label}
-            onClick={() => onChange(filterAmount(value + sign, currency))}
+            // con el puntero el foco no sale del campo, y el teclado del teléfono no se cierra
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => {
+              input.current?.focus();
+              onChange(filterAmount(value + sign, currency));
+            }}
           >
             {sign}
           </button>
