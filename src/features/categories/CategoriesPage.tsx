@@ -10,9 +10,17 @@ import { archivedLabel, CategoryDetail } from "./CategoryDetail";
 import { CategoryFormDialog } from "./CategoryFormDialog";
 import { CategoryIcon } from "./CategoryIcon";
 import styles from "./categories.module.css";
-import { isRejection, problemText, type Rejection } from "./errors";
+import { errorCode, isRejection, problemText, type Rejection } from "./errors";
 import { CATEGORIES_PATH } from "./paths";
-import { type Category, type CategoryType, colorOf, inDisplayOrder, matches } from "./rules";
+import {
+  type Category,
+  type CategoryType,
+  colorOf,
+  inDisplayOrder,
+  matches,
+  withOrder,
+} from "./rules";
+import { SortableList } from "./SortableList";
 
 const t = texts.categories;
 const TYPES: CategoryType[] = ["EXPENSE", "INCOME"];
@@ -49,6 +57,8 @@ function Categories({ familyId, isOwner }: { familyId: string; isOwner: boolean 
   const [action, setAction] = useState<"archive" | "delete">();
   const [reactivating, setReactivating] = useState(false);
   const [removed, setRemoved] = useState<string>();
+  const [sorting, setSorting] = useState<CategoryType>();
+  const [savingOrder, setSavingOrder] = useState(false);
   const { session } = useSession();
   const { categoryId } = useParams();
   const [params, setParams] = useSearchParams();
@@ -133,6 +143,38 @@ function Categories({ familyId, isOwner }: { familyId: string; isOwner: boolean 
     setReactivating(false);
   }
 
+  // se ve ya en pantalla y se deshace si el backend no lo guarda
+  async function reorder(previous: Category[], ids: string[]) {
+    const previousIds = previous.map(({ id }) => id);
+    const apply = (order: string[]) =>
+      update((list) => [
+        ...withOrder(
+          list.filter((c) => c.type === type),
+          order,
+        ),
+        ...list.filter((c) => c.type !== type),
+      ]);
+    setSavingOrder(true);
+    setNotice(undefined);
+    apply(ids);
+    try {
+      const path = `/api/families/${familyId}/categories/order`;
+      await session.request(path, { method: "PUT", body: { orderedCategoryIds: ids } });
+      reload();
+    } catch (failure) {
+      apply(previousIds);
+      const rejection = isRejection(failure);
+      if (rejection) {
+        setSorting(undefined);
+        rejected(rejection);
+      } else if (errorCode(failure).endsWith(".INVALID_CATEGORY_ORDER")) {
+        setNotice(t.orderChanged);
+        reload();
+      } else setNotice(problemText(failure));
+    }
+    setSavingOrder(false);
+  }
+
   if (!all) {
     return failed ? (
       <div role="alert">
@@ -150,6 +192,9 @@ function Categories({ familyId, isOwner }: { familyId: string; isOwner: boolean 
   const visible = ofType.filter((category) => matches(category, query));
   const activeOnes = visible.filter(({ status }) => status === "ACTIVE");
   const archived = visible.filter(({ status }) => status === "DEPRECATED");
+  const canReorder = isOwner && !query && activeOnes.length > 1;
+  // cambiar de tipo, perder el rol o quedarse con una sale del modo
+  const isSorting = sorting === type && canReorder;
 
   const rows = (categories: Category[], label: string) => (
     <ul className={styles.list} aria-label={label}>
@@ -182,7 +227,7 @@ function Categories({ familyId, isOwner }: { familyId: string; isOwner: boolean 
     <div className={selected ? `${styles.page} ${styles.withDetail}` : styles.page}>
       <div className={styles.master}>
         {(notice || location.state?.gone) && <p role="status">{notice ?? t.gone}</p>}
-        {isOwner && (
+        {isOwner && !isSorting && (
           <div className={styles.toolbar}>
             <button
               type="button"
@@ -221,28 +266,57 @@ function Categories({ familyId, isOwner }: { familyId: string; isOwner: boolean 
             </button>
           ))}
         </div>
-        <input
-          type="search"
-          className={styles.search}
-          aria-label={t.search}
-          placeholder={t.search}
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
-        {ofType.length === 0 && (
-          <p>
-            {t.empty[type]} {isOwner && t.createHint}
-          </p>
-        )}
-        {ofType.length > 0 && visible.length === 0 && <p>{t.noResults}</p>}
-        {activeOnes.length > 0 && rows(activeOnes, t.listLabel)}
-        {archived.length > 0 && (
-          <details className={styles.archived}>
-            <summary>
-              {t.archivedTitle} ({archived.length})
-            </summary>
-            {rows(archived, t.archivedTitle)}
-          </details>
+        {isSorting ? (
+          <>
+            <div className={styles.toolbar}>
+              <button type="button" className={styles.action} onClick={() => setSorting(undefined)}>
+                {t.finishReorder}
+              </button>
+            </div>
+            <SortableList
+              label={t.reorderLabel}
+              busy={savingOrder}
+              items={activeOnes.map((category) => ({
+                id: category.id,
+                name: category.name,
+                icon: <CategoryIcon icon={category.icon} color={colorOf(category, all)} />,
+              }))}
+              onReorder={(ids) => void reorder(activeOnes, ids)}
+            />
+          </>
+        ) : (
+          <>
+            <input
+              type="search"
+              className={styles.search}
+              aria-label={t.search}
+              placeholder={t.search}
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+            {ofType.length === 0 && (
+              <p>
+                {t.empty[type]} {isOwner && t.createHint}
+              </p>
+            )}
+            {ofType.length > 0 && visible.length === 0 && <p>{t.noResults}</p>}
+            {activeOnes.length > 0 && rows(activeOnes, t.listLabel)}
+            {canReorder && (
+              <div className={styles.toolbar}>
+                <button type="button" className={styles.action} onClick={() => setSorting(type)}>
+                  {t.reorder}
+                </button>
+              </div>
+            )}
+            {archived.length > 0 && (
+              <details className={styles.archived}>
+                <summary>
+                  {t.archivedTitle} ({archived.length})
+                </summary>
+                {rows(archived, t.archivedTitle)}
+              </details>
+            )}
+          </>
         )}
       </div>
       {selected && (
@@ -277,6 +351,7 @@ function Categories({ familyId, isOwner }: { familyId: string; isOwner: boolean 
                     change(selected.id, { tags: apply(selected.tags) });
                     reload();
                   },
+                  onReorder: (ids) => change(selected.id, { tags: withOrder(selected.tags, ids) }),
                   onStale: reload,
                   onRejected: rejected,
                 }

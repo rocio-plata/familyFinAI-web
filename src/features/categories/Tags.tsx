@@ -6,6 +6,7 @@ import { useSession } from "../auth/SessionContext";
 import styles from "./categories.module.css";
 import { errorCode, isRejection, problemText, type Rejection } from "./errors";
 import { type Category, inDisplayOrder, type Tag } from "./rules";
+import { SortableList } from "./SortableList";
 
 const t = texts.categories;
 const MAX_NAME = 30;
@@ -14,6 +15,8 @@ export type TagEditor = {
   familyId: string;
   /** Aplica el cambio a las etiquetas y vuelve a pedir los datos. */
   onChange: (change: (tags: Tag[]) => Tag[]) => void;
+  /** Muestra ya el nuevo orden, antes de guardarlo. */
+  onReorder: (ids: string[]) => void;
   /** La lista ya no vale: se vuelve a pedir. */
   onStale: () => void;
   onRejected: (reason: Rejection) => void;
@@ -29,6 +32,7 @@ export function Tags({ category, editor }: { category: Category; editor?: TagEdi
   const [notice, setNotice] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState<Open>();
+  const [sorting, setSorting] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const addForm = useRef<HTMLFormElement>(null);
 
@@ -99,10 +103,9 @@ export function Tags({ category, editor }: { category: Category; editor?: TagEdi
   const reactivate = (tag: Tag) =>
     run(async () => {
       await session.request(`${path}/${tag.id}/reactivate`, { method: "POST" });
-      const active = tags.filter(({ status }) => status === "ACTIVE").map(({ id }) => id);
       let last = Math.max(0, ...category.tags.map(({ displayOrder }) => displayOrder)) + 1;
       try {
-        const body = { orderedTagIds: [...active, tag.id] };
+        const body = { orderedTagIds: [...active.map(({ id }) => id), tag.id] };
         await session.request(`${path}/order`, { method: "PUT", body });
       } catch {
         last = tag.displayOrder;
@@ -111,6 +114,27 @@ export function Tags({ category, editor }: { category: Category; editor?: TagEdi
       patch(tag.id, { status: "ACTIVE", displayOrder: last });
       heading.current?.focus();
     });
+
+  const active = tags.filter(({ status }) => status === "ACTIVE");
+  const isSorting = !!editor && sorting && active.length > 1;
+
+  async function reorder(ids: string[]) {
+    const previous = active.map(({ id }) => id);
+    setBusy(true);
+    setNotice(undefined);
+    editor?.onReorder(ids);
+    try {
+      await session.request(`${path}/order`, { method: "PUT", body: { orderedTagIds: ids } });
+      editor?.onStale();
+    } catch (failure) {
+      editor?.onReorder(previous);
+      if (errorCode(failure).endsWith(".INVALID_TAG_ORDER")) {
+        setNotice(t.orderChanged);
+        editor?.onStale();
+      } else if (!rejected(failure)) setNotice(problemText(failure));
+    }
+    setBusy(false);
+  }
 
   const button = (label: string, name: string, onClick: () => void) => (
     <button
@@ -134,7 +158,21 @@ export function Tags({ category, editor }: { category: Category; editor?: TagEdi
         {t.tags}
       </h3>
       {notice && <p role="status">{notice}</p>}
-      {tags.length === 0 ? (
+      {editor && active.length > 1 && (
+        <div className={styles.toolbar}>
+          <button type="button" className={styles.action} onClick={() => setSorting(!isSorting)}>
+            {isSorting ? t.finishReorder : t.reorderTags}
+          </button>
+        </div>
+      )}
+      {isSorting ? (
+        <SortableList
+          label={t.reorderTagsLabel}
+          busy={busy}
+          items={active}
+          onReorder={(ids) => void reorder(ids)}
+        />
+      ) : tags.length === 0 ? (
         <p>{t.noTags}</p>
       ) : (
         <ul className={styles.tags} aria-label={t.tags}>
@@ -163,7 +201,7 @@ export function Tags({ category, editor }: { category: Category; editor?: TagEdi
           ))}
         </ul>
       )}
-      {editor && (
+      {editor && !isSorting && (
         <form ref={addForm} className={styles.addTag} noValidate onSubmit={add}>
           <TextField
             label={t.addTag}

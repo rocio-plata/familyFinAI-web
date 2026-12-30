@@ -560,3 +560,96 @@ describe("etiquetas", () => {
     expect(screen.queryByRole("button", { name: t.removeTag("Supermercado") })).toBeNull();
   });
 });
+
+describe("reordenar", () => {
+  const ORDER = "/api/families/f1/categories/order";
+  const TAG_ORDER = "/api/families/f1/categories/c1/tags/order";
+  const all = [food, house, old, salary];
+  const swapped = [{ ...house, displayOrder: 0 }, { ...food, displayOrder: 1 }, old, salary];
+  const done: Reply = { status: 204, body: undefined };
+  const sorting = (label: string) => within(screen.getByRole("list", { name: label }));
+  const order = (label: string) =>
+    sorting(label)
+      .getAllByRole("listitem")
+      .map((item) => item.querySelector("strong")?.textContent);
+  const sent = (api: ReturnType<typeof fakeApi>, at: string) =>
+    api.calls.filter((call) => call.path === at).map((call) => call.body);
+
+  async function openSorting(routes: Record<string, Reply[]>, lists = [ok(all), ok(swapped)]) {
+    const result = await open("/categorias", lists, routes);
+    await userEvent.click(await screen.findByRole("button", { name: t.reorder }));
+    return result;
+  }
+
+  test("CA-11 sube y baja categorías, guarda el orden y conserva el foco", async () => {
+    const { api } = await openSorting({ [ORDER]: [done] });
+    expect(order(t.reorderLabel)).toEqual(["Alimentación", "Casa"]);
+    await press(t.moveDown("Alimentación"));
+
+    expect(order(t.reorderLabel)).toEqual(["Casa", "Alimentación"]);
+    await screen.findByText(t.movedTo("Alimentación", 2, 2));
+    expect(sent(api, ORDER)).toEqual([{ orderedCategoryIds: ["c2", "c1"] }]);
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: t.moveDown("Alimentación") }),
+    );
+
+    await press(t.finishReorder);
+    expect(names()).toEqual(["Casa", "Alimentación"]);
+  });
+
+  test("en el extremo no envía nada", async () => {
+    const { api } = await openSorting({});
+    await press(t.moveUp("Alimentación"));
+    expect(sent(api, ORDER)).toEqual([]);
+  });
+
+  test("si no se puede guardar, vuelve al orden anterior y lo dice", async () => {
+    await openSorting({ [ORDER]: ["network"] }, [ok(all), ok(all)]);
+    await press(t.moveDown("Alimentación"));
+    await screen.findByText(texts.auth.errors.offline);
+    expect(order(t.reorderLabel)).toEqual(["Alimentación", "Casa"]);
+  });
+
+  test("CA-13 sin permiso sale de reordenar y queda en solo lectura", async () => {
+    await open("/categorias", [ok(all), ok(all)], {
+      "/api/me/families": [ok([uno]), ok([{ ...uno, role: "MEMBER" }])],
+      [ORDER]: [failure(403, "FAMILY.INSUFFICIENT_ROLE")],
+    });
+    await userEvent.click(await screen.findByRole("button", { name: t.reorder }));
+    await press(t.moveDown("Alimentación"));
+    await screen.findByText(t.notAllowed);
+    await waitFor(() => expect(screen.queryByRole("button", { name: t.reorder })).toBeNull());
+    expect(screen.queryByRole("list", { name: t.reorderLabel })).toBeNull();
+  });
+
+  test("no se ofrece buscando, con una sola ni a un Integrante", async () => {
+    await open();
+    await screen.findByRole("button", { name: t.reorder });
+    const search = screen.getByRole("searchbox", { name: t.search });
+    await userEvent.type(search, "a");
+    expect(screen.queryByRole("button", { name: t.reorder })).toBeNull();
+    await userEvent.clear(search);
+    await press(`${t.types.INCOME} (1)`);
+    expect(screen.queryByRole("button", { name: t.reorder })).toBeNull();
+
+    await userEvent.click(screen.getByRole("button", { name: new RegExp(uno.name) }));
+    await userEvent.click(screen.getByRole("button", { name: new RegExp(dos.name) }));
+    await screen.findByText(t.empty.INCOME, { exact: false });
+    expect(screen.queryByRole("button", { name: t.reorder })).toBeNull();
+  });
+
+  test("CA-11 reordena las etiquetas activas", async () => {
+    const reordered = {
+      ...food,
+      tags: [tag("Restaurantes", 0), tag("Supermercado", 1), tag("Antigua", 2, "DEPRECATED")],
+    };
+    const { api } = await open("/categorias/c1", [ok(all), ok([reordered, house, old, salary])], {
+      [TAG_ORDER]: [done],
+    });
+    await userEvent.click(await screen.findByRole("button", { name: t.reorderTags }));
+    await press(t.moveUp("Restaurantes"));
+
+    expect(order(t.reorderTagsLabel)).toEqual(["Restaurantes", "Supermercado"]);
+    expect(sent(api, TAG_ORDER)).toEqual([{ orderedTagIds: ["Restaurantes", "Supermercado"] }]);
+  });
+});

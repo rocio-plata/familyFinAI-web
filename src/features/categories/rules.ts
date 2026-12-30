@@ -48,3 +48,22 @@ export function colorOf(category: Category, all: Category[]): string {
 const month = new Intl.DateTimeFormat("es", { month: "short", year: "numeric" });
 
 export const shortMonth = (date: string) => month.format(new Date(date));
+
+/** El orden tal como lo aplica el backend: primero las enviadas y después el resto, en su orden. */
+export function withOrder<T extends { id: string; displayOrder: number }>(
+  list: T[],
+  ids: string[],
+): T[] {
+  const rest = inDisplayOrder(list)
+    .map(({ id }) => id)
+    .filter((id) => !ids.includes(id));
+  const order = [...ids, ...rest];
+  return list.map((item) => ({ ...item, displayOrder: order.indexOf(item.id) }));
+}
+
+export function moved(ids: string[], from: number, to: number): string[] {
+  const next = [...ids];
+  const taken = next.splice(from, 1);
+  next.splice(Math.max(to, 0), 0, ...taken);
+  return next;
+}

@@ -1,7 +1,15 @@
 import { describe, expect, test } from "vitest";
 import { CATEGORY_COLORS } from "./colors";
 import { categoryIcons, iconLabels } from "./icons";
-import { type Category, colorOf, inDisplayOrder, matches, shortMonth } from "./rules";
+import {
+  type Category,
+  colorOf,
+  inDisplayOrder,
+  matches,
+  moved,
+  shortMonth,
+  withOrder,
+} from "./rules";
 
 const category = (id: string, extra: Partial<Category> = {}): Category => ({
   id,
@@ -57,5 +65,20 @@ describe("reglas de categorías", () => {
 
   test("la fecha de archivado se muestra como mes y año", () => {
     expect(shortMonth("2026-09-15T12:00:00.000Z")).toMatch(/sept? 2026/);
+  });
+
+  test("al ordenar, las enviadas van primero y el resto conserva su orden detrás", () => {
+    const list = ["a", "b", "c", "d"].map((id, displayOrder) => category(id, { displayOrder }));
+    expect(inDisplayOrder(withOrder(list, ["c", "a"])).map(({ id }) => id)).toEqual([
+      "c",
+      "a",
+      "b",
+      "d",
+    ]);
+  });
+
+  test("mueve un elemento y se queda dentro de la lista", () => {
+    expect(moved(["a", "b", "c"], 0, 2)).toEqual(["b", "c", "a"]);
+    expect(moved(["a", "b", "c"], 2, -5)).toEqual(["c", "a", "b"]);
   });
 });
