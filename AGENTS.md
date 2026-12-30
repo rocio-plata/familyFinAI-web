@@ -56,7 +56,7 @@ persistencia.
 - `src/app/`: arranque, rutas (`App.tsx`), disposición (`Layout`, `Header`, `Sidebar`) y la lista de
   secciones (`sections.tsx`), que define el orden del menú.
 - `src/features/<nombre>/`: una carpeta por funcionalidad. Hoy, `auth`, `account`, `categories`,
-  `payment-methods`, `movements`, `dashboard` y páginas provisionales.
+  `payment-methods`, `movements`, `dashboard`, `family` y páginas provisionales.
 - `features/categories`: categorías y etiquetas de la familia activa (`/categorias/:categoryId?`, con
   `?tipo=ingresos`). Las reglas de `rules.ts` (orden, búsqueda, color de respaldo) son las de la app.
   Tras cada cambio se vuelve a pedir la lista; el orden se muestra antes de guardarlo y se deshace si
@@ -66,7 +66,7 @@ persistencia.
   las de la app: un icono nuevo se añade en los dos sitios de `icons.ts`.
 - `features/payment-methods`: medios de pago de la familia activa (`/medios-de-pago`), para cualquier
   miembro. Un solo pedido trae activos y archivados, en el orden del backend. El predeterminado de
-  cada persona no se gestiona aquí; el backend impide archivar o eliminar el de alguien. Los errores
+  cada persona se elige en «Mi familia»; el backend impide archivar o eliminar el de alguien. Los errores
   de dominio se comparan por el final del código, como en categorías.
 - `features/movements`: movimientos de la familia activa (`/movimientos/:itemId?`, con `?mes=AAAA-MM`
   y `?tipo=`). Montos enteros en la unidad menor; las reglas del campo de monto (`money.ts`) y de
@@ -82,6 +82,13 @@ persistencia.
   con los movimientos del mes y del anterior; no usa los reportes del backend. `rules.ts` son las
   reglas de la app (totales, porcentaje, comparación y tarjetas) y deben dar las mismas cifras. El
   gráfico es un SVG propio. Desde una categoría se abre `NewMovement` con ella ya elegida.
+- `features/family`: «Mi familia» (`/familia`) y el alta de familias, que se abre desde el selector o
+  desde el aviso sin familias. La familia activa y su lista siguen en `FamiliesContext` (`add`,
+  `reorder`, `leave`). Miembros, roles, quitar, salir, moneda (solo Propietario) y el medio de pago
+  predeterminado propio. Los correos solo los ve un Propietario y no se guardan. Si el backend rechaza
+  por rol o ya no se pertenece, se avisa y se vuelve a pedir todo.
+- El `RouterProvider` es el de `react-router/dom`: al crear una familia se navega con `flushSync`
+  antes de cambiar la activa, para que la sección anterior no reescriba la dirección.
 - `shared/errors.ts`: código de un fallo y texto genérico o sin conexión.
 - `features/account`: familia activa, selector, campana y «Perfil». `useResource` pide un dato y lo
   vuelve a pedir al regresar a la pestaña o recuperar la conexión; `update` aplica un cambio propio sin

@@ -4,8 +4,8 @@ Web de FamilyFin AI, para gestionar desde el computador las finanzas de las mism
 la app Android. Consume el mismo backend.
 
 - **Publicada en:** https://familyfinai-web.onrender.com
-- **Estado:** registro, acceso y sesión; las secciones son todavía páginas provisionales. El orden de
-  trabajo está en
+- **Estado:** cuenta y sesión, categorías, medios de pago, movimientos, resumen de «Inicio» y gestión
+  de familias; reportes, presupuestos e IA están pendientes. El orden de trabajo está en
   [`docs/ROADMAP.md`](docs/ROADMAP.md).
 - **Stack:** React, TypeScript y Vite.
 
