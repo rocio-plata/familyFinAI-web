@@ -11,7 +11,7 @@ Estados: `Pendiente` · `En curso` · `Bloqueada` · `Hecha`.
 | T-03 | Moneda y medio de pago predeterminado | T-02 | CA-07, CA-08 | Pruebas de componentes y backend local | Hecha |
 | T-04 | Navegador, documentación y primer PR | T-03 | CA-01 a CA-08 | Playwright, PR y sitio publicado | Hecha |
 | T-05 | Invitaciones enviadas y recibidas | T-04 | CA-09 a CA-11 | Pruebas de componentes y dos cuentas locales | Hecha |
-| T-06 | Navegador, documentación y segundo PR | T-05 | Todos | Playwright, PR y sitio publicado | Pendiente |
+| T-06 | Navegador, documentación y segundo PR | T-05 | Todos | Playwright, PR y sitio publicado | En curso |
 
 ## Evidencia
 
@@ -31,3 +31,6 @@ Estados: `Pendiente` · `En curso` · `Bloqueada` · `Hecha`.
   WebKit (114). Contra un backend local en memoria con dos cuentas: invitar, verlo en la campana de la
   otra cuenta, aceptar, cambiar a la familia y revocar otra invitación. El rechazo y las vencidas
   quedan cubiertos por pruebas de componentes.
+- **T-06 (2026-12-30):** `npm run lint`, `npm run build`, `npm test` (265), Playwright en Chrome y
+  WebKit (114) y `npm audit --omit=dev` sin vulnerabilidades. Pendiente: verificar en el sitio
+  publicado tras el merge. El lector de pantalla no se probó.
