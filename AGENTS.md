@@ -86,8 +86,7 @@ persistencia.
   desde el aviso sin familias. La familia activa y su lista siguen en `FamiliesContext` (`add`,
   `reorder`, `leave`). Miembros, roles, quitar, salir, moneda (solo Propietario) y el medio de pago
   predeterminado propio, e invitaciones enviadas (solo Propietario).
-  Una
-  invitación vencida sigue pendiente en el backend y se distingue por su fecha. No se envían correos.
+  Una invitación vencida sigue pendiente en el backend y se distingue por su fecha. No se envían correos.
   Los correos solo los ve un Propietario y no se guardan. Si el backend rechaza
   por rol o ya no se pertenece, se avisa y se vuelve a pedir todo.
 - `features/notifications`: «Notificaciones» (`/notificaciones`, desde la campana; `/invitaciones`
