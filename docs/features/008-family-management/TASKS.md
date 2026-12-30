@@ -1,0 +1,16 @@
+# TASKS: Gestión de familias
+
+**SPEC:** `SPEC.md` (aprobada) · **PLAN:** `PLAN.md` (aprobado el 2026-12-30)
+
+Estados: `Pendiente` · `En curso` · `Bloqueada` · `Hecha`.
+
+| ID | Objetivo | Depende de | Criterios | Validación | Estado |
+| --- | --- | --- | --- | --- | --- |
+| T-01 | Selector: número de miembros, orden, crear familia y sin familias | — | CA-01 a CA-03, CA-13 | Pruebas de componentes | Pendiente |
+| T-02 | «Mi familia»: miembros, roles, quitar y salir | T-01 | CA-04 a CA-06, CA-12, CA-14 | Pruebas de reglas y componentes | Pendiente |
+| T-03 | Moneda y medio de pago predeterminado | T-02 | CA-07, CA-08 | Pruebas de componentes y backend local | Pendiente |
+| T-04 | Navegador, documentación y primer PR | T-03 | CA-01 a CA-08 | Playwright, PR y sitio publicado | Pendiente |
+| T-05 | Invitaciones enviadas y recibidas | T-04 | CA-09 a CA-11 | Pruebas de componentes y dos cuentas locales | Pendiente |
+| T-06 | Navegador, documentación y segundo PR | T-05 | Todos | Playwright, PR y sitio publicado | Pendiente |
+
+## Evidencia
