@@ -1,5 +1,6 @@
 import { useContext, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
+import { errorCode, problemText } from "../../shared/errors";
 import { texts } from "../../shared/i18n/es";
 import { SubtitleContext } from "../../shared/ui/SubtitleContext";
 import { useFamilies } from "../account/FamiliesContext";
@@ -10,7 +11,7 @@ import { archivedLabel, CategoryDetail } from "./CategoryDetail";
 import { CategoryFormDialog } from "./CategoryFormDialog";
 import { CategoryIcon } from "./CategoryIcon";
 import styles from "./categories.module.css";
-import { errorCode, isRejection, problemText, type Rejection } from "./errors";
+import { isRejection, type Rejection } from "./errors";
 import { CATEGORIES_PATH } from "./paths";
 import {
   type Category,

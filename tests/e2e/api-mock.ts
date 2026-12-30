@@ -28,6 +28,12 @@ export const categories = [
   },
 ];
 
+export const paymentMethods = [
+  { id: "m1", name: "Efectivo", status: "ACTIVE" },
+  { id: "m2", name: "Tarjeta de crédito", status: "ACTIVE" },
+  { id: "m3", name: "Cheque", status: "DEPRECATED" },
+];
+
 /** API simulada: en CI no hay backend. La sesión se recuerda entre recargas, como con la cookie. */
 export async function mockApi(target: Page | BrowserContext, { signedIn = false, delay = 0 } = {}) {
   let active = signedIn;
@@ -49,6 +55,8 @@ export async function mockApi(target: Page | BrowserContext, { signedIn = false,
       return route.fulfill({ json: { email: "ana@example.com", displayName: "Ana" } });
     } else if (path === "/api/families/f1/categories") {
       return route.fulfill({ json: categories });
+    } else if (path === "/api/families/f1/payment-methods") {
+      return route.fulfill({ json: paymentMethods });
     } else if (path === "/api/me/notifications/unread-count") {
       return route.fulfill({ json: { count: 3 } });
     } else if (path !== "/api/auth/web/refresh") return route.fulfill({ status: 404, json: {} });

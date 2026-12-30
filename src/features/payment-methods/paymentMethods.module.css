@@ -1,0 +1,79 @@
+.page {
+  max-width: 40rem;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: 3.5rem;
+  margin-bottom: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.name {
+  /* si no caben, los botones bajan a otra línea antes de partir el nombre */
+  flex: 1 1 12rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.row small {
+  color: var(--on-surface-variant);
+}
+
+.archived summary {
+  min-height: 3rem;
+  line-height: 3rem;
+  cursor: pointer;
+}
+
+.action {
+  min-height: 3rem;
+  padding: 0 var(--space-md);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.toolbar {
+  margin-bottom: var(--space-md);
+}
+
+.rowAction {
+  min-height: 2.75rem;
+  padding: 0 var(--space-sm);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--primary);
+  cursor: pointer;
+}
+
+.rowAction:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.rowActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.counter {
+  margin: calc(-1 * var(--space-sm)) 0 var(--space-md);
+  color: var(--on-surface-variant);
+  text-align: right;
+}
