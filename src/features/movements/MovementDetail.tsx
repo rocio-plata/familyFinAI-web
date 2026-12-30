@@ -3,6 +3,7 @@ import { Link, type To } from "react-router";
 import { errorCode, problemText } from "../../shared/errors";
 import { texts } from "../../shared/i18n/es";
 import { FormDialog } from "../../shared/ui/FormDialog";
+import { useFamilies } from "../account/FamiliesContext";
 import { useResource } from "../account/useResource";
 import { useSession } from "../auth/SessionContext";
 import type { Category } from "../categories/rules";
@@ -12,6 +13,7 @@ import type { Member } from "./MovementsPage";
 import { formatSigned } from "./money";
 import styles from "./movements.module.css";
 import { dayLabel, type Movement } from "./rules";
+import { TransferFormDialog } from "./TransferFormDialog";
 
 const t = texts.movements;
 const d = t.detail;
@@ -24,7 +26,7 @@ type Props = {
   members: { data?: Member[] };
   back: To;
   onChanged: () => void;
-  onDeleted: () => void;
+  onDeleted: (message: string) => void;
   onGone: () => void;
 };
 
@@ -34,6 +36,7 @@ export function MovementDetail(props: Props) {
   const { familyId, itemId, currency, categories, members, back } = props;
   const { onChanged, onDeleted, onGone } = props;
   const { session, state } = useSession();
+  const { active } = useFamilies();
   const userId = state.status === "signedIn" ? state.userId : undefined;
   const path = `/api/families/${familyId}/items/${itemId}`;
   const item = useResource<Movement>(path);
@@ -50,6 +53,9 @@ export function MovementDetail(props: Props) {
   }, [gone, onGone]);
 
   const movement = item.data;
+  const transfer = movement?.transfer;
+  // unida: se cambia entera y en las dos familias, si se pertenece a ambas
+  const linked = transfer?.linked;
   const show = (button: HTMLButtonElement, what: "edit" | "delete") => {
     button.focus();
     setError(undefined);
@@ -60,11 +66,13 @@ export function MovementDetail(props: Props) {
     setBusy(true);
     setError(undefined);
     try {
-      await session.request(path, { method: "DELETE" });
-      onDeleted();
+      await session.request(linked ? `/api/families/${familyId}/transfers/${transfer.id}` : path, {
+        method: "DELETE",
+      });
+      onDeleted(linked ? t.transfer.deleted : d.deleted);
     } catch (failure) {
       setBusy(false);
-      if (isGone(failure)) onGone();
+      if (isGone(failure) || errorCode(failure).endsWith(".TRANSFER_NOT_FOUND")) onGone();
       else setError(problemText(failure));
     }
   }
@@ -94,7 +102,6 @@ export function MovementDetail(props: Props) {
         ? t.you
         : members.data && (member ? member.displayName?.trim() || t.noName : t.formerMember);
     const who = [name, member?.role && texts.header.roles[member.role]].filter(Boolean).join(" · ");
-    const linked = movement.transfer?.linked;
 
     return (
       <>
@@ -124,8 +131,19 @@ export function MovementDetail(props: Props) {
             </>
           )}
         </dl>
-        {linked ? (
-          <p>{d.transfer}</p>
+        {transfer && (
+          <p>
+            {transfer.direction === "OUT"
+              ? t.transfer.to(transfer.counterpartFamilyName)
+              : t.transfer.fromFamily(transfer.counterpartFamilyName)}
+          </p>
+        )}
+        {transfer && !linked && <p>{t.transfer.separated(active?.name ?? "")}</p>}
+        {linked && transfer.canManage && (
+          <p>{t.transfer.linked(active?.name ?? "", transfer.counterpartFamilyName)}</p>
+        )}
+        {linked && !transfer.canManage ? (
+          <p>{t.transfer.notManageable}</p>
         ) : (
           <div className={styles.filters}>
             <button
@@ -133,14 +151,14 @@ export function MovementDetail(props: Props) {
               className={styles.action}
               onClick={(event) => show(event.currentTarget, "edit")}
             >
-              {d.edit}
+              {linked ? t.transfer.edit : d.edit}
             </button>
             <button
               type="button"
               className={styles.action}
               onClick={(event) => show(event.currentTarget, "delete")}
             >
-              {d.delete}
+              {linked ? t.transfer.delete : d.delete}
             </button>
           </div>
         )}
@@ -154,7 +172,22 @@ export function MovementDetail(props: Props) {
         {d.back}
       </Link>
       {content()}
-      {open === "edit" && movement && (
+      {open === "edit" && linked && (
+        <TransferFormDialog
+          familyId={familyId}
+          currency={currency}
+          transferId={transfer.id}
+          onClose={() => setOpen(undefined)}
+          onSaved={() => {
+            setOpen(undefined);
+            item.reload();
+            onChanged();
+          }}
+          onStale={onChanged}
+          onGone={onGone}
+        />
+      )}
+      {open === "edit" && movement && !linked && (
         <MovementFormDialog
           familyId={familyId}
           currency={currency}
@@ -174,15 +207,19 @@ export function MovementDetail(props: Props) {
       )}
       {open === "delete" && (
         <FormDialog
-          title={d.deleteTitle}
+          title={linked ? t.transfer.deleteTitle : d.deleteTitle}
           dirty={false}
           busy={busy}
           error={error}
-          submitLabel={d.delete}
+          submitLabel={linked ? t.transfer.delete : d.delete}
           onSubmit={remove}
           onClose={() => setOpen(undefined)}
         >
-          <p>{d.deleteMessage}</p>
+          <p>
+            {linked
+              ? t.transfer.deleteMessage(active?.name ?? "", transfer.counterpartFamilyName)
+              : d.deleteMessage}
+          </p>
         </FormDialog>
       )}
     </section>

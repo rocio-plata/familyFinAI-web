@@ -58,3 +58,24 @@ for (const width of [360, 1280]) {
     expect(overflow).toBeLessThanOrEqual(0);
   });
 }
+
+for (const scheme of ["light", "dark"] as const) {
+  test(`CA-13 el formulario de transferencia es accesible a 360 px en ${scheme}`, async ({
+    page,
+  }) => {
+    await mockApi(page, { signedIn: true });
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto("/movimientos");
+    await page.getByRole("button", { name: texts.movements.form.create }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("button", { name: texts.movements.transfer.type }).click();
+    await dialog
+      .getByRole("combobox", { name: texts.movements.transfer.destination })
+      .selectOption("f2");
+    await expect(dialog.getByRole("group").filter({ hasText: "Entra en" })).toBeVisible();
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    const overflow = await dialog.evaluate((node) => node.scrollWidth - node.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+}

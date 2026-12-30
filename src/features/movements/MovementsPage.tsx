@@ -159,7 +159,7 @@ function Movements({ familyId, currency }: { familyId: string; currency: string 
           members={members}
           back={list}
           onChanged={() => setChanges((count) => count + 1)}
-          onDeleted={() => leave(itemId, t.detail.deleted)}
+          onDeleted={(message) => leave(itemId, message)}
           onGone={() => leave(itemId, t.detail.gone)}
         />
       )}
@@ -198,12 +198,14 @@ function MonthList(props: ListProps) {
     if (changes) reload();
   }, [changes, reload]);
 
-  const saved = (date: string) => {
+  const saved = (date: string, transfer: boolean) => {
     const on = new Date(date);
     const where = currentMonth(on);
     onNotice(
       where === month
-        ? texts.movements.form.saved
+        ? transfer
+          ? t.transfer.saved
+          : texts.movements.form.saved
         : texts.movements.form.savedIn(monthLabel(where)),
     );
     movements.reload();
@@ -262,6 +264,13 @@ function MonthList(props: ListProps) {
           />
           <span className={styles.text}>
             <strong>{movement.title}</strong>
+            {movement.transfer && (
+              <small>
+                {movement.transfer.direction === "OUT"
+                  ? t.transfer.to(movement.transfer.counterpartFamilyName)
+                  : t.transfer.fromFamily(movement.transfer.counterpartFamilyName)}
+              </small>
+            )}
             <small>{detail}</small>
             <small>{recordedBy(movement.recordedBy)}</small>
           </span>

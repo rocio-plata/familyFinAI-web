@@ -450,13 +450,6 @@ describe("detalle, edición y eliminación", () => {
     expect(screen.queryByRole("link", { name: /Pan/ })).toBeNull();
   });
 
-  test("una transferencia unida no se puede cambiar aquí", async () => {
-    const linked = { ...pan, transfer: { linked: true, direction: "OUT" } };
-    await openDetail({ [ITEM]: [ok(linked)] });
-    detail().getByText(d.transfer);
-    expect(detail().queryByRole("button")).toBeNull();
-  });
-
   test("CA-17 un cambio hecho en la app aparece al volver a la pestaña", async () => {
     await openDetail({ [ITEM]: [ok(pan), ok({ ...pan, note: "cambiado en la app" })] });
     act(() => {

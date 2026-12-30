@@ -16,6 +16,8 @@ export class ApiError extends Error {
     readonly kind: ApiErrorKind,
     readonly status?: number,
     readonly code?: string,
+    /** En una transferencia, de cuál de las dos partes es el rechazo. */
+    readonly side?: string,
   ) {
     super(code ?? kind);
     this.name = "ApiError";
@@ -75,5 +77,6 @@ export async function apiRequest(
 
   const code = (data as { error?: unknown } | null)?.error;
   if (status >= 500 || typeof code !== "string") throw new ApiError("unavailable", status);
-  throw new ApiError("api", status, code);
+  const side = (data as { details?: { side?: unknown } }).details?.side;
+  throw new ApiError("api", status, code, typeof side === "string" ? side : undefined);
 }

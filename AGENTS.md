@@ -74,7 +74,10 @@ persistencia.
   formulario sirve para el alta (desde «Movimientos» e «Inicio») y la edición, que envía solo lo
   modificado: primero los datos y después la categoría. Tras un alta sin respuesta, el reintento
   comprueba antes si se guardó. En el navegador solo queda el id del último medio de pago usado
-  (`lastMethod.ts`), que se borra al salir. Las transferencias unidas aún no se gestionan.
+  (`lastMethod.ts`), que se borra al salir. Las transferencias entre familias
+  (`TransferFormDialog`) se ofrecen como un tipo más en el alta si hay dos familias: una sola
+  llamada crea, cambia o borra las dos partes, el id lo genera el formulario y se repite en cada
+  reintento, y los campos comunes con el movimiento están en `formFields.tsx`.
 - `shared/errors.ts`: código de un fallo y texto genérico o sin conexión.
 - `features/account`: familia activa, selector, campana y «Perfil». `useResource` pide un dato y lo
   vuelve a pedir al regresar a la pestaña o recuperar la conexión; `update` aplica un cambio propio sin
