@@ -1,7 +1,10 @@
-import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router";
+import { type ReactNode, useEffect, useId, useState } from "react";
+import { Link, useSearchParams } from "react-router";
 import { texts } from "../../shared/i18n/es";
+import { Icon } from "../../shared/ui/Icon";
 import { useResource } from "../account/useResource";
+import { CategoryIcon } from "../categories/CategoryIcon";
+import { CATEGORIES_PATH } from "../categories/paths";
 import { type Category, type CategoryType, colorOf, inDisplayOrder } from "../categories/rules";
 import { formatMoney } from "../movements/money";
 import movementStyles from "../movements/movements.module.css";
@@ -14,9 +17,10 @@ import {
   monthRange,
   shiftMonth,
 } from "../movements/rules";
+import type { PaymentMethod } from "../payment-methods/types";
 import { DonutChart } from "./DonutChart";
 import styles from "./dashboard.module.css";
-import { categoryCards, comparison, monthTotals, percentOf } from "./rules";
+import { categoryCards, comparison, methodCards, monthTotals, percentOf } from "./rules";
 
 const t = texts.dashboard;
 
@@ -34,6 +38,11 @@ export function Dashboard({ familyId, currency }: { familyId: string; currency: 
   );
   const [notice, setNotice] = useState<string>();
   const [changes, setChanges] = useState(0);
+  const methods = useResource<PaymentMethod[]>(
+    `/api/families/${familyId}/payment-methods?includeDeprecated=true`,
+  );
+  // la categoría desde la que se está registrando
+  const [from, setFrom] = useState<{ type: CategoryType; categoryId: string }>();
 
   const change = (name: string, value: string | null) =>
     setParams(
@@ -47,6 +56,19 @@ export function Dashboard({ familyId, currency }: { familyId: string; currency: 
   const goTo = (next: string) => {
     setNotice(undefined);
     change("mes", next === currentMonth() ? null : next);
+  };
+
+  const stale = () => setChanges((count) => count + 1);
+  const saved = (occurredOn: string, transfer: boolean) => {
+    const where = currentMonth(new Date(occurredOn));
+    setNotice(
+      where !== month
+        ? texts.movements.form.savedIn(monthLabel(where))
+        : transfer
+          ? texts.movements.transfer.saved
+          : texts.movements.form.saved,
+    );
+    stale();
   };
 
   return (
@@ -80,22 +102,17 @@ export function Dashboard({ familyId, currency }: { familyId: string; currency: 
           </button>
         )}
       </div>
-      <NewMovement
-        familyId={familyId}
-        currency={currency}
-        onSaved={(occurredOn, transfer) => {
-          const where = currentMonth(new Date(occurredOn));
-          setNotice(
-            where !== month
-              ? texts.movements.form.savedIn(monthLabel(where))
-              : transfer
-                ? texts.movements.transfer.saved
-                : texts.movements.form.saved,
-          );
-          setChanges((count) => count + 1);
-        }}
-        onStale={() => setChanges((count) => count + 1)}
-      />
+      <NewMovement familyId={familyId} currency={currency} onSaved={saved} onStale={stale} />
+      {from && (
+        <NewMovement
+          familyId={familyId}
+          currency={currency}
+          initial={from}
+          onClose={() => setFrom(undefined)}
+          onSaved={saved}
+          onStale={stale}
+        />
+      )}
       {notice && <p role="status">{notice}</p>}
       {/* otro mes empieza sin datos: nunca se muestran los del anterior */}
       <Month
@@ -105,7 +122,9 @@ export function Dashboard({ familyId, currency }: { familyId: string; currency: 
         currency={currency}
         type={type}
         categories={categories}
+        methods={methods}
         changes={changes}
+        onCategory={(categoryId) => setFrom({ type, categoryId })}
         onType={(next) => change("tipo", next === "INCOME" ? "ingresos" : null)}
       />
     </div>
@@ -118,11 +137,14 @@ type MonthProps = {
   currency: string;
   type: CategoryType;
   categories: Resource<Category[]>;
+  methods: Resource<PaymentMethod[]>;
   changes: number;
+  onCategory: (categoryId: string) => void;
   onType: (type: CategoryType) => void;
 };
 
-function Month({ familyId, month, currency, type, categories, changes, onType }: MonthProps) {
+function Month(props: MonthProps) {
+  const { familyId, month, currency, type, categories, methods, changes, onType } = props;
   const path = (of: string) =>
     `/api/families/${familyId}/items?${new URLSearchParams(monthRange(of))}`;
   const movements = useResource<Movement[]>(path(month));
@@ -131,6 +153,7 @@ function Month({ familyId, month, currency, type, categories, changes, onType }:
     movements.reload();
     previous.reload();
     categories.reload();
+    methods.reload();
   };
 
   const { reload: reloadMonth } = movements;
@@ -171,9 +194,8 @@ function Month({ familyId, month, currency, type, categories, changes, onType }:
   });
 
   const ordered = inDisplayOrder(categories.data);
-  const spent = categoryCards(movements.data, categories.data, type).filter(
-    ({ amount }) => amount > 0,
-  );
+  const cards = categoryCards(movements.data, categories.data, type);
+  const spent = cards.filter(({ amount }) => amount > 0);
   const segments = spent.map(({ category, amount }) => ({
     key: category.id,
     color: colorOf(category, ordered),
@@ -196,36 +218,125 @@ function Month({ familyId, month, currency, type, categories, changes, onType }:
     </button>
   );
 
+  const payments = methods.data && methodCards(movements.data, methods.data, type);
+
   return (
-    <section className={styles.summary}>
-      {movements.failed && <p role="status">{t.stale}</p>}
-      {movements.data.length === 0 && <p>{t.empty}</p>}
-      <fieldset className={styles.totals}>
-        <legend className={movementStyles.hidden}>{t.totals}</legend>
-        {choice("EXPENSE", t.expenses, totals.expense)}
-        {choice("INCOME", t.income, totals.income)}
-        <p className={styles.available}>
-          <span>{t.available}</span>
-          <strong>{money(totals.balance)}</strong>
-        </p>
-      </fieldset>
-      <div className={styles.chart}>
-        <DonutChart segments={segments} label={label} />
-        <div className={styles.center}>
-          <strong>{money(total)}</strong>
+    <div className={styles.month}>
+      <section className={styles.summary}>
+        {movements.failed && <p role="status">{t.stale}</p>}
+        {movements.data.length === 0 && <p>{t.empty}</p>}
+        <fieldset className={styles.totals}>
+          <legend className={movementStyles.hidden}>{t.totals}</legend>
+          {choice("EXPENSE", t.expenses, totals.expense)}
+          {choice("INCOME", t.income, totals.income)}
+          <p className={styles.available}>
+            <span>{t.available}</span>
+            <strong>{money(totals.balance)}</strong>
+          </p>
+        </fieldset>
+        <div className={styles.chart}>
+          <DonutChart segments={segments} label={label} />
+          <div className={styles.center}>
+            <strong>{money(total)}</strong>
+          </div>
         </div>
-      </div>
-      {percent !== undefined && (
-        <p>{t.ofIncome(type === "INCOME" ? "100" : decimal.format(percent))}</p>
-      )}
-      {versus && (
-        <p className={styles[versus.outcome]}>
-          {t.change(
-            versus.percent > 0 ? "up" : versus.percent < 0 ? "down" : "same",
-            decimal.format(Math.abs(versus.percent)),
+        {percent !== undefined && (
+          <p>{t.ofIncome(type === "INCOME" ? "100" : decimal.format(percent))}</p>
+        )}
+        {versus && (
+          <p className={styles[versus.outcome]}>
+            {t.change(
+              versus.percent > 0 ? "up" : versus.percent < 0 ? "down" : "same",
+              decimal.format(Math.abs(versus.percent)),
+            )}
+          </p>
+        )}
+      </section>
+      <div className={styles.details}>
+        <CardSection
+          title={`${t.byCategory[type]} (${cards.length})`}
+          manage={{ to: CATEGORIES_PATH, label: t.manageCategories }}
+        >
+          {cards.length === 0 && <p>{t.noCategories}</p>}
+          <ul className={styles.cards}>
+            {cards.map(({ category, amount }) => {
+              const content = (
+                <>
+                  <CategoryIcon icon={category.icon} color={colorOf(category, ordered)} />
+                  <span>{category.name}</span>
+                  <strong>{money(amount)}</strong>
+                  {category.status !== "ACTIVE" && <small>{t.archived}</small>}
+                </>
+              );
+              const className = amount ? styles.card : `${styles.card} ${styles.unused}`;
+              return (
+                <li key={category.id}>
+                  {category.status === "ACTIVE" ? (
+                    <button
+                      type="button"
+                      className={className}
+                      title={t.register(category.name)}
+                      onClick={(event) => {
+                        // el diálogo devuelve el foco a quien lo tenía
+                        event.currentTarget.focus();
+                        props.onCategory(category.id);
+                      }}
+                    >
+                      {content}
+                    </button>
+                  ) : (
+                    <div className={className}>{content}</div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </CardSection>
+        <CardSection
+          title={texts.sections.paymentMethods}
+          manage={{ to: "/medios-de-pago", label: t.manageMethods }}
+        >
+          {!payments && methods.failed && (
+            <button type="button" className={movementStyles.action} onClick={methods.reload}>
+              {texts.auth.retry}
+            </button>
           )}
-        </p>
-      )}
+          <ul className={styles.cards}>
+            {payments?.map(({ method, amount }) => (
+              <li
+                key={method?.id ?? "none"}
+                className={amount ? styles.card : `${styles.card} ${styles.unused}`}
+              >
+                <Icon name="paymentMethods" />
+                <span>{method?.name ?? t.noMethod}</span>
+                <strong>{money(amount)}</strong>
+                {method && method.status !== "ACTIVE" && <small>{t.archived}</small>}
+              </li>
+            ))}
+          </ul>
+        </CardSection>
+      </div>
+    </div>
+  );
+}
+
+type SectionProps = {
+  title: string;
+  manage: { to: string; label: string };
+  children: ReactNode;
+};
+
+function CardSection({ title, manage, children }: SectionProps) {
+  const id = useId();
+  return (
+    <section aria-labelledby={id}>
+      <div className={styles.sectionTitle}>
+        <h2 id={id}>{title}</h2>
+        <Link to={manage.to} aria-label={manage.label}>
+          {t.manage}
+        </Link>
+      </div>
+      {children}
     </section>
   );
 }

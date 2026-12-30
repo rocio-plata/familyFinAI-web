@@ -64,6 +64,12 @@ async function open(at = "/", routes: Record<string, Reply[]> = {}) {
     "/api/families/f1/categories?includeDeprecated=true": many(
       ok([category("c1", "EXPENSE", "Alimentación"), category("c2", "INCOME", "Sueldo")]),
     ),
+    "/api/families/f1/payment-methods?includeDeprecated=true": many(
+      ok([
+        { id: "m1", name: "Efectivo", status: "ACTIVE" },
+        { id: "m2", name: "Cheque", status: "DEPRECATED" },
+      ]),
+    ),
     [items(month, "f2")]: many(ok([])),
     ...routes,
   });
@@ -142,5 +148,64 @@ describe("«Inicio»", () => {
     await userEvent.click(screen.getByRole("button", { name: /Personal/ }));
     await userEvent.click(screen.getByRole("button", { name: /Casa/ }));
     await waitFor(() => expect(router.state.location.search).toBe(""));
+  });
+});
+
+describe("tarjetas de «Inicio»", () => {
+  const section = (name: string) => within(screen.getByRole("region", { name: new RegExp(name) }));
+  const categories = [
+    category("c1", "EXPENSE", "Alimentación"),
+    { ...category("c3", "EXPENSE", "Salud"), displayOrder: 1 },
+    { ...category("c4", "EXPENSE", "Antigua"), status: "DEPRECATED", displayOrder: 2 },
+    category("c2", "INCOME", "Sueldo"),
+  ];
+  const openCards = () =>
+    open("/", {
+      "/api/families/f1/categories?includeDeprecated=true": many(ok(categories)),
+      [items(month)]: many(
+        ok([
+          ...now.map((one) => ({ ...one, paymentMethodId: "m1" })),
+          movement("d", "EXPENSE", 500, month, "c4"),
+        ]),
+      ),
+    });
+
+  test("CA-07 activas también en cero y archivadas con monto, marcadas", async () => {
+    await openCards();
+    await screen.findByRole("region", { name: new RegExp(t.byCategory.EXPENSE) });
+    screen.getByRole("heading", { name: `${t.byCategory.EXPENSE} (3)` });
+    section(t.byCategory.EXPENSE).getByRole("button", { name: /Alimentación.*\$1\.120\.450/ });
+    section(t.byCategory.EXPENSE).getByRole("button", { name: /Salud.*\$0/ });
+    section(t.byCategory.EXPENSE).getByText(t.archived);
+    expect(section(t.byCategory.EXPENSE).queryByRole("button", { name: /Antigua/ })).toBeNull();
+  });
+
+  test("CA-09 los medios suman el total y no se pueden tocar", async () => {
+    await openCards();
+    await screen.findByRole("region", { name: new RegExp(texts.sections.paymentMethods) });
+    const methods = section(texts.sections.paymentMethods);
+    await methods.findByText("Efectivo");
+    methods.getByText("$1.120.450");
+    methods.getByText(t.noMethod);
+    methods.getByText("$500");
+    expect(methods.queryByText("Cheque")).toBeNull();
+    expect(methods.queryByRole("button")).toBeNull();
+  });
+
+  test("CA-08 desde una categoría se registra en ella", async () => {
+    await openCards();
+    await userEvent.click(await screen.findByRole("button", { name: /Salud/ }));
+    const dialog = within(screen.getByRole("dialog"));
+    const radio = await dialog.findByRole<HTMLInputElement>("radio", { name: "Salud" });
+    expect(radio.checked).toBe(true);
+    await userEvent.click(dialog.getByRole("button", { name: texts.auth.cancel }));
+    // sin preguntar: la categoría de partida no cuenta como un cambio
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  test("CA-10 cada sección lleva a su gestión", async () => {
+    const { router } = await openCards();
+    await userEvent.click(await screen.findByRole("link", { name: t.manageCategories }));
+    expect(router.state.location.pathname).toBe("/categorias");
   });
 });

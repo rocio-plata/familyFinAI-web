@@ -160,6 +160,14 @@ export const texts = {
     income: "Ingresos",
     available: "Disponible",
     chart: "Reparto por categoría",
+    byCategory: { EXPENSE: "Gastos por categoría", INCOME: "Ingresos por categoría" },
+    noCategories: "No hay categorías activas de este tipo.",
+    archived: "Archivada",
+    noMethod: "Sin medio de pago",
+    manage: "Gestionar",
+    manageCategories: "Gestionar categorías",
+    manageMethods: "Gestionar medios de pago",
+    register: (name: string) => `Registrar en ${name}`,
     ofIncome: (percent: string) => `${percent} % de los ingresos`,
     change: (direction: "up" | "down" | "same", percent: string) =>
       direction === "same"
