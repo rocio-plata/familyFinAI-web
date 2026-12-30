@@ -1,0 +1,17 @@
+# TASKS: Categorías y etiquetas
+
+**SPEC:** `SPEC.md` (aprobada) · **PLAN:** `PLAN.md` (aprobado el 2026-12-29)
+
+Estados: `Pendiente` · `En curso` · `Bloqueada` · `Hecha`.
+
+| ID | Objetivo | Depende de | Criterios | Validación | Estado |
+| --- | --- | --- | --- | --- | --- |
+| T-01 | Menú, lista con iconos y colores, archivadas y búsqueda | — | CA-01 a CA-04 | Reglas y componentes | Pendiente |
+| T-02 | Detalle, direcciones y recarga | T-01 | CA-05, CA-06 | Componentes y navegador | Pendiente |
+| T-03 | Crear y editar | T-02 | CA-07, CA-08 | Componentes y backend local | Pendiente |
+| T-04 | Archivar, reactivar y eliminar | T-03 | CA-09, CA-10, CA-13 | Componentes y backend local | Pendiente |
+| T-05 | Etiquetas | T-04 | CA-12 | Componentes y backend local | Pendiente |
+| T-06 | Reordenar categorías y etiquetas | T-05 | CA-11 | Componentes, navegador y backend local | Pendiente |
+| T-07 | Pruebas de navegador, documentación y publicación | T-06 | Todos | Playwright, PR y sitio publicado | Pendiente |
+
+## Evidencia
