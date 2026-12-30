@@ -1,0 +1,15 @@
+# TASKS: Reportes
+
+**SPEC:** `SPEC.md` (aprobada) · **PLAN:** `PLAN.md` (aprobado el 2026-12-30)
+
+Estados: `Pendiente` · `En curso` · `Bloqueada` · `Hecha`.
+
+| ID | Objetivo | Depende de | Criterios | Validación | Estado |
+| --- | --- | --- | --- | --- | --- |
+| T-01 | Consultar el mes: tipo, agrupación, total y grupos con porcentaje | — | CA-01 a CA-03 | Pruebas de reglas y componentes | Pendiente |
+| T-02 | Filtros | T-01 | CA-04 | Pruebas de reglas y componentes | Pendiente |
+| T-03 | Movimientos de un monto y su detalle | T-02 | CA-05 | Pruebas de componentes y backend local | Pendiente |
+| T-04 | Comparación y gráfico | T-03 | CA-06, CA-07 | Pruebas de reglas, componentes y backend local | Pendiente |
+| T-05 | Navegador, documentación y PR | T-04 | Todos | Playwright, PR y sitio publicado | Pendiente |
+
+## Evidencia
