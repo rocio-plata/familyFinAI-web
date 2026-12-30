@@ -62,8 +62,8 @@ test("CA-05 y CA-06 campana, avatar y menú sin fallos de accesibilidad", async 
   await mockApi(page, { signedIn: true });
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto("/");
-  await page.getByRole("button", { name: t.unread(3) }).click();
-  await expect(page.getByText(t.notificationsInApp)).toBeVisible();
+  await page.getByRole("link", { name: t.unread(3) }).click();
+  await expect(page.getByRole("list", { name: texts.invitations.title })).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
   const avatar = page.getByRole("button", { name: t.profile });

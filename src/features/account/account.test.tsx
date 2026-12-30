@@ -157,19 +157,16 @@ describe("familia activa", () => {
 });
 
 describe("campana y avatar", () => {
-  const bell = (name: string) => header().findByRole("button", { name });
+  const bell = (name: string) => header().findByRole("link", { name });
   const avatar = () => header().getByRole("button", { name: t.profile });
 
-  test("CA-05 muestra las sin leer y explica dónde revisarlas", async () => {
-    await open([list(uno)], "/", { [UNREAD]: [unread(3)] });
-    const button = await bell(t.unread(3));
-    expect(button.textContent).toBe("3");
+  test("CA-05 muestra las sin leer y lleva a las invitaciones", async () => {
+    const { router } = await open([list(uno)], "/", { [UNREAD]: [unread(3)] });
+    const link = await bell(t.unread(3));
+    expect(link.textContent).toBe("3");
 
-    await userEvent.click(button);
-    screen.getByText(t.notificationsInApp);
-    await userEvent.keyboard("{Escape}");
-    expect(screen.queryByText(t.notificationsInApp)).toBeNull();
-    expect(document.activeElement).toBe(button);
+    await userEvent.click(link);
+    expect(router.state.location.pathname).toBe("/invitaciones");
   });
 
   test("CA-05 sin notificaciones no muestra número y vuelve a consultar al regresar", async () => {

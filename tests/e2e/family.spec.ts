@@ -32,6 +32,7 @@ for (const scheme of ["light", "dark"] as const) {
     await expect(page.getByRole("list", { name: texts.family.membersTitle })).toBeVisible();
     await expect(page.getByRole("combobox", { name: texts.family.defaultMethod })).toBeVisible();
     await expect(page.getByRole("button", { name: texts.family.changeCurrency })).toBeVisible();
+    await expect(page.getByRole("list", { name: texts.invitations.sentTitle })).toBeVisible();
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     expect(
       await page.evaluate(

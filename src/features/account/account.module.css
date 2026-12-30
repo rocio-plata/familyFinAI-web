@@ -121,6 +121,7 @@
   border: 0;
   background: transparent;
   border-radius: var(--radius-md);
+  color: inherit;
   cursor: pointer;
 }
 
@@ -136,21 +137,6 @@
   font-size: 0.75rem;
   line-height: 1.25rem;
   text-align: center;
-}
-
-.popover {
-  position: absolute;
-  top: calc(100% + var(--space-xs));
-  right: 0;
-  z-index: 5;
-  width: max-content;
-  max-width: min(16rem, calc(100vw - 6rem));
-  margin: 0;
-  padding: var(--space-sm) var(--space-md);
-  border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  box-shadow: 0 0.5rem 1.5rem rgba(20, 48, 43, 0.14);
 }
 
 .data dt {

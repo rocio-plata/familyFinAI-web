@@ -91,6 +91,30 @@ export async function mockApi(target: Page | BrowserContext, { signedIn = false,
       return route.fulfill({
         json: { paymentMethodId: "m1", paymentMethod: paymentMethods[0] },
       });
+    } else if (path === "/api/families/f1/invitations") {
+      return route.fulfill({
+        json: [
+          {
+            id: "s1",
+            invitedEmail: "una.persona.con.un.correo.muy.largo@example.com",
+            role: "MEMBER",
+            expiresAt: "2099-01-01T12:00:00.000Z",
+          },
+        ],
+      });
+    } else if (path === "/api/me/invitations") {
+      return route.fulfill({
+        json: [
+          {
+            id: "r1",
+            familyId: "f9",
+            familyName: "Familia de la playa",
+            invitedBy: { userId: "u9", displayName: "Beto" },
+            role: "MEMBER",
+            expiresAt: "2099-01-01T12:00:00.000Z",
+          },
+        ],
+      });
     } else if (path === "/api/me/notifications/unread-count") {
       return route.fulfill({ json: { count: 3 } });
     } else if (path !== "/api/auth/web/refresh") return route.fulfill({ status: 404, json: {} });

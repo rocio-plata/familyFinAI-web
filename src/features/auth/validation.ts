@@ -13,10 +13,12 @@ export type Values = {
 export type FieldName = keyof Values;
 export type Validators = Partial<Record<FieldName, (values: Values) => string | undefined>>;
 
-function email({ email }: Values) {
-  if (!email.trim()) return errors.emailRequired;
-  return EMAIL.test(email.trim()) ? undefined : errors.emailInvalid;
+export function emailError(value: string) {
+  if (!value.trim()) return errors.emailRequired;
+  return EMAIL.test(value.trim()) ? undefined : errors.emailInvalid;
 }
+
+const email = (values: Values) => emailError(values.email);
 
 export function displayNameError(value: string) {
   const name = value.trim();
