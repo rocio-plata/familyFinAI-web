@@ -128,8 +128,9 @@
 
 .tags li {
   display: flex;
-  justify-content: space-between;
-  gap: var(--space-md);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
   padding: var(--space-sm) 0;
   border-bottom: 1px solid var(--outline-variant);
 }
@@ -240,4 +241,37 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-sm);
+}
+
+.tags li > span {
+  flex: 1;
+  min-width: 8rem;
+}
+
+.tagAction {
+  min-height: 2.75rem;
+  padding: 0 var(--space-sm);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--primary);
+  cursor: pointer;
+}
+
+.addTag {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  margin-top: var(--space-md);
+}
+
+.addTag > div {
+  flex: 1;
+  min-width: 10rem;
+}
+
+.addTag > button {
+  /* a la altura del campo, bajo su etiqueta */
+  margin-top: 1.75rem;
 }

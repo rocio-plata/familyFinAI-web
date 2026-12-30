@@ -4,7 +4,8 @@ import { CategoryIcon } from "./CategoryIcon";
 import styles from "./categories.module.css";
 import { CATEGORY_COLORS } from "./colors";
 import { iconLabels } from "./icons";
-import { type Category, inDisplayOrder, shortMonth } from "./rules";
+import { type Category, shortMonth } from "./rules";
+import { type TagEditor, Tags } from "./Tags";
 
 const t = texts.categories;
 
@@ -18,16 +19,13 @@ type Props = {
   onReactivate?: () => void;
   onDelete?: () => void;
   busy?: boolean;
+  tagEditor?: TagEditor;
 };
 
 export function CategoryDetail(props: Props) {
   const { category, color, back, onEdit, onArchive, onReactivate, onDelete, busy } = props;
+  const { tagEditor } = props;
   const archived = category.status === "DEPRECATED";
-  // primero las activas y después las archivadas, cada grupo en su orden
-  const tags = inDisplayOrder(category.tags).sort(
-    (a, b) => Number(a.status === "DEPRECATED") - Number(b.status === "DEPRECATED"),
-  );
-
   return (
     <section className={styles.detail} aria-label={t.detailLabel}>
       <Link to={back} className={styles.back}>
@@ -78,19 +76,7 @@ export function CategoryDetail(props: Props) {
           </>
         )}
       </dl>
-      <h3>{t.tags}</h3>
-      {tags.length === 0 ? (
-        <p>{t.noTags}</p>
-      ) : (
-        <ul className={styles.tags}>
-          {tags.map((tag) => (
-            <li key={tag.id} className={tag.status === "DEPRECATED" ? styles.muted : undefined}>
-              <span>{tag.name}</span>
-              {tag.status === "DEPRECATED" && <small>{t.tagArchived}</small>}
-            </li>
-          ))}
-        </ul>
-      )}
+      <Tags category={category} editor={tagEditor} />
     </section>
   );
 }

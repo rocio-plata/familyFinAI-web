@@ -83,3 +83,21 @@ test("CA-10 la confirmación de eliminar es accesible a 360 px y devuelve el foc
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(remove).toBeFocused();
 });
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`CA-12 etiquetas accesibles y sin desbordes a 360 px (${colorScheme})`, async ({ page }) => {
+    await mockApi(page, { signedIn: true });
+    await page.emulateMedia({ colorScheme });
+    await page.setViewportSize({ width: 360, height: 640 });
+    await page.goto("/categorias/c1");
+    await expect(page.getByRole("textbox", { name: t.addTag })).toBeVisible();
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+
+    const rename = page.getByRole("button", { name: t.renameTag("Supermercado") });
+    await rename.click();
+    await expect(page.getByRole("textbox", { name: t.tagName })).toHaveValue("Supermercado");
+    await page.keyboard.press("Escape");
+    await expect(rename).toBeFocused();
+  });
+}

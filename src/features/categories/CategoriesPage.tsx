@@ -267,6 +267,21 @@ function Categories({ familyId, isOwner }: { familyId: string; isOwner: boolean 
           }
           onDelete={isOwner ? () => setAction("delete") : undefined}
           busy={reactivating}
+          // lo escrito para una etiqueta no pasa a otra categoría
+          key={selected.id}
+          tagEditor={
+            isOwner && selected.status === "ACTIVE"
+              ? {
+                  familyId,
+                  onChange: (apply) => {
+                    change(selected.id, { tags: apply(selected.tags) });
+                    reload();
+                  },
+                  onStale: reload,
+                  onRejected: rejected,
+                }
+              : undefined
+          }
         />
       )}
       {isOwner && action && selected && (

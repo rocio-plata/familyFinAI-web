@@ -143,8 +143,9 @@ describe("detalle de una categoría", () => {
     detail().getByText("Turquesa");
     const tags = detail()
       .getAllByRole("listitem")
-      .map((item) => item.textContent);
-    expect(tags).toEqual(["Supermercado", "Restaurantes", `Antigua${t.tagArchived}`]);
+      .map((item) => item.querySelector("span")?.textContent);
+    expect(tags).toEqual(["Supermercado", "Restaurantes", "Antigua"]);
+    detail().getByText(t.tagArchived);
     expect(screen.getByRole("link", { name: /Alimentación/ }).getAttribute("aria-current")).toBe(
       "page",
     );
@@ -422,5 +423,140 @@ describe("archivar, reactivar y eliminar", () => {
     await press(t.reactivate);
     await screen.findByText(t.notAllowed);
     await waitFor(() => expect(screen.queryByRole("button", { name: t.delete })).toBeNull());
+  });
+});
+
+describe("etiquetas", () => {
+  const BASE = "/api/families/f1/categories";
+  const TAGS = `${BASE}/c1/tags`;
+  const all = [food, house, old, salary];
+  const done: Reply = { status: 204, body: undefined };
+  const withTags = (...tags: ReturnType<typeof tag>[]) =>
+    ok([{ ...food, tags }, house, old, salary]);
+  const [one, two, gone] = [
+    tag("Supermercado", 0),
+    tag("Restaurantes", 1),
+    tag("Antigua", 2, "DEPRECATED"),
+  ];
+  const field = () => screen.getByRole<HTMLInputElement>("textbox", { name: t.addTag });
+  const shown = () =>
+    within(screen.getByRole("list", { name: t.tags }))
+      .getAllByRole("listitem")
+      .map((item) => item.querySelector("span")?.textContent);
+  const dialog = () => within(screen.getByRole("dialog"));
+  const confirm = (name: string) => userEvent.click(dialog().getByRole("button", { name }));
+  const sent = (api: ReturnType<typeof fakeApi>, at: string) =>
+    api.calls.filter((call) => call.path === at).map((call) => call.body);
+
+  async function openTags(routes: Record<string, Reply[]>, lists = [ok(all)], id = "c1") {
+    const result = await open(`/categorias/${id}`, lists, routes);
+    await screen.findByRole("region", { name: t.detailLabel });
+    return result;
+  }
+
+  test("CA-12 añade una etiqueta y deja el campo listo para otra", async () => {
+    const added = tag("Feria", 3);
+    const { api } = await openTags({ [TAGS]: [{ status: 201, body: added }] }, [
+      ok(all),
+      withTags(one, two, gone, added),
+    ]);
+    expect(field().maxLength).toBe(30);
+    await userEvent.type(field(), " Feria ");
+    await press(t.addTagButton);
+
+    await waitFor(() =>
+      expect(shown()).toEqual(["Supermercado", "Restaurantes", "Feria", "Antigua"]),
+    );
+    expect(sent(api, TAGS)).toEqual([{ name: "Feria" }]);
+    expect(field().value).toBe("");
+    expect(document.activeElement).toBe(field());
+  });
+
+  test("una repetida o sin conexión conserva lo escrito", async () => {
+    await openTags({ [TAGS]: [failure(409, "FINANCIAL_TRACKING.DUPLICATE_TAG_NAME"), "network"] });
+    await userEvent.type(field(), "Supermercado");
+    await press(t.addTagButton);
+    await screen.findByText(t.duplicateTag);
+    await press(t.addTagButton);
+    await screen.findByText(texts.auth.errors.offline);
+    expect(field().value).toBe("Supermercado");
+  });
+
+  test("CA-12 renombra una etiqueta", async () => {
+    const renamed = { ...one, name: "Almacén" };
+    const { api } = await openTags({ [`${TAGS}/Supermercado`]: [ok(renamed)] }, [
+      ok(all),
+      withTags(renamed, two, gone),
+    ]);
+    await press(t.renameTag("Supermercado"));
+    const name = dialog().getByRole("textbox", { name: t.tagName });
+    await userEvent.clear(name);
+    await userEvent.type(name, "Almacén");
+    await confirm(texts.profile.save);
+
+    await waitFor(() => expect(shown()).toEqual(["Almacén", "Restaurantes", "Antigua"]));
+    expect(sent(api, `${TAGS}/Supermercado`)).toEqual([{ name: "Almacén" }]);
+  });
+
+  test("CA-12 archiva una y la reactiva al final de las activas", async () => {
+    const archived = { ...one, status: "DEPRECATED" };
+    const back = { ...one, displayOrder: 3 };
+    const { api } = await openTags(
+      {
+        [`${TAGS}/Supermercado/deprecate`]: [done],
+        [`${TAGS}/Supermercado/reactivate`]: [done],
+        [`${TAGS}/order`]: [done],
+      },
+      [ok(all), withTags(archived, two, gone), withTags(back, two, gone)],
+    );
+    await press(t.archiveTag("Supermercado"));
+    await screen.findByRole("button", { name: t.reactivateTag("Supermercado") });
+    expect(shown()).toEqual(["Restaurantes", "Supermercado", "Antigua"]);
+
+    await press(t.reactivateTag("Supermercado"));
+    await screen.findByRole("button", { name: t.archiveTag("Supermercado") });
+    expect(sent(api, `${TAGS}/order`)).toEqual([
+      { orderedTagIds: ["Restaurantes", "Supermercado"] },
+    ]);
+  });
+
+  test("CA-12 quita una tras confirmar", async () => {
+    await openTags({ [`${TAGS}/Supermercado`]: [done] }, [ok(all), withTags(two, gone)]);
+    await press(t.removeTag("Supermercado"));
+    dialog().getByText(t.removeTagMessage);
+    await confirm(t.remove);
+    await waitFor(() => expect(shown()).toEqual(["Restaurantes", "Antigua"]));
+  });
+
+  test("CA-12 quitar una con movimientos ofrece archivarla", async () => {
+    await openTags(
+      {
+        [`${TAGS}/Supermercado`]: [failure(409, "FINANCIAL_TRACKING.TAG_HAS_ASSOCIATED_ITEMS")],
+        [`${TAGS}/Supermercado/deprecate`]: [done],
+      },
+      [ok(all), withTags({ ...one, status: "DEPRECATED" }, two, gone)],
+    );
+    await press(t.removeTag("Supermercado"));
+    await confirm(t.remove);
+    await screen.findByText(t.tagInUseOfferArchive);
+    await confirm(t.archive);
+    await screen.findByRole("button", { name: t.reactivateTag("Supermercado") });
+  });
+
+  test("si la etiqueta ya no existe lo dice y actualiza", async () => {
+    await openTags(
+      { [`${TAGS}/Supermercado/deprecate`]: [failure(404, "FINANCIAL_TRACKING.TAG_NOT_FOUND")] },
+      [ok(all), withTags(two, gone)],
+    );
+    await press(t.archiveTag("Supermercado"));
+    await screen.findByText(t.tagGone);
+    await waitFor(() => expect(shown()).toEqual(["Restaurantes", "Antigua"]));
+  });
+
+  test("CA-06 un Integrante o una categoría archivada solo las ven", async () => {
+    await openTags({}, [ok([{ ...old, tags: [one] }])], "c3");
+    expect(shown()).toEqual(["Supermercado"]);
+    expect(screen.queryByRole("textbox", { name: t.addTag })).toBeNull();
+    expect(screen.queryByRole("button", { name: t.removeTag("Supermercado") })).toBeNull();
   });
 });
