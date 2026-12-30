@@ -167,7 +167,7 @@ describe("detalle de una categoría", () => {
     await screen.findByRole("region", { name: t.detailLabel });
 
     await userEvent.click(screen.getByRole("button", { name: new RegExp(`${uno.name}`) }));
-    await userEvent.click(screen.getByRole("button", { name: new RegExp(dos.name) }));
+    await userEvent.click(screen.getByRole("button", { name: new RegExp(`^${dos.name}`) }));
 
     await screen.findByText(t.gone);
     expect(router.state.location.pathname).toBe("/categorias");
@@ -301,7 +301,7 @@ describe("crear y editar", () => {
     expect(screen.queryByRole("button", { name: t.edit })).toBeNull();
 
     await userEvent.click(screen.getByRole("button", { name: new RegExp(uno.name) }));
-    await userEvent.click(screen.getByRole("button", { name: new RegExp(dos.name) }));
+    await userEvent.click(screen.getByRole("button", { name: new RegExp(`^${dos.name}`) }));
     await screen.findByText(t.empty.EXPENSE);
     expect(screen.queryByRole("button", { name: t.create })).toBeNull();
   });
@@ -635,7 +635,7 @@ describe("reordenar", () => {
     expect(screen.queryByRole("button", { name: t.reorder })).toBeNull();
 
     await userEvent.click(screen.getByRole("button", { name: new RegExp(uno.name) }));
-    await userEvent.click(screen.getByRole("button", { name: new RegExp(dos.name) }));
+    await userEvent.click(screen.getByRole("button", { name: new RegExp(`^${dos.name}`) }));
     await screen.findByText(t.empty.INCOME, { exact: false });
     expect(screen.queryByRole("button", { name: t.reorder })).toBeNull();
   });

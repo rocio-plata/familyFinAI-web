@@ -51,11 +51,11 @@ describe("familia activa", () => {
   test("CA-02 y CA-03 el selector marca la activa y elegir otra cambia cabecera y sección", async () => {
     await open([list(uno, dos)]);
     await userEvent.click(await selector(uno.name));
-    const active = options().getByRole("button", { name: new RegExp(uno.name) });
+    const active = options().getByRole("button", { name: new RegExp(`^${uno.name}`) });
     expect(active.getAttribute("aria-current")).toBe("true");
     expect(document.activeElement).toBe(active);
 
-    await userEvent.click(options().getByRole("button", { name: new RegExp(dos.name) }));
+    await userEvent.click(options().getByRole("button", { name: new RegExp(`^${dos.name}`) }));
 
     const button = await selector(dos.name);
     expect(button.textContent).toContain(t.roles.MEMBER);
@@ -122,7 +122,7 @@ describe("familia activa", () => {
     ]);
     await selector(uno.name);
     await userEvent.click(await selector(uno.name));
-    await userEvent.click(options().getByRole("button", { name: new RegExp(dos.name) }));
+    await userEvent.click(options().getByRole("button", { name: new RegExp(`^${dos.name}`) }));
 
     await returnToTab();
     await selector("Familia Nueva");

@@ -90,7 +90,7 @@ test("CA-08 el menú se usa solo con teclado", async ({ page }) => {
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: texts.menu.open })).toBeFocused();
   await page.keyboard.press("Enter");
-  await menu(page).getByRole("link", { name: texts.sections.ai }).focus();
+  await menu(page).getByRole("link", { name: texts.sections.ai, exact: true }).focus();
   await page.keyboard.press("Enter");
   await expect(heading(page)).toHaveText(texts.sections.ai);
   await expect(page.getByRole("main")).toBeFocused();

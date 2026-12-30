@@ -1,0 +1,29 @@
+# TASKS: Gestión de familias
+
+**SPEC:** `SPEC.md` (aprobada) · **PLAN:** `PLAN.md` (aprobado el 2026-12-30)
+
+Estados: `Pendiente` · `En curso` · `Bloqueada` · `Hecha`.
+
+| ID | Objetivo | Depende de | Criterios | Validación | Estado |
+| --- | --- | --- | --- | --- | --- |
+| T-01 | Selector: número de miembros, orden, crear familia y sin familias | — | CA-01 a CA-03, CA-13 | Pruebas de componentes | Hecha |
+| T-02 | «Mi familia»: miembros, roles, quitar y salir | T-01 | CA-04 a CA-06, CA-12, CA-14 | Pruebas de reglas y componentes | Hecha |
+| T-03 | Moneda y medio de pago predeterminado | T-02 | CA-07, CA-08 | Pruebas de componentes y backend local | Hecha |
+| T-04 | Navegador, documentación y primer PR | T-03 | CA-01 a CA-08 | Playwright, PR y sitio publicado | En curso |
+| T-05 | Invitaciones enviadas y recibidas | T-04 | CA-09 a CA-11 | Pruebas de componentes y dos cuentas locales | Pendiente |
+| T-06 | Navegador, documentación y segundo PR | T-05 | Todos | Playwright, PR y sitio publicado | Pendiente |
+
+## Evidencia
+
+- **T-01 (2026-12-30):** `npm run lint`, `npm run build`, `npm test` (230) y Playwright en Chrome y
+  WebKit (110). Contra un backend local en memoria: crear, ordenar y abrir una pestaña nueva en la
+  favorita. «Mi familia» queda como página vacía hasta la T-02.
+- **T-02 (2026-12-30):** `npm run lint`, `npm run build`, `npm test` (242) y Playwright en Chrome y
+  WebKit (114). Contra un backend local en memoria con dos cuentas: cambiar un rol, quitar, salir y
+  los bloqueos del único Propietario.
+- **T-03 (2026-12-30):** `npm run lint`, `npm run build`, `npm test` (253) y Playwright en Chrome y
+  WebKit (114). Contra un backend local en memoria: cambiar el predeterminado y verlo al recargar,
+  cambiar la moneda a USD y ver el bloqueo tras registrar un movimiento.
+- **T-04 (2026-12-30):** `npm run lint`, `npm run build`, `npm test` (253), Playwright en Chrome y
+  WebKit (114) y `npm audit --omit=dev` sin vulnerabilidades. Pendiente: verificar en el sitio
+  publicado tras el merge. El lector de pantalla no se probó.

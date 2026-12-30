@@ -23,7 +23,9 @@ test("CA-02 y CA-04 la familia elegida se conserva al recargar y atrás cierra e
   await expect(page).toHaveURL(/\/reportes$/);
 
   await current(page, uno.name).click();
-  await list(page).getByRole("button", { name: dos.name }).click();
+  await list(page)
+    .getByRole("button", { name: new RegExp(`^${dos.name}`) })
+    .click();
   await page.reload();
   await expect(current(page, dos.name)).toBeVisible();
 

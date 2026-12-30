@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, test } from "vitest";
 import { texts } from "../../shared/i18n/es";
@@ -46,7 +46,8 @@ describe("acceso", () => {
     expect(screen.getByLabelText<HTMLInputElement>(t.remember).checked).toBe(true);
     screen.getByRole("link", { name: t.toRegister.link });
     expect(screen.queryByRole("navigation")).toBeNull();
-    expect(document.title).toBe(`${t.loginTitle} · ${texts.appName}`);
+    // el título se pone en un efecto, que puede ir después de pintar el encabezado
+    await waitFor(() => expect(document.title).toBe(`${t.loginTitle} · ${texts.appName}`));
   });
 
   test("CA-02 al entrar muestra Inicio y envía la elección de la casilla", async () => {

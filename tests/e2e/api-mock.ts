@@ -85,6 +85,12 @@ export async function mockApi(target: Page | BrowserContext, { signedIn = false,
       return route.fulfill({ json: members });
     } else if (path === "/api/families/f1/payment-methods") {
       return route.fulfill({ json: paymentMethods });
+    } else if (path === "/api/families/f1/settings") {
+      return route.fulfill({ json: { currencyLocked: false, currencyLockReasons: [] } });
+    } else if (path === "/api/families/f1/me/default-payment-method") {
+      return route.fulfill({
+        json: { paymentMethodId: "m1", paymentMethod: paymentMethods[0] },
+      });
     } else if (path === "/api/me/notifications/unread-count") {
       return route.fulfill({ json: { count: 3 } });
     } else if (path !== "/api/auth/web/refresh") return route.fulfill({ status: 404, json: {} });

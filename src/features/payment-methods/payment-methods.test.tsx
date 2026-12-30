@@ -40,7 +40,7 @@ const names = (label: string) =>
     .map((item) => item.querySelector("span")?.textContent);
 const select = async (from: string, to: string) => {
   await userEvent.click(screen.getByRole("button", { name: new RegExp(from) }));
-  await userEvent.click(screen.getByRole("button", { name: new RegExp(to) }));
+  await userEvent.click(screen.getByRole("button", { name: new RegExp(`^${to}`) }));
 };
 
 describe("lista de medios de pago", () => {
