@@ -9,7 +9,7 @@ Estados: `Pendiente` · `En curso` · `Bloqueada` · `Hecha`.
 | T-01 | Menú, lista con iconos y colores, archivadas y búsqueda | — | CA-01 a CA-04 | Reglas y componentes | Hecha |
 | T-02 | Detalle, direcciones y recarga | T-01 | CA-05, CA-06 | Componentes y navegador | Hecha |
 | T-03 | Crear y editar | T-02 | CA-07, CA-08 | Componentes y backend local | Hecha |
-| T-04 | Archivar, reactivar y eliminar | T-03 | CA-09, CA-10, CA-13 | Componentes y backend local | Pendiente |
+| T-04 | Archivar, reactivar y eliminar | T-03 | CA-09, CA-10, CA-13 | Componentes y backend local | Hecha |
 | T-05 | Etiquetas | T-04 | CA-12 | Componentes y backend local | Pendiente |
 | T-06 | Reordenar categorías y etiquetas | T-05 | CA-11 | Componentes, navegador y backend local | Pendiente |
 | T-07 | Pruebas de navegador, documentación y publicación | T-06 | Todos | Playwright, PR y sitio publicado | Pendiente |
@@ -18,3 +18,4 @@ Estados: `Pendiente` · `En curso` · `Bloqueada` · `Hecha`.
 
 - **T-01 y T-02 (2026-12-29):** pruebas escritas antes y luego en verde; 92 de reglas y componentes, 56 de navegador en Chrome y WebKit (con las categorías en claro, oscuro y 360 px), lint y build en verde. No probado contra un backend real. Incluido en el commit de la lista y el detalle.
 - **T-03 (2026-12-29):** pruebas escritas antes y luego en verde; 100 de reglas y componentes, 60 de navegador en Chrome y WebKit (formulario a 360 px, claro y oscuro, teclado y foco de vuelta), lint y build en verde. Contra un backend local en memoria: crear con icono y color, nombre repetido, editar quitándolos y recargar. No probado con lector de pantalla.
+- **T-04 (2026-12-29):** pruebas escritas antes y luego en verde; 108 de reglas y componentes, 62 de navegador en Chrome y WebKit, lint y build en verde. Contra un backend local en memoria: archivar, reactivar (queda al final), eliminar y recargar. El caso «con movimientos» solo está probado con la API simulada.

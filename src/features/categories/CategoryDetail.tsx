@@ -12,11 +12,16 @@ type Props = {
   category: Category;
   color: string;
   back: string;
-  /** Ausente si no se puede editar. */
+  /** Ausentes si no se pueden usar: rol o estado de la categoría. */
   onEdit?: () => void;
+  onArchive?: () => void;
+  onReactivate?: () => void;
+  onDelete?: () => void;
+  busy?: boolean;
 };
 
-export function CategoryDetail({ category, color, back, onEdit }: Props) {
+export function CategoryDetail(props: Props) {
+  const { category, color, back, onEdit, onArchive, onReactivate, onDelete, busy } = props;
   const archived = category.status === "DEPRECATED";
   // primero las activas y después las archivadas, cada grupo en su orden
   const tags = inDisplayOrder(category.tags).sort(
@@ -32,19 +37,33 @@ export function CategoryDetail({ category, color, back, onEdit }: Props) {
         <CategoryIcon icon={category.icon} color={color} />
         <h2>{category.name}</h2>
       </div>
-      {onEdit && (
-        <button
-          type="button"
-          className={styles.action}
-          onClick={(event) => {
-            // Safari no enfoca al pulsar, y el diálogo devuelve el foco a quien lo tenía
-            event.currentTarget.focus();
-            onEdit();
-          }}
-        >
-          {t.edit}
-        </button>
-      )}
+      <div className={styles.actions}>
+        {(
+          [
+            [t.edit, onEdit],
+            [t.archive, onArchive],
+            [t.reactivate, onReactivate],
+            [t.delete, onDelete],
+          ] as const
+        ).map(
+          ([label, onClick]) =>
+            onClick && (
+              <button
+                key={label}
+                type="button"
+                className={styles.action}
+                disabled={busy}
+                onClick={(event) => {
+                  // Safari no enfoca al pulsar, y el diálogo devuelve el foco a quien lo tenía
+                  event.currentTarget.focus();
+                  onClick();
+                }}
+              >
+                {label}
+              </button>
+            ),
+        )}
+      </div>
       <dl>
         <dt>{t.type}</dt>
         <dd>{t.types[category.type]}</dd>

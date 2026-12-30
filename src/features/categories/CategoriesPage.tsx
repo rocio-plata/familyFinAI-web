@@ -4,10 +4,13 @@ import { texts } from "../../shared/i18n/es";
 import { SubtitleContext } from "../../shared/ui/SubtitleContext";
 import { useFamilies } from "../account/FamiliesContext";
 import { useResource } from "../account/useResource";
+import { useSession } from "../auth/SessionContext";
+import { CategoryActionDialog } from "./CategoryActionDialog";
 import { archivedLabel, CategoryDetail } from "./CategoryDetail";
 import { CategoryFormDialog } from "./CategoryFormDialog";
 import { CategoryIcon } from "./CategoryIcon";
 import styles from "./categories.module.css";
+import { isRejection, problemText, type Rejection } from "./errors";
 import { CATEGORIES_PATH } from "./paths";
 import { type Category, type CategoryType, colorOf, inDisplayOrder, matches } from "./rules";
 
@@ -43,6 +46,10 @@ function Categories({ familyId, isOwner }: { familyId: string; isOwner: boolean 
   const [query, setQuery] = useState("");
   const [form, setForm] = useState<"create" | "edit">();
   const [notice, setNotice] = useState<string>();
+  const [action, setAction] = useState<"archive" | "delete">();
+  const [reactivating, setReactivating] = useState(false);
+  const [removed, setRemoved] = useState<string>();
+  const { session } = useSession();
   const { categoryId } = useParams();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
@@ -52,7 +59,7 @@ function Categories({ familyId, isOwner }: { familyId: string; isOwner: boolean 
   const selected = all?.find(({ id }) => id === categoryId);
   const type: CategoryType =
     selected?.type ?? (params.get(TYPE_PARAM) === "ingresos" ? "INCOME" : "EXPENSE");
-  const missing = !!all && !!categoryId && !selected;
+  const missing = !!all && !!categoryId && categoryId !== removed && !selected;
 
   // una dirección de otra familia, o de una categoría que ya no existe, vuelve a la lista
   useEffect(() => {
@@ -73,17 +80,58 @@ function Categories({ familyId, isOwner }: { familyId: string; isOwner: boolean 
         : [...list, category],
     );
     reload();
-    const search = category.type === "INCOME" ? `?${TYPE_PARAM}=ingresos` : "";
-    if (category.id !== categoryId) void navigate(`${CATEGORIES_PATH}/${category.id}${search}`);
+    const query = category.type === "INCOME" ? `?${TYPE_PARAM}=ingresos` : "";
+    if (category.id !== categoryId) void navigate(`${CATEGORIES_PATH}/${category.id}${query}`);
   };
 
-  const rejected = (reason: "role" | "gone") => {
+  const rejected = (reason: Rejection) => {
     setForm(undefined);
+    setAction(undefined);
     setNotice(reason === "role" ? t.notAllowed : t.gone);
     // si ya no existe, al recargar la lista su dirección deja de valer
     if (reason === "role") reloadFamilies();
     reload();
   };
+
+  const search = type === "INCOME" ? `?${TYPE_PARAM}=ingresos` : "";
+  const change = (id: string, changes: Partial<Category>) =>
+    update((list) => list.map((item) => (item.id === id ? { ...item, ...changes } : item)));
+
+  function done(category: Category, what: "archive" | "delete") {
+    setAction(undefined);
+    if (what === "archive") {
+      change(category.id, { status: "DEPRECATED", deprecatedAt: new Date().toISOString() });
+    } else {
+      // la borrada a propósito no es una que «ya no está disponible»
+      setRemoved(category.id);
+      void navigate(`${CATEGORIES_PATH}${search}`, { replace: true });
+      update((list) => list.filter(({ id }) => id !== category.id));
+    }
+    reload();
+  }
+
+  // el backend conserva la posición que tenía: una segunda llamada la lleva al final
+  async function reactivate(category: Category, activeIds: string[]) {
+    setReactivating(true);
+    setNotice(undefined);
+    const base = `/api/families/${familyId}/categories`;
+    try {
+      await session.request(`${base}/${category.id}/reactivate`, { method: "POST" });
+      try {
+        const orderedCategoryIds = [...activeIds, category.id];
+        await session.request(`${base}/order`, { method: "PUT", body: { orderedCategoryIds } });
+      } catch {
+        setNotice(t.reactivatedNotMoved);
+      }
+      change(category.id, { status: "ACTIVE", deprecatedAt: null });
+      reload();
+    } catch (failure) {
+      const rejection = isRejection(failure);
+      if (rejection) rejected(rejection);
+      else setNotice(problemText(failure));
+    }
+    setReactivating(false);
+  }
 
   if (!all) {
     return failed ? (
@@ -98,7 +146,6 @@ function Categories({ familyId, isOwner }: { familyId: string; isOwner: boolean 
     );
   }
 
-  const search = type === "INCOME" ? `?${TYPE_PARAM}=ingresos` : "";
   const ofType = all.filter((category) => category.type === type);
   const visible = ofType.filter((category) => matches(category, query));
   const activeOnes = visible.filter(({ status }) => status === "ACTIVE");
@@ -204,6 +251,32 @@ function Categories({ familyId, isOwner }: { familyId: string; isOwner: boolean 
           color={colorOf(selected, all)}
           back={`${CATEGORIES_PATH}${search}`}
           onEdit={isOwner && selected.status === "ACTIVE" ? () => openForm("edit") : undefined}
+          onArchive={
+            isOwner && selected.status === "ACTIVE" ? () => setAction("archive") : undefined
+          }
+          onReactivate={
+            isOwner && selected.status === "DEPRECATED"
+              ? () =>
+                  void reactivate(
+                    selected,
+                    all
+                      .filter((c) => c.type === selected.type && c.status === "ACTIVE")
+                      .map(({ id }) => id),
+                  )
+              : undefined
+          }
+          onDelete={isOwner ? () => setAction("delete") : undefined}
+          busy={reactivating}
+        />
+      )}
+      {isOwner && action && selected && (
+        <CategoryActionDialog
+          familyId={familyId}
+          category={selected}
+          action={action}
+          onClose={() => setAction(undefined)}
+          onDone={(what) => done(selected, what)}
+          onRejected={rejected}
         />
       )}
       {isOwner && (form === "create" || (form === "edit" && selected)) && (

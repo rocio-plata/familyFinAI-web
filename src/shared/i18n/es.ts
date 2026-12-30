@@ -50,6 +50,21 @@ export const texts = {
     noIcon: "Sin icono",
     autoShort: "Auto",
     notAllowed: "Ya no tienes permiso para cambiar categorías.",
+    archive: "Archivar",
+    reactivate: "Reactivar",
+    delete: "Eliminar",
+    understood: "Entendido",
+    archiveTitle: "¿Archivar la categoría?",
+    archiveMessage:
+      "Dejará de estar disponible para nuevos movimientos. Podrás reactivarla desde «Categorías archivadas».",
+    deleteTitle: "¿Eliminar la categoría?",
+    deleteMessage:
+      "Se eliminarán la categoría, sus etiquetas y sus presupuestos de todos los meses. Esta acción no se puede deshacer.",
+    inUseTitle: "No se puede eliminar",
+    inUseOfferArchive:
+      "Esta categoría tiene movimientos asociados. Puedes archivarla en su lugar y reactivarla más tarde desde «Categorías archivadas».",
+    inUseArchived: "Esta categoría archivada tiene movimientos asociados y no se puede eliminar.",
+    reactivatedNotMoved: "Categoría reactivada, pero no se pudo mover al final.",
   },
   header: {
     activeFamily: "Familia activa:",

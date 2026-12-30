@@ -11,13 +11,18 @@ type Props = {
   dirty: boolean;
   busy: boolean;
   error?: string;
+  /** «Guardar» si no se indica; `null` si solo se puede cerrar. */
+  submitLabel?: string | null;
+  cancelLabel?: string;
   onSubmit: () => void;
   onClose: () => void;
   children: ReactNode;
 };
 
 /** Formulario modal. Escape, «Cancelar» y atrás lo cierran. */
-export function FormDialog({ title, dirty, busy, error, onSubmit, onClose, children }: Props) {
+export function FormDialog(props: Props) {
+  const { title, dirty, busy, error, onSubmit, onClose, children } = props;
+  const { submitLabel = t.save, cancelLabel = texts.auth.cancel } = props;
   const ref = useRef<HTMLDialogElement>(null);
   const [discarding, setDiscarding] = useState(false);
 
@@ -73,11 +78,13 @@ export function FormDialog({ title, dirty, busy, error, onSubmit, onClose, child
         )}
         <div className={styles.actions}>
           <button type="button" className={styles.secondary} disabled={busy} onClick={leave}>
-            {texts.auth.cancel}
+            {cancelLabel}
           </button>
-          <button type="submit" className={styles.primary} disabled={busy}>
-            {busy ? t.saving : t.save}
-          </button>
+          {submitLabel !== null && (
+            <button type="submit" className={styles.primary} disabled={busy}>
+              {busy ? t.saving : submitLabel}
+            </button>
+          )}
         </div>
       </form>
     </dialog>

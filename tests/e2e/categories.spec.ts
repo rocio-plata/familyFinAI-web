@@ -67,3 +67,19 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expect(create).toBeFocused();
   });
 }
+
+test("CA-10 la confirmación de eliminar es accesible a 360 px y devuelve el foco", async ({
+  page,
+}) => {
+  await mockApi(page, { signedIn: true });
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto("/categorias/c1");
+  const remove = page.getByRole("button", { name: t.delete });
+  await remove.click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(remove).toBeFocused();
+});

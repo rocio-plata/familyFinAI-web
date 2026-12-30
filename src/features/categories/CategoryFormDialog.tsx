@@ -2,16 +2,15 @@ import { useState } from "react";
 import { texts } from "../../shared/i18n/es";
 import { FormDialog } from "../../shared/ui/FormDialog";
 import { TextField } from "../../shared/ui/TextField";
-import { ApiError } from "../auth/api";
 import { useSession } from "../auth/SessionContext";
 import { CategoryIcon } from "./CategoryIcon";
 import styles from "./categories.module.css";
 import { CATEGORY_COLORS } from "./colors";
+import { errorCode, isRejection, problemText, type Rejection } from "./errors";
 import { iconLabels } from "./icons";
 import type { Category, CategoryType } from "./rules";
 
 const t = texts.categories;
-const errors = texts.auth.errors;
 const MAX_NAME = 50;
 
 type Props = {
@@ -22,7 +21,7 @@ type Props = {
   onClose: () => void;
   onSaved: (saved: Category) => void;
   /** Rechazos que cierran el formulario. */
-  onRejected: (reason: "role" | "gone") => void;
+  onRejected: (reason: Rejection) => void;
 };
 
 export function CategoryFormDialog(props: Props) {
@@ -66,15 +65,11 @@ export function CategoryFormDialog(props: Props) {
       }
     } catch (failure) {
       setBusy(false);
-      const code = failure instanceof ApiError ? (failure.code ?? "") : "";
-      // el backend antepone FINANCIAL_TRACKING y el contrato antiguo, FINANCIAL
-      if (code.endsWith(".DUPLICATE_CATEGORY_NAME")) setNameError(t.duplicateName);
-      else if (code === "FAMILY.INSUFFICIENT_ROLE") onRejected("role");
-      else if (code.endsWith(".CATEGORY_NOT_FOUND")) onRejected("gone");
-      else {
-        const offline = failure instanceof ApiError && failure.kind === "network";
-        setError(offline ? errors.offline : errors.generic);
-      }
+      const rejection = isRejection(failure);
+      if (rejection) onRejected(rejection);
+      else if (errorCode(failure).endsWith(".DUPLICATE_CATEGORY_NAME"))
+        setNameError(t.duplicateName);
+      else setError(problemText(failure));
     }
   }
 

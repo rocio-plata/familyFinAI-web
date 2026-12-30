@@ -303,3 +303,124 @@ describe("crear y editar", () => {
     expect(screen.queryByRole("button", { name: t.create })).toBeNull();
   });
 });
+
+describe("archivar, reactivar y eliminar", () => {
+  const BASE = "/api/families/f1/categories";
+  const all = [food, house, old, salary];
+  const done: Reply = { status: 204, body: undefined };
+  const archivedFood = { ...food, status: "DEPRECATED", deprecatedAt: "2026-12-29T12:00:00.000Z" };
+  const inUse = failure(409, "FINANCIAL_TRACKING.CATEGORY_HAS_ASSOCIATED_ITEMS");
+  const dialog = () => within(screen.getByRole("dialog"));
+  const confirm = (name: string) => userEvent.click(dialog().getByRole("button", { name }));
+  const sent = (api: ReturnType<typeof fakeApi>, at: string) =>
+    api.calls.filter((call) => call.path === at);
+
+  async function openAt(id: string, routes: Record<string, Reply[]>, lists = [ok(all)]) {
+    const result = await open(`/categorias/${id}`, lists, routes);
+    await screen.findByRole("region", { name: t.detailLabel });
+    return result;
+  }
+
+  test("CA-09 archiva con confirmación y queda en solo lectura", async () => {
+    const { api } = await openAt("c1", { [`${BASE}/c1/deprecate`]: [done] }, [
+      ok(all),
+      ok([archivedFood, house, old, salary]),
+    ]);
+    await press(t.archive);
+    dialog().getByText(t.archiveMessage);
+    expect(sent(api, `${BASE}/c1/deprecate`)).toEqual([]);
+    await confirm(t.archive);
+
+    await screen.findByRole("button", { name: t.reactivate });
+    expect(screen.queryByRole("button", { name: t.edit })).toBeNull();
+    expect(screen.queryByRole("button", { name: t.archive })).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  test("CA-09 reactiva y la deja como última de las activas", async () => {
+    const back = { ...old, status: "ACTIVE", deprecatedAt: null };
+    const { api } = await openAt(
+      "c3",
+      { [`${BASE}/c3/reactivate`]: [done], [`${BASE}/order`]: [done] },
+      [ok(all), ok([food, house, back, salary])],
+    );
+    await press(t.reactivate);
+
+    await screen.findByRole("button", { name: t.archive });
+    expect(sent(api, `${BASE}/order`).map((call) => call.body)).toEqual([
+      { orderedCategoryIds: ["c1", "c2", "c3"] },
+    ]);
+    expect(names()).toEqual(["Alimentación", "Casa", "Cine"]);
+  });
+
+  test("CA-09 si no se puede mover al final, lo dice y queda reactivada", async () => {
+    const back = { ...old, status: "ACTIVE", deprecatedAt: null };
+    await openAt("c3", { [`${BASE}/c3/reactivate`]: [done], [`${BASE}/order`]: ["network"] }, [
+      ok(all),
+      ok([food, house, back, salary]),
+    ]);
+    await press(t.reactivate);
+    await screen.findByText(t.reactivatedNotMoved);
+    await screen.findByRole("button", { name: t.archive });
+  });
+
+  test("CA-10 elimina una sin movimientos tras confirmar y vuelve a la lista", async () => {
+    const { router } = await openAt("c1", { [`${BASE}/c1`]: [done] }, [
+      ok(all),
+      ok([house, old, salary]),
+    ]);
+    await press(t.delete);
+    dialog().getByText(t.deleteMessage);
+    await confirm(t.delete);
+
+    await waitFor(() => expect(router.state.location.pathname).toBe("/categorias"));
+    expect(screen.queryByRole("link", { name: /Alimentación/ })).toBeNull();
+    expect(screen.queryByText(t.gone)).toBeNull();
+  });
+
+  test("CA-10 con movimientos ofrece archivarla", async () => {
+    const { api } = await openAt(
+      "c1",
+      { [`${BASE}/c1`]: [inUse], [`${BASE}/c1/deprecate`]: [done] },
+      [ok(all), ok([archivedFood, house, old, salary])],
+    );
+    await press(t.delete);
+    await confirm(t.delete);
+    await screen.findByText(t.inUseOfferArchive);
+    await confirm(t.archive);
+
+    await screen.findByRole("button", { name: t.reactivate });
+    expect(sent(api, `${BASE}/c1/deprecate`)).toHaveLength(1);
+  });
+
+  test("CA-10 una archivada con movimientos solo lo informa", async () => {
+    await openAt("c3", { [`${BASE}/c3`]: [inUse] });
+    await press(t.delete);
+    await confirm(t.delete);
+    await screen.findByText(t.inUseArchived);
+    expect(
+      dialog()
+        .getAllByRole("button")
+        .map((button) => button.textContent),
+    ).toEqual([t.understood]);
+  });
+
+  test("sin conexión no cambia nada y lo dice", async () => {
+    await openAt("c1", { [`${BASE}/c1/deprecate`]: ["network"] });
+    await press(t.archive);
+    await confirm(t.archive);
+    await screen.findByText(texts.auth.errors.offline);
+    screen.getByRole("dialog");
+  });
+
+  test("CA-13 sin permiso al reactivar pasa a solo lectura", async () => {
+    await open("/categorias/c3", [ok(all), ok(all)], {
+      "/api/me/families": [ok([uno]), ok([{ ...uno, role: "MEMBER" }])],
+      [`${BASE}/c3/reactivate`]: [failure(403, "FAMILY.INSUFFICIENT_ROLE")],
+    });
+    await screen.findByRole("region", { name: t.detailLabel });
+    await press(t.reactivate);
+    await screen.findByText(t.notAllowed);
+    await waitFor(() => expect(screen.queryByRole("button", { name: t.delete })).toBeNull());
+  });
+});

@@ -235,3 +235,9 @@
   color: var(--on-surface-variant);
   text-align: right;
 }
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
