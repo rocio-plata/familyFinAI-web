@@ -2,7 +2,12 @@ import { createContext, type ReactNode, useContext, useEffect, useState } from "
 import { readActiveFamily, saveActiveFamily } from "./activeFamilyStorage";
 import { useResource } from "./useResource";
 
-export type Family = { familyId: string; name: string; role: "OWNER" | "MEMBER" };
+export type Family = {
+  familyId: string;
+  name: string;
+  role: "OWNER" | "MEMBER";
+  defaultCurrency?: string;
+};
 
 type Families = {
   /** `undefined` mientras no se han podido cargar. */

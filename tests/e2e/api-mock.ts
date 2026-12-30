@@ -28,6 +28,28 @@ export const categories = [
   },
 ];
 
+// siempre del día en curso, para que caigan en el mes que se abre
+const today = new Date().toISOString();
+const movement = (id: string, type: string, title: string, amount: number, categoryId: string) => ({
+  id,
+  type,
+  title,
+  categoryId,
+  tagId: null,
+  amount: { amount, currency: "CLP" },
+  recordedBy: "u1",
+  occurredOn: today,
+  createdAt: today,
+  transfer: null,
+});
+
+export const movements = [
+  movement("i1", "EXPENSE", "Compra semanal en el supermercado del barrio", 25990, "c1"),
+  movement("i2", "INCOME", "Reembolso", 500000, "c1"),
+];
+
+export const members = [{ userId: "u1", role: "OWNER", displayName: "Ana" }];
+
 export const paymentMethods = [
   { id: "m1", name: "Efectivo", status: "ACTIVE" },
   { id: "m2", name: "Tarjeta de crédito", status: "ACTIVE" },
@@ -55,6 +77,12 @@ export async function mockApi(target: Page | BrowserContext, { signedIn = false,
       return route.fulfill({ json: { email: "ana@example.com", displayName: "Ana" } });
     } else if (path === "/api/families/f1/categories") {
       return route.fulfill({ json: categories });
+    } else if (path === "/api/families/f1/items") {
+      return route.fulfill({ json: movements });
+    } else if (path === "/api/families/f1/items/i1") {
+      return route.fulfill({ json: movements[0] });
+    } else if (path === "/api/families/f1/members") {
+      return route.fulfill({ json: members });
     } else if (path === "/api/families/f1/payment-methods") {
       return route.fulfill({ json: paymentMethods });
     } else if (path === "/api/me/notifications/unread-count") {

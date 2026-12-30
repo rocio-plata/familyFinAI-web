@@ -56,7 +56,7 @@ persistencia.
 - `src/app/`: arranque, rutas (`App.tsx`), disposición (`Layout`, `Header`, `Sidebar`) y la lista de
   secciones (`sections.tsx`), que define el orden del menú.
 - `src/features/<nombre>/`: una carpeta por funcionalidad. Hoy, `auth`, `account`, `categories`,
-  `payment-methods` y páginas provisionales.
+  `payment-methods`, `movements` y páginas provisionales.
 - `features/categories`: categorías y etiquetas de la familia activa (`/categorias/:categoryId?`, con
   `?tipo=ingresos`). Las reglas de `rules.ts` (orden, búsqueda, color de respaldo) son las de la app.
   Tras cada cambio se vuelve a pedir la lista; el orden se muestra antes de guardarlo y se deshace si
@@ -68,6 +68,13 @@ persistencia.
   miembro. Un solo pedido trae activos y archivados, en el orden del backend. El predeterminado de
   cada persona no se gestiona aquí; el backend impide archivar o eliminar el de alguien. Los errores
   de dominio se comparan por el final del código, como en categorías.
+- `features/movements`: movimientos de la familia activa (`/movimientos/:itemId?`, con `?mes=AAAA-MM`
+  y `?tipo=`). Montos enteros en la unidad menor; las reglas del campo de monto (`money.ts`) y de
+  fechas (`rules.ts`) son las de la app. El resumen y el filtro se calculan en la web. El mismo
+  formulario sirve para el alta (desde «Movimientos» e «Inicio») y la edición, que envía solo lo
+  modificado: primero los datos y después la categoría. Tras un alta sin respuesta, el reintento
+  comprueba antes si se guardó. En el navegador solo queda el id del último medio de pago usado
+  (`lastMethod.ts`), que se borra al salir. Las transferencias unidas aún no se gestionan.
 - `shared/errors.ts`: código de un fallo y texto genérico o sin conexión.
 - `features/account`: familia activa, selector, campana y «Perfil». `useResource` pide un dato y lo
   vuelve a pedir al regresar a la pestaña o recuperar la conexión; `update` aplica un cambio propio sin

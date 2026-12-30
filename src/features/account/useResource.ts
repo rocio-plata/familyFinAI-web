@@ -7,7 +7,9 @@ import { useSession } from "../auth/SessionContext";
  */
 export function useResource<T>(path: string) {
   const { session } = useSession();
-  const [state, setState] = useState<{ data?: T; failed: boolean }>({ failed: false });
+  const [state, setState] = useState<{ data?: T; failed: boolean; error?: unknown }>({
+    failed: false,
+  });
   const latest = useRef(0);
 
   const reload = useCallback(() => {
@@ -18,8 +20,8 @@ export function useResource<T>(path: string) {
       (data) => {
         if (id === latest.current) setState({ data: data as T, failed: false });
       },
-      () => {
-        if (id === latest.current) setState(({ data }) => ({ data, failed: true }));
+      (error) => {
+        if (id === latest.current) setState(({ data }) => ({ data, failed: true, error }));
       },
     );
   }, [session, path]);

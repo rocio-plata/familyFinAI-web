@@ -12,6 +12,8 @@
   --selected: #aaf0e0;
   --on-selected: #00201b;
   --error: #ba1a1a;
+  --income: #1e7556;
+  --expense: #b23c37;
   --category-sage: #386b5a;
   --category-amber: #b0691c;
   --category-slate: #4b6b94;
@@ -50,6 +52,8 @@
     --selected: #21695d;
     --on-selected: #ffffff;
     --error: #ffb4ab;
+    --income: #8bd8b5;
+    --expense: #ffb4ab;
     --category-sage: #7fb8a4;
     --category-amber: #e8a25c;
     --category-slate: #93b0d6;
