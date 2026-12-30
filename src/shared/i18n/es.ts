@@ -150,6 +150,39 @@ export const texts = {
     members: (count: number) => (count === 1 ? "1 miembro" : `${count} miembros`),
     moveUp: (name: string) => `Subir ${name}`,
     moveDown: (name: string) => `Bajar ${name}`,
+    summary: (currency: string, members: number) =>
+      `Moneda: ${currency} · ${members === 1 ? "1 miembro" : `${members} miembros`}`,
+    membersTitle: "Miembros de la familia",
+    loadingMembers: "Cargando miembros…",
+    membersError: "No se pudieron cargar los miembros.",
+    you: "Tú",
+    unnamed: "Miembro de la familia",
+    rolesTitle: "Tipos de roles",
+    ownerRole:
+      "Propietario: gestiona miembros, invitaciones, moneda, categorías y etiquetas, y puede hacer también todo lo del Integrante.",
+    memberRole: "Integrante: registra y consulta movimientos y gestiona los medios de pago.",
+    changeRole: "Cambiar rol",
+    changeRoleOf: (name: string) => `Cambiar rol de ${name}`,
+    toOwner: (name: string) =>
+      `${name} pasará a ser Propietario: podrá invitar, quitar miembros y cambiar la moneda.`,
+    toMember: (name: string) =>
+      `${name} pasará a ser Integrante y dejará de poder gestionar la familia.`,
+    selfToMember:
+      "Pasarás a ser Integrante y dejarás de poder gestionar la familia. Para volver a serlo, tendrá que cambiártelo otro Propietario.",
+    lastOwner: "La familia debe tener al menos un Propietario. Nombra a otro antes.",
+    remove: "Quitar",
+    removeOf: (name: string) => `Quitar a ${name}`,
+    removeMessage: "Perderá el acceso a la familia. Los movimientos que registró se conservan.",
+    leave: "Salir de la familia",
+    leaveTitle: (family: string) => `Salir de ${family}`,
+    leaveMessage:
+      "Perderás el acceso a esta familia. Los movimientos que registraste se conservan en ella.",
+    leaveConfirm: "Salir",
+    left: (family: string) => `Saliste de «${family}».`,
+    onlyFamily: "No puedes salir de tu única familia. Crea otra o acepta una invitación antes.",
+    onlyOwner: "Eres el único Propietario. Nombra a otro Propietario antes de salir.",
+    noPermission: "Ya no tienes permisos para hacer esto.",
+    memberGone: "Esa persona ya no pertenece a la familia.",
   },
   header: {
     activeFamily: "Familia activa:",

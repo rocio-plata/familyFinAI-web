@@ -16,3 +16,23 @@ export function nameError(value: string, others: string[]) {
     other.trim().toLocaleLowerCase("es") === name.toLocaleLowerCase("es");
   return others.some(same) ? t.nameTaken : undefined;
 }
+
+export type Member = {
+  userId: string;
+  role: "OWNER" | "MEMBER";
+  displayName: string | null;
+  email?: string | null;
+};
+
+export const memberName = (member: Pick<Member, "displayName">) => member.displayName || t.unnamed;
+
+/** Primero yo, luego Propietarios e Integrantes, por nombre. */
+export function inMemberOrder<T extends Pick<Member, "userId" | "role" | "displayName">>(
+  members: T[],
+  me: string,
+) {
+  const rank = (member: T) => (member.userId === me ? 0 : member.role === "OWNER" ? 1 : 2);
+  return [...members].sort(
+    (a, b) => rank(a) - rank(b) || memberName(a).localeCompare(memberName(b), "es"),
+  );
+}

@@ -22,3 +22,19 @@ for (const scheme of ["light", "dark"] as const) {
     expect(await overflow()).toBeLessThanOrEqual(0);
   });
 }
+
+for (const scheme of ["light", "dark"] as const) {
+  test(`«Mi familia» accesible a 360 px en ${scheme}`, async ({ page }) => {
+    await mockApi(page, { signedIn: true });
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto("/familia");
+    await expect(page.getByRole("list", { name: texts.family.membersTitle })).toBeVisible();
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      ),
+    ).toBeLessThanOrEqual(0);
+  });
+}

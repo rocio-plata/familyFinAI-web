@@ -12,6 +12,7 @@ export type Family = {
 };
 
 type Families = {
+  userId: string;
   /** `undefined` mientras no se han podido cargar. */
   families?: Family[];
   active?: Family;
@@ -25,6 +26,8 @@ type Families = {
   add: (family: Family) => void;
   /** La primera pasa a ser la favorita; la activa no cambia. Falla si no se pudo guardar. */
   reorder: (familyIds: string[]) => Promise<void>;
+  /** Salida propia: pasa a la favorita sin avisar de que se perdió. */
+  leave: (familyId: string) => void;
 };
 
 const FamiliesContext = createContext<Families | null>(null);
@@ -48,6 +51,7 @@ export function FamiliesProvider({ userId, children }: { userId: string; childre
   }, [userId, chosen]);
 
   const value = {
+    userId,
     families: data,
     active,
     failed,
@@ -62,6 +66,11 @@ export function FamiliesProvider({ userId, children }: { userId: string; childre
       update((list) => [...list.filter((one) => one.familyId !== family.familyId), family]);
       setChosen(family.familyId);
       setLost(false);
+      reload();
+    },
+    leave: (familyId: string) => {
+      setChosen(data?.find((family) => family.familyId !== familyId)?.familyId);
+      update((list) => list.filter((family) => family.familyId !== familyId));
       reload();
     },
     reorder: async (familyIds: string[]) => {
