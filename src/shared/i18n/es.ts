@@ -29,6 +29,7 @@ export const texts = {
     },
     noResults: "No hay resultados para tu búsqueda.",
     loadError: "No pudimos cargar las categorías.",
+    loading: "Cargando categorías…",
     gone: "Esa categoría no está disponible en esta familia.",
     detailLabel: "Detalle de la categoría",
     back: "Volver a las categorías",

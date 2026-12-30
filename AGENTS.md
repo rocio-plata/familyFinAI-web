@@ -55,8 +55,15 @@ persistencia.
 
 - `src/app/`: arranque, rutas (`App.tsx`), disposición (`Layout`, `Header`, `Sidebar`) y la lista de
   secciones (`sections.tsx`), que define el orden del menú.
-- `src/features/<nombre>/`: una carpeta por funcionalidad. Hoy, `auth`, `account` y páginas
-  provisionales.
+- `src/features/<nombre>/`: una carpeta por funcionalidad. Hoy, `auth`, `account`, `categories` y
+  páginas provisionales.
+- `features/categories`: categorías y etiquetas de la familia activa (`/categorias/:categoryId?`, con
+  `?tipo=ingresos`). Las reglas de `rules.ts` (orden, búsqueda, color de respaldo) son las de la app.
+  Tras cada cambio se vuelve a pedir la lista; el orden se muestra antes de guardarlo y se deshace si
+  falla. Una sola operación de cambio a la vez en la página. Los errores de dominio se comparan por el
+  final del código (`errors.ts`), porque el prefijo del backend y el del contrato no coinciden.
+  `SortableList` ordena arrastrando desde el asa o con subir y bajar. Las claves de icono y color son
+  las de la app: un icono nuevo se añade en los dos sitios de `icons.ts`.
 - `features/account`: familia activa, selector, campana y «Perfil». `useResource` pide un dato y lo
   vuelve a pedir al regresar a la pestaña o recuperar la conexión; `update` aplica un cambio propio sin
   que una respuesta anterior lo pise. Los datos viven en memoria, dentro de `app/SignedInLayout`, y se

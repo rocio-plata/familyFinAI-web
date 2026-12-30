@@ -17,7 +17,7 @@ continuación; no reemplaza a la SPEC, el PLAN ni las TASKS de cada una.
 | 1 | Andamiaje de la web | `001-scaffold` | 001, 004 | Hecha | Publicada en https://familyfinai-web.onrender.com |
 | 2 | Autenticación y sesión | `002-auth` | 003 | Hecha | Cierra sesión solo en el navegador, a diferencia de la app |
 | 3 | Cabecera, familia activa y perfil | `003-header-profile` | 002, 011 | Hecha | «Cerrar sesión» en la web es solo del navegador; aparte, «en todos los dispositivos» |
-| 4 | Categorías y etiquetas | `004-categories` | 005, 010 | En curso | |
+| 4 | Categorías y etiquetas | `004-categories` | 005, 010 | En curso | Implementada; falta publicar y verificar |
 | 5 | Medios de pago | `payment-methods` | 006 | Pendiente | |
 | 6 | Movimientos | `movements` | 007, 021 | Pendiente | Incluye transferencias entre familias; no hay consulta de un movimiento por id |
 | 7 | Dashboard | `dashboard` | 008 | Pendiente | Cierra la primera versión utilizable |

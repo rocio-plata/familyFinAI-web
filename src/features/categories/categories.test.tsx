@@ -653,3 +653,27 @@ describe("reordenar", () => {
     expect(sent(api, TAG_ORDER)).toEqual([{ orderedTagIds: ["Restaurantes", "Supermercado"] }]);
   });
 });
+
+describe("actualización y operaciones en curso", () => {
+  test("CA-13 un cambio hecho en la app aparece al volver a la pestaña", async () => {
+    await open("/categorias", [ok([food]), ok([food, house])]);
+    await screen.findByText("Alimentación");
+    expect(screen.queryByText("Casa")).toBeNull();
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await screen.findByText("Casa");
+  });
+
+  test("mientras se guarda un cambio no se puede lanzar otro", async () => {
+    await open("/categorias/c1", [ok([food, house])], {
+      "/api/families/f1/categories/c1/tags/Supermercado/deprecate": ["pending"],
+    });
+    await screen.findByRole("region", { name: t.detailLabel });
+    await press(t.archiveTag("Supermercado"));
+
+    for (const name of [t.edit, t.archive, t.delete, t.renameTag("Restaurantes")]) {
+      expect(screen.getByRole<HTMLButtonElement>("button", { name }).disabled).toBe(true);
+    }
+  });
+});

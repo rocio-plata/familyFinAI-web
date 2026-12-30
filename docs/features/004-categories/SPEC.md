@@ -124,6 +124,12 @@ ni conservación de todo el estado. Expresa resultados, no mecanismos técnicos.
 
 **Puntos de la guía no aplicables y motivo:** monedas y fechas introducidas por la persona: no hay.
 
+**Diferencias con la app** (registradas al implementar, 2026-12-29):
+
+- La web ofrece «Archivar» en cada etiqueta activa; la app solo lo ofrece cuando no se puede quitar.
+- La confirmación de eliminar una categoría avisa de que también se borran sus presupuestos de todos
+  los meses.
+
 ## Restricciones del pedido
 
 <!-- Condiciones ya impuestas: compatibilidad, límites de alcance, requisitos

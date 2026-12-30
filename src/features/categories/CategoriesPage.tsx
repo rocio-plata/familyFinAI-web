@@ -55,10 +55,10 @@ function Categories({ familyId, isOwner }: { familyId: string; isOwner: boolean 
   const [form, setForm] = useState<"create" | "edit">();
   const [notice, setNotice] = useState<string>();
   const [action, setAction] = useState<"archive" | "delete">();
-  const [reactivating, setReactivating] = useState(false);
+  // una sola operación de cambio a la vez, venga de donde venga
+  const [busy, setBusy] = useState(false);
   const [removed, setRemoved] = useState<string>();
   const [sorting, setSorting] = useState<CategoryType>();
-  const [savingOrder, setSavingOrder] = useState(false);
   const { session } = useSession();
   const { categoryId } = useParams();
   const [params, setParams] = useSearchParams();
@@ -122,7 +122,7 @@ function Categories({ familyId, isOwner }: { familyId: string; isOwner: boolean 
 
   // el backend conserva la posición que tenía: una segunda llamada la lleva al final
   async function reactivate(category: Category, activeIds: string[]) {
-    setReactivating(true);
+    setBusy(true);
     setNotice(undefined);
     const base = `/api/families/${familyId}/categories`;
     try {
@@ -140,7 +140,7 @@ function Categories({ familyId, isOwner }: { familyId: string; isOwner: boolean 
       if (rejection) rejected(rejection);
       else setNotice(problemText(failure));
     }
-    setReactivating(false);
+    setBusy(false);
   }
 
   // se ve ya en pantalla y se deshace si el backend no lo guarda
@@ -154,7 +154,7 @@ function Categories({ familyId, isOwner }: { familyId: string; isOwner: boolean 
         ),
         ...list.filter((c) => c.type !== type),
       ]);
-    setSavingOrder(true);
+    setBusy(true);
     setNotice(undefined);
     apply(ids);
     try {
@@ -172,7 +172,7 @@ function Categories({ familyId, isOwner }: { familyId: string; isOwner: boolean 
         reload();
       } else setNotice(problemText(failure));
     }
-    setSavingOrder(false);
+    setBusy(false);
   }
 
   if (!all) {
@@ -184,7 +184,7 @@ function Categories({ familyId, isOwner }: { familyId: string; isOwner: boolean 
         </button>
       </div>
     ) : (
-      <p role="status">{texts.header.loadingFamilies}</p>
+      <p role="status">{t.loading}</p>
     );
   }
 
@@ -249,6 +249,7 @@ function Categories({ familyId, isOwner }: { familyId: string; isOwner: boolean 
               className={styles.type}
               aria-pressed={value === type}
               onClick={() => {
+                setSorting(undefined);
                 // sustituye en el historial: cambiar de pestaña no es navegar
                 if (categoryId) {
                   void navigate(
@@ -275,7 +276,7 @@ function Categories({ familyId, isOwner }: { familyId: string; isOwner: boolean 
             </div>
             <SortableList
               label={t.reorderLabel}
-              busy={savingOrder}
+              busy={busy}
               items={activeOnes.map((category) => ({
                 id: category.id,
                 name: category.name,
@@ -340,13 +341,15 @@ function Categories({ familyId, isOwner }: { familyId: string; isOwner: boolean 
               : undefined
           }
           onDelete={isOwner ? () => setAction("delete") : undefined}
-          busy={reactivating}
+          busy={busy}
           // lo escrito para una etiqueta no pasa a otra categoría
           key={selected.id}
           tagEditor={
             isOwner && selected.status === "ACTIVE"
               ? {
                   familyId,
+                  busy,
+                  setBusy,
                   onChange: (apply) => {
                     change(selected.id, { tags: apply(selected.tags) });
                     reload();

@@ -13,6 +13,9 @@ const MAX_NAME = 30;
 
 export type TagEditor = {
   familyId: string;
+  /** Hay un cambio en curso en la página. */
+  busy: boolean;
+  setBusy: (busy: boolean) => void;
   /** Aplica el cambio a las etiquetas y vuelve a pedir los datos. */
   onChange: (change: (tags: Tag[]) => Tag[]) => void;
   /** Muestra ya el nuevo orden, antes de guardarlo. */
@@ -30,9 +33,10 @@ export function Tags({ category, editor }: { category: Category; editor?: TagEdi
   const [draft, setDraft] = useState("");
   const [fieldError, setFieldError] = useState<string>();
   const [notice, setNotice] = useState<string>();
-  const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState<Open>();
   const [sorting, setSorting] = useState(false);
+  const busy = editor?.busy ?? false;
+  const setBusy = (value: boolean) => editor?.setBusy(value);
   const heading = useRef<HTMLHeadingElement>(null);
   const addForm = useRef<HTMLFormElement>(null);
 
