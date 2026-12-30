@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Outlet, useLocation } from "react-router";
 import { FamilyNotices } from "../features/account/FamilyNotices";
 import { PROFILE_PATH } from "../features/auth/paths";
-import { INVITATIONS_PATH } from "../features/family/paths";
+import { NOTIFICATIONS_PATH } from "../features/notifications/paths";
 import { texts } from "../shared/i18n/es";
 import { Header } from "./Header";
 import styles from "./Layout.module.css";
@@ -24,7 +24,7 @@ export function Layout() {
     );
     const titles: Record<string, string> = {
       [PROFILE_PATH]: texts.header.profileLink,
-      [INVITATIONS_PATH]: texts.invitations.title,
+      [NOTIFICATIONS_PATH]: texts.notifications.title,
     };
     const other = titles[pathname] ?? texts.notFound.title;
     document.title = `${section?.label ?? other} · ${texts.appName}`;

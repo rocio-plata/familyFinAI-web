@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { texts } from "../../shared/i18n/es";
 import { NewFamilyDialog } from "../family/NewFamilyDialog";
-import { INVITATIONS_PATH } from "../family/paths";
+import { NOTIFICATIONS_PATH } from "../notifications/paths";
 import styles from "./account.module.css";
 import { useFamilies } from "./FamiliesContext";
 
@@ -51,7 +51,7 @@ export function FamilyNotices() {
           {texts.family.create}
         </button>
       )}
-      {none && <Link to={INVITATIONS_PATH}>{texts.invitations.see}</Link>}
+      {none && <Link to={NOTIFICATIONS_PATH}>{texts.invitations.see}</Link>}
       {creating && <NewFamilyDialog onClose={() => setCreating(false)} />}
     </div>
   );

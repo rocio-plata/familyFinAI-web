@@ -21,8 +21,8 @@ continuación; no reemplaza a la SPEC, el PLAN ni las TASKS de cada una.
 | 5 | Medios de pago | `005-payment-methods` | 006 | Hecha | Publicada y verificada por la usuaria |
 | 6 | Movimientos | `006-movements` | 007, 021 | Hecha | Publicada y verificada por la usuaria, con transferencias |
 | 7 | Dashboard | `007-dashboard` | 008 | Hecha | Publicada y verificada por la usuaria; primera versión utilizable |
-| 8 | Gestión de familias | `008-family-management` | 009 | En curso | |
-| 9 | Notificaciones | `notifications` | 012 | Pendiente | |
+| 8 | Gestión de familias | `008-family-management` | 009 | Hecha | Publicada y verificada por la usuaria |
+| 9 | Notificaciones | `009-notifications` | 012 | En curso | |
 | 10 | Presupuestos | `budgets` | 013 | Pendiente | |
 | 11 | Reportes | `reports` | 014 | Pendiente | |
 | 12 | Registro con IA por texto y recibo | `ai-entry` | 015, 017, 021 | Pendiente | El recibo se sube desde el computador |

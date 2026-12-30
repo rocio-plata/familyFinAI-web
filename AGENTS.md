@@ -56,7 +56,7 @@ persistencia.
 - `src/app/`: arranque, rutas (`App.tsx`), disposición (`Layout`, `Header`, `Sidebar`) y la lista de
   secciones (`sections.tsx`), que define el orden del menú.
 - `src/features/<nombre>/`: una carpeta por funcionalidad. Hoy, `auth`, `account`, `categories`,
-  `payment-methods`, `movements`, `dashboard`, `family` y páginas provisionales.
+  `payment-methods`, `movements`, `dashboard`, `family`, `notifications` y páginas provisionales.
 - `features/categories`: categorías y etiquetas de la familia activa (`/categorias/:categoryId?`, con
   `?tipo=ingresos`). Las reglas de `rules.ts` (orden, búsqueda, color de respaldo) son las de la app.
   Tras cada cambio se vuelve a pedir la lista; el orden se muestra antes de guardarlo y se deshace si
@@ -85,11 +85,15 @@ persistencia.
 - `features/family`: «Mi familia» (`/familia`) y el alta de familias, que se abre desde el selector o
   desde el aviso sin familias. La familia activa y su lista siguen en `FamiliesContext` (`add`,
   `reorder`, `leave`). Miembros, roles, quitar, salir, moneda (solo Propietario) y el medio de pago
-  predeterminado propio, e invitaciones enviadas (solo Propietario). Las recibidas están en
-  `/invitaciones`, que abre la campana; las demás notificaciones aún no se muestran en la web. Una
-  invitación vencida sigue pendiente en el backend y se distingue por su fecha. No se envían correos.
+  predeterminado propio, e invitaciones enviadas (solo Propietario).
+  Una invitación vencida sigue pendiente en el backend y se distingue por su fecha. No se envían correos.
   Los correos solo los ve un Propietario y no se guardan. Si el backend rechaza
   por rol o ya no se pertenece, se avisa y se vuelve a pedir todo.
+- `features/notifications`: «Notificaciones» (`/notificaciones`, desde la campana; `/invitaciones`
+  lleva a ella): invitaciones recibidas y respuestas a las enviadas. `useNotifications` pide la
+  primera tanda, la repite al volver y conserva lo ya cargado. Una respuesta se marca leída al
+  pulsarla; una invitación pendiente sigue sin leer hasta resolverse. El número de la campana es el
+  de `AccountContext`. Nada se guarda en el navegador.
 - El `RouterProvider` es el de `react-router/dom`: al crear una familia se navega con `flushSync`
   antes de cambiar la activa, para que la sección anterior no reescriba la dirección.
 - `shared/errors.ts`: código de un fallo y texto genérico o sin conexión.

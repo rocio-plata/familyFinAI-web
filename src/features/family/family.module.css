@@ -85,3 +85,20 @@
   color: inherit;
   font: inherit;
 }
+
+/* una respuesta sin leer: toda la fila se pulsa para marcarla */
+.press {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.hint {
+  flex-basis: 100%;
+  color: var(--primary);
+  font-size: 0.875rem;
+}
