@@ -4,6 +4,8 @@ import { texts } from "../../shared/i18n/es";
 import { SubtitleContext } from "../../shared/ui/SubtitleContext";
 import { type Family, useFamilies } from "../account/FamiliesContext";
 import { useResource } from "../account/useResource";
+import { CurrencySection } from "./CurrencySection";
+import { DefaultMethodSection } from "./DefaultMethodSection";
 import styles from "./family.module.css";
 import { type Action, MemberDialog, type Outdated } from "./MemberDialog";
 import { inMemberOrder, type Member, memberName } from "./rules";
@@ -144,6 +146,16 @@ function Detail({ family, title, onNotice }: Props) {
           </li>
         ))}
       </ul>
+
+      {owner && (
+        <CurrencySection
+          familyId={familyId}
+          currency={family.defaultCurrency ?? "CLP"}
+          onChanged={reloadFamilies}
+          onOutdated={outdated}
+        />
+      )}
+      <DefaultMethodSection familyId={familyId} />
 
       <h2>{t.rolesTitle}</h2>
       <p>{t.ownerRole}</p>

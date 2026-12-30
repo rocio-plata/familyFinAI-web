@@ -23,7 +23,13 @@ beforeEach(() => {
 });
 
 async function open(routes: Record<string, Reply[]>) {
-  const api = fakeApi({ "/api/auth/web/refresh": [signedIn], ...routes });
+  const api = fakeApi({
+    "/api/auth/web/refresh": [signedIn],
+    "/api/families/f1/settings": [ok({ currencyLocked: false, currencyLockReasons: [] })],
+    "/api/families/f1/me/default-payment-method": [ok({ paymentMethodId: null })],
+    "/api/families/f1/payment-methods?includeDeprecated=true": [ok([])],
+    ...routes,
+  });
   const session = createSession(api);
   await session.start();
   renderApp(session, "/familia");

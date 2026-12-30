@@ -30,6 +30,8 @@ for (const scheme of ["light", "dark"] as const) {
     await page.setViewportSize({ width: 360, height: 740 });
     await page.goto("/familia");
     await expect(page.getByRole("list", { name: texts.family.membersTitle })).toBeVisible();
+    await expect(page.getByRole("combobox", { name: texts.family.defaultMethod })).toBeVisible();
+    await expect(page.getByRole("button", { name: texts.family.changeCurrency })).toBeVisible();
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     expect(
       await page.evaluate(
