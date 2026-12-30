@@ -1,6 +1,7 @@
 import { AccountProvider } from "../features/account/AccountContext";
 import { FamiliesProvider, useFamilies } from "../features/account/FamiliesContext";
 import { useSession } from "../features/auth/SessionContext";
+import { BackProvider } from "../shared/ui/back";
 import { SubtitleContext } from "../shared/ui/SubtitleContext";
 import { Layout } from "./Layout";
 
@@ -13,7 +14,9 @@ export function SignedInLayout() {
     <FamiliesProvider key={state.userId} userId={state.userId}>
       <AccountProvider>
         <Subtitle>
-          <Layout />
+          <BackProvider>
+            <Layout />
+          </BackProvider>
         </Subtitle>
       </AccountProvider>
     </FamiliesProvider>

@@ -63,7 +63,8 @@ persistencia.
   descartan al salir o cambiar de cuenta. En el navegador solo se guarda, por pestaña, el identificador
   de la familia activa (`activeFamilyStorage`), que se borra al terminar la sesión.
 - Enrutador de datos de `react-router`: permite que atrás cierre el selector o pida confirmar el
-  descarte. En los tests, `src/test-render.tsx`.
+  descarte. En los tests, `src/test-render.tsx`. Para interceptar atrás usar `useBackHandler`
+  (`shared/ui/back`), no `useBlocker`: se activa tarde y el enrutador solo admite uno.
 - Formularios en diálogo con `shared/ui/FormDialog` y `TextField`; los desplegables, con `useDismiss`.
   Safari no enfoca un botón al pulsarlo: enfocarlo antes de abrir un diálogo para que el foco vuelva.
 - `src/shared/`: tema (`theme/theme.css`, colores de la app), textos (`i18n/es.ts`, sin textos fijos

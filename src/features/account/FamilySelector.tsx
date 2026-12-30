@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useBlocker, useLocation } from "react-router";
+import { useLocation } from "react-router";
 import { texts } from "../../shared/i18n/es";
+import { useBackHandler } from "../../shared/ui/back";
 import { Icon } from "../../shared/ui/Icon";
 import { useDismiss } from "../../shared/ui/useDismiss";
 import styles from "./account.module.css";
@@ -81,13 +82,7 @@ function FamilyList({
 }) {
   const listRef = useRef<HTMLUListElement>(null);
   // atrás cierra la lista sin salir de la sección
-  const blocker = useBlocker(({ historyAction }) => historyAction === "POP");
-
-  useEffect(() => {
-    if (blocker.state !== "blocked") return;
-    blocker.reset();
-    onClose();
-  }, [blocker, onClose]);
+  useBackHandler(onClose);
 
   useEffect(() => {
     listRef.current?.querySelector<HTMLButtonElement>("[aria-current]")?.focus();
