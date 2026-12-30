@@ -265,3 +265,15 @@ describe("transferencias", () => {
     expect(api.calls.filter((call) => call.path === at)).toHaveLength(1);
   });
 });
+
+test("tras pulsar «+» o «−» se sigue escribiendo en el monto", async () => {
+  await open();
+  await userEvent.click(await screen.findByRole("button", { name: f.create }));
+  await userEvent.type(field(f.amount), "1500");
+  await click(f.add);
+  expect(document.activeElement).toBe(field(f.amount));
+  await userEvent.keyboard("200");
+  await click(f.subtract);
+  await userEvent.keyboard("100");
+  expect(field(f.amount).value).toBe("1500+200-100");
+});
