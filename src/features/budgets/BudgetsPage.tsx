@@ -1,4 +1,4 @@
-import { useContext, useEffect, useRef } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { texts } from "../../shared/i18n/es";
 import { SubtitleContext } from "../../shared/ui/SubtitleContext";
@@ -15,6 +15,7 @@ import {
   monthRange,
   shiftMonth,
 } from "../movements/rules";
+import { BudgetDialog, type Open, type Result } from "./BudgetDialogs";
 import styles from "./budgets.module.css";
 import { type Budget, budgetMonth, budgetView, isEditable, lastMonth } from "./rules";
 
@@ -115,6 +116,9 @@ function Month({ familyId, month, currency, categories }: MonthProps) {
     for (const resource of resources) resource.reload();
   };
   const failed = resources.some((resource) => resource.failed);
+  const [open, setOpen] = useState<Open>();
+  const [result, setResult] = useState<Result>();
+  const title = useRef<HTMLHeadingElement>(null);
 
   if (!budgets.data || !movements.data || !categories.data) {
     return failed ? (
@@ -146,9 +150,52 @@ function Month({ familyId, month, currency, categories }: MonthProps) {
     [t.total, view.summary.total],
   ] as const;
 
+  const editable = isEditable(month);
+  const budgetedIds = new Set(view.rows.map(({ budget }) => budget.categoryId));
+  const available = ordered.filter(
+    ({ id, type, status }) => type === "EXPENSE" && status === "ACTIVE" && !budgetedIds.has(id),
+  );
+  const show = (next: Open) => {
+    setResult(undefined);
+    setOpen(next);
+  };
+  const action = (label: string, text: string, next: Open) => (
+    <button
+      type="button"
+      className={movementStyles.action}
+      aria-label={label}
+      onClick={(event) => {
+        // el diálogo devuelve el foco a quien lo tenía
+        event.currentTarget.focus();
+        show(next);
+      }}
+    >
+      {text}
+    </button>
+  );
+
   return (
     <>
+      {result && <p role={result.failed ? "alert" : "status"}>{result.text}</p>}
       {failed && <p role="status">{t.stale}</p>}
+      {open && (
+        <BudgetDialog
+          open={open}
+          familyId={familyId}
+          month={month}
+          currency={currency}
+          available={available}
+          onClose={() => setOpen(undefined)}
+          onDone={(done) => {
+            setOpen(undefined);
+            setResult(done);
+            budgets.reload();
+            if (done.failed) categories.reload();
+            // la fila o su botón pueden desaparecer: el foco queda en la lista
+            title.current?.focus();
+          }}
+        />
+      )}
       <section aria-label={t.summary}>
         <dl className={styles.summary}>
           {figures.map(([name, amount]) => (
@@ -159,7 +206,11 @@ function Month({ familyId, month, currency, categories }: MonthProps) {
           ))}
         </dl>
       </section>
-      {view.rows.length === 0 && <p>{isEditable(month) ? t.none : t.nonePast}</p>}
+      <h2 ref={title} tabIndex={-1} className={styles.title}>
+        {t.list}
+      </h2>
+      {view.rows.length === 0 && <p>{editable ? t.none : t.nonePast}</p>}
+      {editable && <p>{action(t.create, t.create, { kind: "create" })}</p>}
       <ul className={styles.list} aria-label={t.list}>
         {view.rows.map(({ budget, category, spent, limit, remaining, state }) => {
           const name = category?.name ?? t.unknown;
@@ -179,6 +230,12 @@ function Month({ familyId, month, currency, categories }: MonthProps) {
               />
               <span>{t.detail(money(spent), money(limit))}</span>
               <span>{t.left(money(remaining))}</span>
+              {editable && (
+                <span className={styles.actions}>
+                  {action(t.changeOf(name), t.change, { kind: "change", budget, name })}
+                  {action(t.removeOf(name), t.remove, { kind: "remove", budget, name })}
+                </span>
+              )}
             </li>
           );
         })}

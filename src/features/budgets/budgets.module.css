@@ -86,3 +86,31 @@
   color: var(--expense);
   font-weight: 700;
 }
+
+.actions {
+  display: flex;
+  gap: var(--space-sm);
+  margin-left: auto;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  margin-bottom: var(--space-md);
+}
+
+.field select {
+  min-height: 3rem;
+  padding: 0 var(--space-md);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+}
+
+.fieldError {
+  margin: 0;
+  color: var(--error);
+}

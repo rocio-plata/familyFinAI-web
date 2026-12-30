@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test } from "vitest";
 import { texts } from "../../shared/i18n/es";
@@ -116,5 +116,84 @@ describe("presupuestos del mes", () => {
     await open("/presupuestos", { [budgets(month)]: ["network", ok([budget("c1", 1)])] });
     await userEvent.click(await screen.findByRole("button", { name: texts.auth.retry }));
     expect(await rows(t.list)).toHaveLength(1);
+  });
+});
+
+describe("crear, cambiar y quitar", () => {
+  const base = "/api/families/f1/budgets";
+  const one = `${base}/b-c1`;
+  const click = async (name: string) =>
+    userEvent.click(await screen.findByRole("button", { name }));
+  const type = async (value: string) => {
+    const input = screen.getByRole("textbox", { name: t.amount });
+    await userEvent.clear(input);
+    await userEvent.type(input, value);
+  };
+  const sent = (api: Awaited<ReturnType<typeof open>>["api"], path: string) =>
+    api.calls.filter((call) => call.path === path).map(({ body }) => body);
+
+  test("CA-02 crea uno para una categoría sin presupuesto", async () => {
+    const { api } = await open("/presupuestos", {
+      [base]: [{ status: 201, body: budget("c2", 50_000) }],
+    });
+    await click(t.create);
+    const select = screen.getByRole("combobox", { name: t.category });
+    expect(within(select).queryByRole("option", { name: "Alimentación" })).toBeNull();
+    await userEvent.selectOptions(select, "c2");
+    await click(texts.profile.save);
+    await screen.findByText(t.amountError);
+    await type("50+000");
+    await click(texts.profile.save);
+    await screen.findByText(t.saved);
+    expect(sent(api, base)).toEqual([{ categoryId: "c2", period: month, amount: 50_000 }]);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  test("CA-03 cambia el monto", async () => {
+    const { api } = await open("/presupuestos", { [one]: [ok(budget("c1", 120_000))] });
+    await click(t.changeOf("Alimentación"));
+    await type("120000");
+    await click(texts.profile.save);
+    await screen.findByText(t.saved);
+    expect(sent(api, one)).toEqual([{ amount: 120_000 }]);
+  });
+
+  test("CA-05 quita confirmando", async () => {
+    const { api } = await open("/presupuestos", { [one]: [{ status: 204 }] });
+    await click(t.removeOf("Alimentación"));
+    screen.getByText(t.removeMessage("Alimentación"));
+    await click(t.remove);
+    await screen.findByText(t.removed);
+    expect(sent(api, one)).toHaveLength(1);
+  });
+
+  test("si ya había uno, lo dice y vuelve a pedir", async () => {
+    const { api } = await open("/presupuestos", {
+      [base]: [{ status: 409, body: { error: "BUDGETING.DUPLICATE_BUDGET" } }],
+    });
+    await click(t.create);
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: t.category }), "c2");
+    await type("100");
+    await click(texts.profile.save);
+    await screen.findByText(t.duplicate);
+    await waitFor(() => expect(sent(api, budgets(month))).toHaveLength(2));
+  });
+
+  test("sin conexión conserva lo escrito", async () => {
+    await open("/presupuestos", { [one]: ["network"] });
+    await click(t.changeOf("Alimentación"));
+    await type("1");
+    await click(texts.profile.save);
+    await screen.findByText(texts.auth.errors.offline);
+    const input = screen.getByRole("textbox", { name: t.amount }) as HTMLInputElement;
+    expect(input.value).toBe("1");
+  });
+
+  test("CA-11 un mes pasado no ofrece cambios", async () => {
+    await open(`/presupuestos?mes=${past}`, { [budgets(past)]: [ok([budget("c1", 1)])] });
+    await rows(t.list);
+    expect(screen.queryByRole("button", { name: t.create })).toBeNull();
+    expect(screen.queryByRole("button", { name: t.changeOf("Alimentación") })).toBeNull();
+    expect(screen.queryByRole("button", { name: t.removeOf("Alimentación") })).toBeNull();
   });
 });
