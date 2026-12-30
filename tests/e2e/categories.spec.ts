@@ -43,3 +43,27 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expect(page.getByRole("link", { name: /Casa/ })).toBeVisible();
   });
 }
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`CA-07 formulario de categoría accesible a 360 px y con teclado (${colorScheme})`, async ({
+    page,
+  }) => {
+    await mockApi(page, { signedIn: true });
+    await page.emulateMedia({ colorScheme });
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto("/categorias");
+    const create = page.getByRole("button", { name: t.create });
+    await create.click();
+    await page.getByRole("textbox", { name: t.name }).fill("Viajes");
+    // las flechas recorren las opciones de un grupo
+    await page.getByRole("radio", { name: t.noIcon }).focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByRole("radio", { name: "Carrito de compras" })).toBeChecked();
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+
+    await page.getByRole("button", { name: texts.auth.cancel }).click();
+    await page.getByRole("button", { name: texts.profile.discard }).click();
+    await expect(create).toBeFocused();
+  });
+}

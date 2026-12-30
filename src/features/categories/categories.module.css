@@ -157,3 +157,81 @@
     margin-bottom: var(--space-md);
   }
 }
+
+.toolbar {
+  margin-bottom: var(--space-md);
+}
+
+.choices {
+  min-width: 0;
+  margin: 0 0 var(--space-md);
+  padding: 0;
+  border: 0;
+}
+
+.choices legend {
+  padding: 0;
+  margin-bottom: var(--space-xs);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 3rem;
+  margin-right: var(--space-md);
+}
+
+.options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(3rem, 1fr));
+  gap: var(--space-xs);
+  max-height: 10rem;
+  overflow-y: auto;
+  padding: var(--space-xs);
+}
+
+.option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3rem;
+  border: 2px solid transparent;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+/* la opción se ve como el dibujo; la radio sigue ahí para teclado y lectores */
+.option input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.option:has(input:checked) {
+  border-color: var(--primary);
+  background: var(--selected);
+}
+
+.option:has(input:focus-visible) {
+  outline: 2px solid var(--primary);
+}
+
+.swatch {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+}
+
+.auto {
+  font-size: 0.75rem;
+}
+
+.counter {
+  margin: calc(-1 * var(--space-sm)) 0 var(--space-md);
+  color: var(--on-surface-variant);
+  text-align: right;
+}

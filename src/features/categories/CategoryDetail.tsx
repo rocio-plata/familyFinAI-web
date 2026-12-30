@@ -8,9 +8,15 @@ import { type Category, inDisplayOrder, shortMonth } from "./rules";
 
 const t = texts.categories;
 
-type Props = { category: Category; color: string; back: string };
+type Props = {
+  category: Category;
+  color: string;
+  back: string;
+  /** Ausente si no se puede editar. */
+  onEdit?: () => void;
+};
 
-export function CategoryDetail({ category, color, back }: Props) {
+export function CategoryDetail({ category, color, back, onEdit }: Props) {
   const archived = category.status === "DEPRECATED";
   // primero las activas y después las archivadas, cada grupo en su orden
   const tags = inDisplayOrder(category.tags).sort(
@@ -26,6 +32,19 @@ export function CategoryDetail({ category, color, back }: Props) {
         <CategoryIcon icon={category.icon} color={color} />
         <h2>{category.name}</h2>
       </div>
+      {onEdit && (
+        <button
+          type="button"
+          className={styles.action}
+          onClick={(event) => {
+            // Safari no enfoca al pulsar, y el diálogo devuelve el foco a quien lo tenía
+            event.currentTarget.focus();
+            onEdit();
+          }}
+        >
+          {t.edit}
+        </button>
+      )}
       <dl>
         <dt>{t.type}</dt>
         <dd>{t.types[category.type]}</dd>
