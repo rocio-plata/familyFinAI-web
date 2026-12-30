@@ -197,3 +197,62 @@ describe("crear, cambiar y quitar", () => {
     expect(screen.queryByRole("button", { name: t.removeOf("Alimentación") })).toBeNull();
   });
 });
+
+describe("copiar el mes anterior", () => {
+  const next = shiftMonth(month, 1);
+  const path = "/api/families/f1/budgets/copy-previous";
+  const at = `/presupuestos?mes=${next}`;
+  // el mes siguiente está vacío y el actual tiene un presupuesto
+  const empty = (routes: Record<string, Reply[]> = {}) => ({
+    [budgets(next)]: many(ok([])),
+    [items(next)]: many(ok([])),
+    ...routes,
+  });
+  const copy = async () => userEvent.click(await screen.findByRole("button", { name: t.copy }));
+  const copied = (omittedArchivedCount: number): Reply => ({
+    status: 201,
+    body: { period: next, budgets: [], omittedArchivedCount },
+  });
+
+  test("CA-04 copia y avisa de las archivadas omitidas", async () => {
+    const { api } = await open(at, empty({ [path]: [copied(2)] }));
+    await copy();
+    await screen.findByText(t.copied(2));
+    expect(api.calls.find((call) => call.path === path)?.body).toEqual({ period: next });
+    await waitFor(() =>
+      expect(api.calls.filter((call) => call.path === budgets(next))).toHaveLength(2),
+    );
+  });
+
+  test("CA-04 no se ofrece si el anterior está vacío", async () => {
+    const { api } = await open(`/presupuestos?mes=${month}`, {
+      [budgets(month)]: [ok([])],
+    });
+    await screen.findByText(t.none);
+    await waitFor(() => expect(api.calls.some((call) => call.path === budgets(past))).toBe(true));
+    expect(screen.queryByRole("button", { name: t.copy })).toBeNull();
+  });
+
+  test("CA-04 no se ofrece si el mes ya tiene presupuestos", async () => {
+    await open();
+    await rows(t.list);
+    expect(screen.queryByRole("button", { name: t.copy })).toBeNull();
+  });
+
+  test("con otra moneda no copia y lo dice", async () => {
+    await open(
+      at,
+      empty({ [path]: [{ status: 400, body: { error: "SHARED.CURRENCY_MISMATCH" } }] }),
+    );
+    await copy();
+    await screen.findByText(t.copyCurrency);
+  });
+
+  test("sin conexión lo dice y se puede repetir", async () => {
+    await open(at, empty({ [path]: ["network", copied(0)] }));
+    await copy();
+    await screen.findByText(texts.auth.errors.offline);
+    await copy();
+    await screen.findByText(t.copied(0));
+  });
+});

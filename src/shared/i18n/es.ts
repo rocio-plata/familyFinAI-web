@@ -326,6 +326,15 @@ export const texts = {
     categoryGone: "Esa categoría ya no está disponible.",
     otherCurrency: "La moneda de la familia cambió. Recarga la página.",
     past: "Este mes ya pasó y no se puede cambiar.",
+    copy: "Copiar el mes anterior",
+    copying: "Copiando…",
+    copied: (omitted: number) =>
+      omitted === 0
+        ? "Presupuestos copiados."
+        : `Presupuestos copiados. ${omitted === 1 ? "Se omitió 1 categoría archivada" : `Se omitieron ${omitted} categorías archivadas`}.`,
+    nothingToCopy: "El mes anterior ya no tiene presupuestos.",
+    notEmpty: "Este mes ya tiene presupuestos.",
+    copyCurrency: "No se puede copiar: el mes anterior usa otra moneda.",
   },
   dashboard: {
     totals: "Resumen del mes",

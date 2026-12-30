@@ -17,6 +17,7 @@ import {
 } from "../movements/rules";
 import { BudgetDialog, type Open, type Result } from "./BudgetDialogs";
 import styles from "./budgets.module.css";
+import { CopyPrevious } from "./CopyPrevious";
 import { type Budget, budgetMonth, budgetView, isEditable, lastMonth } from "./rules";
 
 const t = texts.budgets;
@@ -210,7 +211,25 @@ function Month({ familyId, month, currency, categories }: MonthProps) {
         {t.list}
       </h2>
       {view.rows.length === 0 && <p>{editable ? t.none : t.nonePast}</p>}
-      {editable && <p>{action(t.create, t.create, { kind: "create" })}</p>}
+      {editable && (
+        <div className={styles.create}>
+          {action(t.create, t.create, { kind: "create" })}
+          {view.rows.length === 0 && (
+            <CopyPrevious
+              familyId={familyId}
+              month={month}
+              onStart={() => setResult(undefined)}
+              onDone={(done, changed) => {
+                setResult(done);
+                if (!changed) return;
+                budgets.reload();
+                // el botón desaparece: el foco queda en la lista
+                title.current?.focus();
+              }}
+            />
+          )}
+        </div>
+      )}
       <ul className={styles.list} aria-label={t.list}>
         {view.rows.map(({ budget, category, spent, limit, remaining, state }) => {
           const name = category?.name ?? t.unknown;

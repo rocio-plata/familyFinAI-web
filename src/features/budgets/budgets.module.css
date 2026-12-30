@@ -114,3 +114,9 @@
   margin: 0;
   color: var(--error);
 }
+
+.create {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
