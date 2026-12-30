@@ -87,3 +87,11 @@ export function resolve(text: string, currency: string) {
   const separator = /[.,]/.exec(text)?.[0] ?? ",";
   return `${digits.slice(0, -fraction)}${separator}${digits.slice(-fraction)}`;
 }
+
+/** El monto como texto editable del campo, sin separador de miles. */
+export function amountText(minor: number, currency: string) {
+  const fraction = decimals(currency);
+  if (!fraction) return String(minor);
+  const digits = String(minor).padStart(fraction + 1, "0");
+  return `${digits.slice(0, -fraction)},${digits.slice(-fraction)}`;
+}

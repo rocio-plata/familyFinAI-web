@@ -12,7 +12,14 @@ import { texts } from "../shared/i18n/es";
 // El orden es el del menú (RF-02).
 export const sections = [
   { path: "/", icon: "home", label: texts.sections.home, Page: HomePage },
-  { path: "/movimientos", icon: "movements", label: texts.sections.movements, Page: MovementsPage },
+  {
+    path: "/movimientos",
+    // el movimiento abierto forma parte de la misma página
+    route: "/movimientos/:itemId?",
+    icon: "movements",
+    label: texts.sections.movements,
+    Page: MovementsPage,
+  },
   { path: "/reportes", icon: "reports", label: texts.sections.reports, Page: ReportsPage },
   { path: "/presupuestos", icon: "budgets", label: texts.sections.budgets, Page: BudgetsPage },
   { path: "/ia", icon: "ai", label: texts.sections.ai, Page: AiPage },

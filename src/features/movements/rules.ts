@@ -11,6 +11,8 @@ export type Movement = {
   recordedBy: string;
   occurredOn: string;
   createdAt: string;
+  paymentMethodId?: string | null;
+  transfer?: { linked: boolean; direction: "OUT" | "IN" } | null;
 };
 
 // un mes es «AAAA-MM» y todo se calcula en la hora del navegador
@@ -93,3 +95,6 @@ export function occurredOn(day: string, now = new Date()) {
   const [year, month, date] = day.split("-").map(Number) as [number, number, number];
   return new Date(year, month - 1, date, 12).toISOString();
 }
+
+/** «AAAA-MM-DD» del día, en la hora del navegador. */
+export const dayOf = (date: string) => dayFromNow(0, new Date(date));

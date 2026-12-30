@@ -79,6 +79,8 @@ export async function mockApi(target: Page | BrowserContext, { signedIn = false,
       return route.fulfill({ json: categories });
     } else if (path === "/api/families/f1/items") {
       return route.fulfill({ json: movements });
+    } else if (path === "/api/families/f1/items/i1") {
+      return route.fulfill({ json: movements[0] });
     } else if (path === "/api/families/f1/members") {
       return route.fulfill({ json: members });
     } else if (path === "/api/families/f1/payment-methods") {

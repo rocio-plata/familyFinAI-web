@@ -1,5 +1,5 @@
-import { useContext, useState } from "react";
-import { useSearchParams } from "react-router";
+import { useContext, useEffect, useState } from "react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { texts } from "../../shared/i18n/es";
 import { SubtitleContext } from "../../shared/ui/SubtitleContext";
 import { useFamilies } from "../account/FamiliesContext";
@@ -7,6 +7,7 @@ import { useResource } from "../account/useResource";
 import { useSession } from "../auth/SessionContext";
 import { CategoryIcon } from "../categories/CategoryIcon";
 import { type Category, type CategoryType, colorOf, inDisplayOrder } from "../categories/rules";
+import { MovementDetail } from "./MovementDetail";
 import { formatMoney, formatSigned } from "./money";
 import styles from "./movements.module.css";
 import { NewMovement } from "./NewMovement";
@@ -24,7 +25,7 @@ import {
 
 const t = texts.movements;
 
-type Member = { userId: string; displayName: string | null };
+export type Member = { userId: string; displayName: string | null; role?: "OWNER" | "MEMBER" };
 
 const FILTERS = [
   { value: null, label: t.all, type: undefined, empty: t.empty },
@@ -61,6 +62,20 @@ function Movements({ familyId, currency }: { familyId: string; currency: string 
     `/api/families/${familyId}/categories?includeDeprecated=true`,
   );
   const members = useResource<Member[]>(`/api/families/${familyId}/members`);
+  const { itemId } = useParams();
+  const navigate = useNavigate();
+  const [notice, setNotice] = useState<string>();
+  // la lista se vuelve a pedir tras cambiar algo desde el detalle
+  const [changes, setChanges] = useState(0);
+  const [removed, setRemoved] = useState<string[]>([]);
+  const list = { pathname: "/movimientos", search: params.toString() };
+
+  const leave = (id: string, message: string) => {
+    setNotice(message);
+    setRemoved((ids) => [...ids, id]);
+    setChanges((count) => count + 1);
+    void navigate(list, { replace: true });
+  };
 
   const change = (name: string, value: string | null) =>
     setParams(
@@ -75,57 +90,79 @@ function Movements({ familyId, currency }: { familyId: string; currency: string 
   const isCurrent = month === currentMonth();
 
   return (
-    <div className={styles.page}>
-      <div className={styles.months}>
-        <button
-          type="button"
-          className={styles.action}
-          aria-label={t.previous}
-          onClick={() => goTo(shiftMonth(month, -1))}
-        >
-          ‹
-        </button>
-        <h2 aria-live="polite">{monthLabel(month)}</h2>
-        <button
-          type="button"
-          className={styles.action}
-          aria-label={t.next}
-          disabled={isCurrent}
-          onClick={() => goTo(shiftMonth(month, 1))}
-        >
-          ›
-        </button>
-        {!isCurrent && (
-          <button type="button" className={styles.action} onClick={() => goTo(currentMonth())}>
-            {t.current}
-          </button>
-        )}
-      </div>
-      <fieldset className={styles.filters}>
-        <legend className={styles.hidden}>{t.filter}</legend>
-        {FILTERS.map(({ value, label }) => (
+    <div className={itemId ? `${styles.page} ${styles.withDetail}` : styles.page}>
+      <div className={styles.master}>
+        {notice && <p role="status">{notice}</p>}
+        <div className={styles.months}>
           <button
-            key={label}
             type="button"
             className={styles.action}
-            aria-pressed={value === filter.value}
-            onClick={() => change("tipo", value)}
+            aria-label={t.previous}
+            onClick={() => goTo(shiftMonth(month, -1))}
           >
-            {label}
+            ‹
           </button>
-        ))}
-      </fieldset>
-      {/* otro mes empieza sin datos: nunca se muestran los del anterior */}
-      <MonthList
-        key={month}
-        familyId={familyId}
-        month={month}
-        currency={currency}
-        type={filter.type}
-        empty={filter.empty}
-        categories={categories}
-        members={members}
-      />
+          <h2 aria-live="polite">{monthLabel(month)}</h2>
+          <button
+            type="button"
+            className={styles.action}
+            aria-label={t.next}
+            disabled={isCurrent}
+            onClick={() => goTo(shiftMonth(month, 1))}
+          >
+            ›
+          </button>
+          {!isCurrent && (
+            <button type="button" className={styles.action} onClick={() => goTo(currentMonth())}>
+              {t.current}
+            </button>
+          )}
+        </div>
+        <fieldset className={styles.filters}>
+          <legend className={styles.hidden}>{t.filter}</legend>
+          {FILTERS.map(({ value, label }) => (
+            <button
+              key={label}
+              type="button"
+              className={styles.action}
+              aria-pressed={value === filter.value}
+              onClick={() => change("tipo", value)}
+            >
+              {label}
+            </button>
+          ))}
+        </fieldset>
+        {/* otro mes empieza sin datos: nunca se muestran los del anterior */}
+        <MonthList
+          key={month}
+          familyId={familyId}
+          month={month}
+          currency={currency}
+          type={filter.type}
+          empty={filter.empty}
+          categories={categories}
+          members={members}
+          openId={itemId}
+          search={params.toString()}
+          changes={changes}
+          removed={removed}
+          onNotice={setNotice}
+        />
+      </div>
+      {itemId && (
+        <MovementDetail
+          key={itemId}
+          familyId={familyId}
+          itemId={itemId}
+          currency={currency}
+          categories={categories}
+          members={members}
+          back={list}
+          onChanged={() => setChanges((count) => count + 1)}
+          onDeleted={() => leave(itemId, t.detail.deleted)}
+          onGone={() => leave(itemId, t.detail.gone)}
+        />
+      )}
     </div>
   );
 }
@@ -140,22 +177,31 @@ type ListProps = {
   empty: string;
   categories: Resource<Category[]>;
   members: Resource<Member[]>;
+  openId?: string;
+  search: string;
+  changes: number;
+  removed: string[];
+  onNotice: (notice?: string) => void;
 };
 
 function MonthList(props: ListProps) {
   const { familyId, month, currency, type, empty, categories, members } = props;
+  const { openId, search, changes, removed, onNotice } = props;
   const { state } = useSession();
   const userId = state.status === "signedIn" ? state.userId : undefined;
   const movements = useResource<Movement[]>(
     `/api/families/${familyId}/items?${new URLSearchParams(monthRange(month))}`,
   );
 
-  const [notice, setNotice] = useState<string>();
+  const { reload } = movements;
+  useEffect(() => {
+    if (changes) reload();
+  }, [changes, reload]);
 
   const saved = (date: string) => {
     const on = new Date(date);
     const where = currentMonth(on);
-    setNotice(
+    onNotice(
       where === month
         ? texts.movements.form.saved
         : texts.movements.form.savedIn(monthLabel(where)),
@@ -184,8 +230,9 @@ function MonthList(props: ListProps) {
   }
 
   const all = inDisplayOrder(categories.data);
-  const total = totals(movements.data);
-  const days = byDay(movements.data.filter((movement) => !type || movement.type === type));
+  const current = movements.data.filter(({ id }) => !removed.includes(id));
+  const total = totals(current);
+  const days = byDay(current.filter((movement) => !type || movement.type === type));
   const balance = (amount: number) =>
     `${amount < 0 ? "-" : amount > 0 ? "+" : ""}${formatMoney(Math.abs(amount), currency)}`;
 
@@ -202,19 +249,26 @@ function MonthList(props: ListProps) {
     const tag = category?.tags.find(({ id }) => id === movement.tagId);
     const detail = [category?.name ?? t.noCategory, tag?.name].filter(Boolean).join(" · ");
     return (
-      <li key={movement.id} className={styles.row}>
-        <CategoryIcon
-          icon={category?.icon}
-          color={category ? colorOf(category, all) : "graphite"}
-        />
-        <span className={styles.text}>
-          <strong>{movement.title}</strong>
-          <small>{detail}</small>
-          <small>{recordedBy(movement.recordedBy)}</small>
-        </span>
-        <span className={movement.type === "INCOME" ? styles.income : styles.expense}>
-          {formatSigned(movement.amount.amount, movement.amount.currency, movement.type)}
-        </span>
+      <li key={movement.id}>
+        <Link
+          to={{ pathname: `/movimientos/${movement.id}`, search }}
+          className={styles.row}
+          aria-current={movement.id === openId ? "page" : undefined}
+          onClick={() => onNotice(undefined)}
+        >
+          <CategoryIcon
+            icon={category?.icon}
+            color={category ? colorOf(category, all) : "graphite"}
+          />
+          <span className={styles.text}>
+            <strong>{movement.title}</strong>
+            <small>{detail}</small>
+            <small>{recordedBy(movement.recordedBy)}</small>
+          </span>
+          <span className={movement.type === "INCOME" ? styles.income : styles.expense}>
+            {formatSigned(movement.amount.amount, movement.amount.currency, movement.type)}
+          </span>
+        </Link>
       </li>
     );
   };
@@ -227,7 +281,6 @@ function MonthList(props: ListProps) {
         onSaved={saved}
         onStale={movements.reload}
       />
-      {notice && <p role="status">{notice}</p>}
       <fieldset className={styles.summary}>
         <legend className={styles.hidden}>{t.summary}</legend>
         <dl>

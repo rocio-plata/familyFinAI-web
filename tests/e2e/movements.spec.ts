@@ -41,3 +41,20 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expect(create).toBeFocused();
   });
 }
+
+for (const width of [360, 1280]) {
+  test(`CA-10 el detalle es accesible a ${width} px y se llega recargando`, async ({ page }) => {
+    await mockApi(page, { signedIn: true });
+    await page.setViewportSize({ width, height: 740 });
+    await page.goto("/movimientos/i1");
+    const detail = page.getByRole("region", { name: texts.movements.detail.label });
+    await expect(detail.getByRole("heading", { level: 2 })).toContainText("Compra semanal");
+    // en el teléfono el detalle ocupa la pantalla; en ancho, convive con la lista
+    await expect(page.getByText("Reembolso")).toBeVisible({ visible: width > 900 });
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+}

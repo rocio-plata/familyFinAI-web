@@ -10,15 +10,19 @@ import { CategoryIcon } from "../categories/CategoryIcon";
 import { type Category, type CategoryType, colorOf, inDisplayOrder } from "../categories/rules";
 import type { PaymentMethod } from "../payment-methods/types";
 import { lastMethod, rememberMethod } from "./lastMethod";
-import { evaluate, filterAmount, formatMoney, isExpression, resolve } from "./money";
+import { amountText, evaluate, filterAmount, formatMoney, isExpression, resolve } from "./money";
 import styles from "./movements.module.css";
-import { dayFromNow, type Movement, monthRange, occurredOn } from "./rules";
+import { dayFromNow, dayOf, type Movement, monthRange, occurredOn } from "./rules";
 
 const t = texts.movements.form;
 
 type Props = {
   familyId: string;
   currency: string;
+  /** Sin movimiento es un alta. */
+  movement?: Movement;
+  /** El que se editaba ya no existe. */
+  onGone?: () => void;
   onClose: () => void;
   onSaved: (occurredOn: string) => void;
   onStale: () => void;
@@ -40,7 +44,9 @@ const REJECTIONS: [string, keyof Errors, string][] = [
 ];
 
 export function MovementFormDialog(props: Props) {
-  const { familyId, currency, onClose, onSaved, onStale } = props;
+  const { familyId, movement, onClose, onSaved, onStale, onGone } = props;
+  // al editar, la moneda es la del movimiento
+  const currency = movement?.amount.currency ?? props.currency;
   const { session, state } = useSession();
   const userId = state.status === "signedIn" ? state.userId : "";
   const methods = useResource<PaymentMethod[]>(
@@ -50,14 +56,25 @@ export function MovementFormDialog(props: Props) {
     `/api/families/${familyId}/categories?includeDeprecated=true`,
   );
   const today = dayFromNow(0);
-  const [type, setType] = useState<CategoryType>("EXPENSE");
-  const [amount, setAmount] = useState("");
-  const [concept, setConcept] = useState("");
-  const [categoryId, setCategoryId] = useState("");
-  const [tagId, setTagId] = useState("");
+  // lo que ya está guardado: cambia si al editar solo se guarda una parte
+  const [saved, setSaved] = useState(() => ({
+    type: movement?.type ?? ("EXPENSE" as CategoryType),
+    amount: movement ? amountText(movement.amount.amount, currency) : "",
+    concept: movement?.title ?? "",
+    categoryId: movement?.categoryId ?? "",
+    tagId: movement?.tagId ?? "",
+    methodId: movement?.paymentMethodId ?? "",
+    date: movement ? dayOf(movement.occurredOn) : today,
+    note: movement?.note ?? "",
+  }));
+  const [type, setType] = useState<CategoryType>(saved.type);
+  const [amount, setAmount] = useState(saved.amount);
+  const [concept, setConcept] = useState(saved.concept);
+  const [categoryId, setCategoryId] = useState(saved.categoryId);
+  const [tagId, setTagId] = useState(saved.tagId);
   const [chosenMethod, setChosenMethod] = useState<string>();
-  const [date, setDate] = useState(today);
-  const [note, setNote] = useState("");
+  const [date, setDate] = useState(saved.date);
+  const [note, setNote] = useState(saved.note);
   const [errors, setErrors] = useState<Errors>({});
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -66,16 +83,29 @@ export function MovementFormDialog(props: Props) {
   const id = useId();
 
   const all = inDisplayOrder(categories.data ?? []);
-  const offered = all.filter((one) => one.type === type && one.status === "ACTIVE");
-  const tags = inDisplayOrder(offered.find((one) => one.id === categoryId)?.tags ?? []).filter(
-    (tag) => tag.status === "ACTIVE",
+  // lo archivado que el movimiento ya tenía se puede conservar
+  const offered = all.filter(
+    (one) => one.type === type && (one.status === "ACTIVE" || one.id === movement?.categoryId),
   );
-  const active = methods.data?.filter(({ status }) => status === "ACTIVE") ?? [];
+  const tags = inDisplayOrder(offered.find((one) => one.id === categoryId)?.tags ?? []).filter(
+    (tag) => tag.status === "ACTIVE" || tag.id === movement?.tagId,
+  );
+  const active =
+    methods.data?.filter(
+      ({ id, status }) => status === "ACTIVE" || id === movement?.paymentMethodId,
+    ) ?? [];
   const remembered = lastMethod(userId, familyId);
-  const methodId =
-    chosenMethod ?? (active.some((one) => one.id === remembered) ? (remembered ?? "") : "");
+  const proposed = active.some((one) => one.id === remembered) ? (remembered ?? "") : "";
+  const methodId = chosenMethod ?? (movement ? saved.methodId : proposed);
   const result = isExpression(amount) ? evaluate(amount, currency) : undefined;
-  const dirty = !!(amount || concept || categoryId || note || chosenMethod) || date !== today;
+  const dirty =
+    amount !== saved.amount ||
+    concept !== saved.concept ||
+    categoryId !== saved.categoryId ||
+    tagId !== saved.tagId ||
+    note !== saved.note ||
+    date !== saved.date ||
+    (chosenMethod !== undefined && chosenMethod !== saved.methodId);
 
   const clear = (field: keyof Errors) => setErrors((now) => ({ ...now, [field]: undefined }));
   const finishAmount = () => setAmount((now) => resolve(now, currency) ?? now);
@@ -101,6 +131,7 @@ export function MovementFormDialog(props: Props) {
     setErrors(found);
     finishAmount();
     if (Object.values(found).some(Boolean) || typeof value !== "number") return;
+    if (movement) return saveChanges(movement.id, value);
 
     const body = {
       amount: value,
@@ -163,19 +194,80 @@ export function MovementFormDialog(props: Props) {
     }
   }
 
+  const reject = (failure: unknown, prefix = "") => {
+    setBusy(false);
+    const code = errorCode(failure);
+    if (code.endsWith(".FINANCIAL_ITEM_NOT_FOUND")) return onGone?.();
+    const rejection = REJECTIONS.find(([end]) => code.endsWith(end));
+    if (rejection) {
+      setErrors({ [rejection[1]]: rejection[2] });
+      methods.reload();
+      categories.reload();
+      if (prefix) setError(prefix);
+    } else setError([prefix, problemText(failure)].filter(Boolean).join(" "));
+  };
+
+  // solo lo modificado; la categoría va por su propia ruta
+  async function saveChanges(itemId: string, value: number) {
+    const path = `/api/families/${familyId}/items/${itemId}`;
+    const before = evaluate(saved.amount, currency);
+    const tag = tags.some((one) => one.id === tagId) ? tagId : "";
+    const data = {
+      ...(value !== before && { amount: value, currency }),
+      ...(concept.trim() !== saved.concept && { title: concept.trim() }),
+      ...(note.trim() !== saved.note && { note: note.trim() || null }),
+      ...(date !== saved.date && { occurredOn: occurredOn(date) }),
+      ...(methodId !== saved.methodId && { paymentMethodId: methodId }),
+    };
+    const reclassify = categoryId !== saved.categoryId || tag !== saved.tagId;
+    const hasData = Object.keys(data).length > 0;
+    if (!hasData && !reclassify) return onClose();
+
+    setBusy(true);
+    setError(undefined);
+    let dataSaved = false;
+    try {
+      if (hasData) {
+        await session.request(path, { method: "PATCH", body: data });
+        dataSaved = true;
+        setSaved((now) => ({
+          ...now,
+          amount: amountText(value, currency),
+          concept: concept.trim(),
+          note: note.trim(),
+          date,
+          methodId,
+        }));
+        setConcept((now) => now.trim());
+        setNote((now) => now.trim());
+      }
+      if (reclassify) {
+        await session.request(`${path}/category`, {
+          method: "PATCH",
+          body: { newCategoryId: categoryId, newTagId: tag || null },
+        });
+      }
+      onSaved(occurredOn(date));
+    } catch (failure) {
+      reject(failure, dataSaved && reclassify ? t.partial : "");
+      // lo que sí se guardó tiene que verse
+      if (dataSaved) onStale();
+    }
+  }
+
   const problem = (field: keyof Errors) =>
     errors[field] && <p className={styles.fieldError}>{errors[field]}</p>;
 
   return (
     <FormDialog
-      title={t.create}
+      title={movement ? t.editTitle : t.create}
       dirty={dirty}
       busy={busy}
       error={error}
       onSubmit={save}
       onClose={onClose}
     >
-      <fieldset className={styles.group}>
+      <fieldset className={styles.group} hidden={!!movement}>
         <legend className={styles.hidden}>{t.type}</legend>
         <div className={styles.filters}>
           {(["EXPENSE", "INCOME"] as const).map((value) => (

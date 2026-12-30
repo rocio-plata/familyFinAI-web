@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test } from "vitest";
 import { texts } from "../../shared/i18n/es";
@@ -313,5 +313,155 @@ describe("alta de un movimiento", () => {
     await fill();
     await click(texts.profile.save);
     await screen.findByText(f.saved);
+  });
+});
+
+describe("detalle, edición y eliminación", () => {
+  const d = texts.movements.detail;
+  const f = texts.movements.form;
+  const ITEM = "/api/families/f1/items/Pan";
+  const METHODS = "/api/families/f1/payment-methods?includeDeprecated=true";
+  const methods = [
+    { id: "m1", name: "Efectivo", status: "ACTIVE" },
+    { id: "m3", name: "Cheque", status: "DEPRECATED" },
+  ];
+  // categoría archivada, etiqueta archivada y medio archivado
+  const pan = movement("Pan", {
+    categoryId: "c3",
+    tagId: "t3",
+    paymentMethodId: "m3",
+    note: "del barrio",
+  });
+  const own = [
+    ...categories,
+    {
+      id: "c3",
+      type: "EXPENSE",
+      name: "Antigua",
+      status: "DEPRECATED",
+      displayOrder: 2,
+      tags: [{ id: "t3", name: "Vieja", status: "DEPRECATED", displayOrder: 0 }],
+    },
+  ];
+  const many = (reply: Reply) => Array.from({ length: 6 }, () => reply);
+  const done: Reply = { status: 204, body: undefined };
+
+  async function openDetail(routes: Record<string, Reply[]> = {}) {
+    const result = await open("/movimientos/Pan?mes=2026-10", {
+      [items("2026-10")]: many(ok([pan])),
+      [ITEM]: many(ok(pan)),
+      [METHODS]: many(ok(methods)),
+      "/api/families/f1/categories?includeDeprecated=true": many(ok(own)),
+      "/api/families/f1/members": many(ok(members)),
+      ...routes,
+    });
+    await screen.findByRole("region", { name: d.label });
+    await detail().findByText("del barrio");
+    await detail().findByText("Cheque");
+    return result;
+  }
+  const detail = () => within(screen.getByRole("region", { name: d.label }));
+  const dialog = () => within(screen.getByRole("dialog"));
+  const click = (scope: ReturnType<typeof within>, name: string) =>
+    userEvent.click(scope.getByRole("button", { name }));
+  const bodies = (api: ReturnType<typeof fakeApi>, path: string) =>
+    api.calls.filter((call) => call.path === path && call.body).map((call) => call.body);
+  async function edit() {
+    await click(detail(), d.edit);
+    await dialog().findByRole("radio", { name: "Antigua" });
+    await dialog().findByRole("option", { name: "Cheque" });
+  }
+  const rename = async (title: string) => {
+    const field = dialog().getByRole("textbox", { name: f.concept });
+    await userEvent.clear(field);
+    await userEvent.type(field, title);
+  };
+
+  test("CA-10 al tocar una fila se ve todo y quién lo registró, y se puede volver", async () => {
+    const { router } = await open("/movimientos?mes=2026-10", {
+      [ITEM]: [ok(october[0])],
+      [METHODS]: [ok(methods)],
+    });
+    await userEvent.click(await screen.findByRole("link", { name: /Pan/ }));
+    expect(router.state.location.pathname).toBe("/movimientos/Pan");
+    detail().getByRole("heading", { name: "Pan" });
+    await detail().findByText("Alimentación · Supermercado");
+    detail().getByText(`${t.you} · ${texts.header.roles.OWNER}`);
+    await userEvent.click(detail().getByRole("link", { name: d.back }));
+    expect(router.state.location.pathname).toBe("/movimientos");
+    expect(router.state.location.search).toBe("?mes=2026-10");
+  });
+
+  test("CA-10 uno que ya no existe avisa y vuelve a la lista", async () => {
+    const { router } = await open("/movimientos/nada?mes=2026-10", {
+      "/api/families/f1/items/nada": [failure(404, "FINANCIAL_TRACKING.FINANCIAL_ITEM_NOT_FOUND")],
+      [METHODS]: [ok(methods)],
+    });
+    await screen.findByText(d.gone);
+    expect(router.state.location.pathname).toBe("/movimientos");
+  });
+
+  test("CA-11 guarda solo lo cambiado y conserva lo archivado", async () => {
+    const { api } = await openDetail({ [ITEM]: [ok(pan), ok(pan), ok(pan)] });
+    await edit();
+    expect(dialog().queryByRole("button", { name: f.incomeType })).toBeNull();
+    await rename("Pan dulce");
+    await click(dialog(), texts.profile.save);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(bodies(api, ITEM)).toEqual([{ title: "Pan dulce" }]);
+    expect(bodies(api, `${ITEM}/category`)).toEqual([]);
+  });
+
+  test("sin cambios no envía nada", async () => {
+    const { api } = await openDetail();
+    await edit();
+    await click(dialog(), texts.profile.save);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(bodies(api, ITEM)).toEqual([]);
+  });
+
+  test("CA-11 si solo se guardan los datos lo dice y reintenta lo que falta", async () => {
+    const { api } = await openDetail({
+      [ITEM]: many(ok(pan)),
+      [`${ITEM}/category`]: [failure(400, "FINANCIAL_TRACKING.CATEGORY_NOT_ACTIVE"), ok(pan)],
+    });
+    await edit();
+    await rename("Pan dulce");
+    await userEvent.click(dialog().getByRole("radio", { name: "Alimentación" }));
+    await click(dialog(), texts.profile.save);
+    await dialog().findByText(f.partial);
+    await click(dialog(), texts.profile.save);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(bodies(api, ITEM)).toHaveLength(1);
+    expect(bodies(api, `${ITEM}/category`)).toEqual([
+      { newCategoryId: "c1", newTagId: null },
+      { newCategoryId: "c1", newTagId: null },
+    ]);
+  });
+
+  test("CA-12 elimina tras confirmar y vuelve a la lista", async () => {
+    const { router, api } = await openDetail({ [ITEM]: [ok(pan), done] });
+    await click(detail(), d.delete);
+    dialog().getByText(d.deleteMessage);
+    expect(api.calls.filter((call) => call.path === ITEM)).toHaveLength(1);
+    await click(dialog(), d.delete);
+    await screen.findByText(d.deleted);
+    expect(router.state.location.pathname).toBe("/movimientos");
+    expect(screen.queryByRole("link", { name: /Pan/ })).toBeNull();
+  });
+
+  test("una transferencia unida no se puede cambiar aquí", async () => {
+    const linked = { ...pan, transfer: { linked: true, direction: "OUT" } };
+    await openDetail({ [ITEM]: [ok(linked)] });
+    detail().getByText(d.transfer);
+    expect(detail().queryByRole("button")).toBeNull();
+  });
+
+  test("CA-17 un cambio hecho en la app aparece al volver a la pestaña", async () => {
+    await openDetail({ [ITEM]: [ok(pan), ok({ ...pan, note: "cambiado en la app" })] });
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await detail().findByText("cambiado en la app");
   });
 });
