@@ -49,6 +49,7 @@ export const texts = {
     nameRequired: "Escribe un nombre.",
     duplicateName: "Ya hay una categoría con ese nombre.",
     noIcon: "Sin icono",
+    iconCount: (count: number) => `${count} disponibles`,
     autoShort: "Auto",
     notAllowed: "Ya no tienes permiso para cambiar categorías.",
     archive: "Archivar",

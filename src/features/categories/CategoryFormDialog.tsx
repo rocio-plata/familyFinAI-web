@@ -13,6 +13,12 @@ import type { Category, CategoryType } from "./rules";
 const t = texts.categories;
 const MAX_NAME = 50;
 
+/** El elegido puede quedar fuera de la parte visible: se desplaza solo la lista, no el diálogo. */
+function showChosen(list: HTMLDivElement | null) {
+  const chosen = list?.querySelector("input:checked")?.parentElement;
+  if (list && chosen) list.scrollTop = chosen.offsetTop - list.offsetTop;
+}
+
 type Props = {
   familyId: string;
   /** Sin categoría es un alta. */
@@ -113,8 +119,10 @@ export function CategoryFormDialog(props: Props) {
         {name.length} / {MAX_NAME}
       </p>
       <fieldset className={styles.choices}>
-        <legend>{t.icon}</legend>
-        <div className={styles.options}>
+        <legend>
+          {t.icon} <small>({t.iconCount(Object.keys(iconLabels).length)})</small>
+        </legend>
+        <div ref={showChosen} className={`${styles.options} ${styles.icons}`}>
           {[null, ...Object.keys(iconLabels)].map((key) => (
             <label
               key={key ?? "none"}

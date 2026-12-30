@@ -187,9 +187,26 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(3rem, 1fr));
   gap: var(--space-xs);
-  max-height: 10rem;
-  overflow-y: auto;
   padding: var(--space-xs);
+}
+
+/* corta la cuarta fila por la mitad para que se vea que la lista sigue; en el Mac la barra de
+   desplazamiento no aparece sola */
+.icons {
+  max-height: 11.5rem;
+  overflow-y: auto;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+}
+
+.icons::-webkit-scrollbar {
+  width: 0.75rem;
+}
+
+.icons::-webkit-scrollbar-thumb {
+  border: 0.2rem solid var(--surface);
+  border-radius: 1rem;
+  background: var(--on-surface-variant);
 }
 
 .option {
