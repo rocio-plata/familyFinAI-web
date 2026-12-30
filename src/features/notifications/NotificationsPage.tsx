@@ -1,15 +1,14 @@
 import { useRef, useState } from "react";
 import { problemText } from "../../shared/errors";
 import { texts } from "../../shared/i18n/es";
-import { useAccount } from "../account/AccountContext";
 import { useFamilies } from "../account/FamiliesContext";
-import { useResource } from "../account/useResource";
 import { useSession } from "../auth/SessionContext";
 import styles from "../family/family.module.css";
 import { shortDate } from "../family/rules";
 import { closedText } from "./closed";
 import { DeclineDialog } from "./DeclineDialog";
-import { type AppNotification, moment, shown, stateOf } from "./rules";
+import { type AppNotification, isUnreadAnswer, moment, shown, stateOf } from "./rules";
+import { useNotifications } from "./useNotifications";
 
 const t = texts.notifications;
 const answers = texts.invitations;
@@ -30,10 +29,18 @@ function message(item: AppNotification) {
 export function NotificationsPage() {
   const { session } = useSession();
   const { families, active, reload: reloadFamilies, select } = useFamilies();
-  const { reloadUnread } = useAccount();
-  const { data, failed, reload, update } = useResource<{ items: AppNotification[] }>(
-    "/api/me/notifications?limit=20&offset=0",
-  );
+  const {
+    items: all,
+    loaded,
+    failed,
+    hasMore,
+    loadingMore,
+    unread,
+    reload,
+    reloadUnread,
+    patch,
+    loadMore,
+  } = useNotifications();
   const [accepted, setAccepted] = useState<Received>();
   const [declining, setDeclining] = useState<Received>();
   const [busy, setBusy] = useState(false);
@@ -50,18 +57,40 @@ export function NotificationsPage() {
   /** Deja de ofrecer acciones; el foco pasa al título porque sus botones desaparecen. */
   const settled = (id: string, status?: string) => {
     if (status) {
-      update(({ items }) => ({
-        items: items.map((item) =>
-          item.id === id && item.type === "INVITATION_RECEIVED"
-            ? { ...item, isRead: true, invitation: { ...item.invitation, status } }
-            : item,
-        ),
-      }));
+      patch((item) =>
+        item.id === id && item.type === "INVITATION_RECEIVED"
+          ? { ...item, isRead: true, invitation: { ...item.invitation, status } }
+          : item,
+      );
     }
     reload();
     reloadUnread();
     title.current?.focus();
   };
+
+  /** Se ve leída al momento; si el backend falla, vuelve a estar sin leer. */
+  async function markRead(ids: string[], url: string) {
+    const set = (isRead: boolean) =>
+      patch((item) => (ids.includes(item.id) ? { ...item, isRead } : item));
+    clear();
+    set(true);
+    try {
+      await session.request(url, { method: "POST" });
+      reloadUnread();
+    } catch {
+      set(false);
+      setError(t.readError);
+    }
+  }
+
+  async function more() {
+    clear();
+    try {
+      await loadMore();
+    } catch (failure) {
+      setError(problemText(failure));
+    }
+  }
 
   const respond = (item: Received, answer: "accept" | "decline") =>
     session.request(`/api/invitations/${item.invitation.id}/${answer}`, { method: "POST" });
@@ -123,8 +152,24 @@ export function NotificationsPage() {
     );
   };
 
+  // los espacios separan las partes en el nombre accesible del botón
+  const content = (item: AppNotification, state?: string) => (
+    <>
+      <strong>{message(item)}</strong>{" "}
+      {!item.isRead && <span className={styles.you}>{t.unread}</span>}{" "}
+      <small>{moment(item.createdAt)}</small>{" "}
+      {item.type === "INVITATION_RECEIVED" && (
+        <small>
+          {state === "PENDING"
+            ? answers.until(shortDate(item.invitation.expiresAt))
+            : t.states[state as keyof typeof t.states]}
+        </small>
+      )}
+    </>
+  );
+
   const list = () => {
-    if (!data) {
+    if (!loaded) {
       return failed ? (
         <div role="alert">
           <p>{t.error}</p>
@@ -136,26 +181,30 @@ export function NotificationsPage() {
         <p role="status">{t.loading}</p>
       );
     }
-    const items = shown(data.items);
-    if (!items.length) return <p>{t.none}</p>;
+    const items = shown(all);
+    if (!items.length && !hasMore) return <p>{t.none}</p>;
     return (
       <ul className={styles.list} aria-label={t.title}>
         {items.map((item) => {
           const state = item.type === "INVITATION_RECEIVED" ? stateOf(item.invitation) : undefined;
           return (
-            <li key={item.id} className={styles.row}>
-              <span className={styles.who}>
-                <strong>{message(item)}</strong>
-                {!item.isRead && <span className={styles.you}>{t.unread}</span>}
-                <small>{moment(item.createdAt)}</small>
-                {item.type === "INVITATION_RECEIVED" && (
-                  <small>
-                    {state === "PENDING"
-                      ? answers.until(shortDate(item.invitation.expiresAt))
-                      : t.states[state as keyof typeof t.states]}
-                  </small>
-                )}
-              </span>
+            <li key={item.id} className={styles.row} tabIndex={-1}>
+              {isUnreadAnswer(item) ? (
+                <button
+                  type="button"
+                  className={`${styles.who} ${styles.press}`}
+                  onClick={(event) => {
+                    // deja de ser un botón: el foco se queda en su fila
+                    event.currentTarget.closest("li")?.focus();
+                    markRead([item.id], `/api/me/notifications/${item.id}/read`);
+                  }}
+                >
+                  {content(item, state)}
+                  <span className={styles.hint}>{t.markRead}</span>
+                </button>
+              ) : (
+                <span className={styles.who}>{content(item, state)}</span>
+              )}
               {item.type === "INVITATION_RECEIVED" && state === "PENDING" && actions(item)}
             </li>
           );
@@ -193,7 +242,29 @@ export function NotificationsPage() {
         </p>
       )}
       {error && <p role="alert">{error}</p>}
+      {(shown(all).some(isUnreadAnswer) || (hasMore && unread > 0)) && (
+        <p>
+          <button
+            type="button"
+            className={styles.action}
+            onClick={() => {
+              title.current?.focus();
+              markRead(
+                all.filter(isUnreadAnswer).map(({ id }) => id),
+                "/api/me/notifications/read-all",
+              );
+            }}
+          >
+            {t.markAll}
+          </button>
+        </p>
+      )}
       {list()}
+      {hasMore && (
+        <button type="button" className={styles.action} aria-disabled={loadingMore} onClick={more}>
+          {loadingMore ? t.loadingMore : t.more}
+        </button>
+      )}
       {declining && (
         <DeclineDialog
           familyName={declining.family.name}

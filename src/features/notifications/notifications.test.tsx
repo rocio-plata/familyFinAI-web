@@ -5,7 +5,7 @@ import { texts } from "../../shared/i18n/es";
 import { failure, fakeApi, type Reply, signedIn } from "../../test-api";
 import { renderApp } from "../../test-render";
 import { createSession } from "../auth/session";
-import { type AppNotification, shown, stateOf } from "./rules";
+import { type AppNotification, moment, shown, stateOf } from "./rules";
 
 const t = texts.notifications;
 const casa = { familyId: "f1", name: "Casa", role: "OWNER", defaultCurrency: "CLP" };
@@ -171,5 +171,81 @@ describe("notificaciones", () => {
     await open("/", { "/api/me/families": [ok([])] });
     await userEvent.click(await screen.findByRole("link", { name: texts.invitations.see }));
     await waitFor(() => screen.getByRole("heading", { level: 1, name: t.title }));
+  });
+});
+
+describe("lectura, contador y más", () => {
+  const COUNT = "/api/me/notifications/unread-count";
+  const READ_ALL = "/api/me/notifications/read-all";
+  const count = (value: number) => ok({ count: value });
+  const accepted = (id: string, day: string, isRead = false) =>
+    answer(id, "INVITATION_ACCEPTED", `2026-12-${day}T12:00:00Z`, isRead);
+  const bell = (name: string) => screen.findByRole("link", { name });
+  const unreadMarks = () => screen.queryAllByText(t.unread);
+  const returnToTab = () => document.dispatchEvent(new Event("visibilitychange"));
+
+  test("CA-05 pulsar una respuesta la marca leída y baja el número", async () => {
+    const { api } = await open("/notificaciones", {
+      [LIST]: [page(accepted("a", "20"))],
+      [COUNT]: [count(1), count(1), count(0)],
+      "/api/me/notifications/a/read": [done],
+    });
+    await bell(texts.header.unread(1));
+    await click(
+      `${t.accepted("Ana", "Casa")} ${t.unread} ${moment("2026-12-20T12:00:00Z")} ${t.markRead}`,
+    );
+    await bell(texts.header.notifications);
+    expect(unreadMarks()).toHaveLength(0);
+    expect(calls(api, "/api/me/notifications/a/read")).toHaveLength(1);
+  });
+
+  test("si no se puede marcar, sigue sin leer y se dice", async () => {
+    await open("/notificaciones", {
+      [LIST]: [page(accepted("a", "20"))],
+      "/api/me/notifications/a/read": ["network"],
+    });
+    await userEvent.click(
+      (await screen.findByText(t.markRead)).closest("button") as HTMLButtonElement,
+    );
+    await screen.findByText(t.readError);
+    expect(unreadMarks()).toHaveLength(1);
+  });
+
+  test("CA-05 «Marcar todas» lee las respuestas y deja las invitaciones pendientes", async () => {
+    const { api } = await open("/notificaciones", {
+      [LIST]: [page(received(), accepted("a", "20"), accepted("b", "19"))],
+      [READ_ALL]: [done],
+    });
+    await click(t.markAll);
+    await waitFor(() => expect(unreadMarks()).toHaveLength(1));
+    expect(screen.queryByRole("button", { name: t.markAll })).toBeNull();
+    expect(calls(api, READ_ALL)).toHaveLength(1);
+  });
+
+  test("CA-07 «Cargar más» añade las siguientes sin repetir", async () => {
+    const next = "/api/me/notifications?limit=20&offset=2";
+    await open("/notificaciones", {
+      [LIST]: [ok({ items: [accepted("a", "20", true), accepted("b", "19", true)], total: 3 })],
+      [next]: [
+        "network",
+        ok({ items: [accepted("b", "19", true), accepted("c", "18", true)], total: 3 }),
+      ],
+    });
+    await click(t.more);
+    await screen.findByText(texts.auth.errors.offline);
+    await click(t.more);
+    await waitFor(async () => expect(await rows()).toHaveLength(3));
+    expect(screen.queryByRole("button", { name: t.more })).toBeNull();
+  });
+
+  test("CA-08 al volver muestra lo nuevo y lo leído en otro sitio, sin perder lo cargado", async () => {
+    await open("/notificaciones", {
+      [LIST]: [page(accepted("a", "20")), page(accepted("n", "25"), accepted("a", "20", true))],
+      [COUNT]: [count(1), count(1), count(1)],
+    });
+    expect(await rows()).toHaveLength(1);
+    returnToTab();
+    await waitFor(async () => expect(await rows()).toHaveLength(2));
+    expect(unreadMarks()).toHaveLength(1);
   });
 });

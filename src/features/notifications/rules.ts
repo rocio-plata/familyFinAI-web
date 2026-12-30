@@ -42,3 +42,13 @@ export const moment = (value: string) =>
     hour: "2-digit",
     minute: "2-digit",
   });
+
+/** Une dos tandas sin repetir; de una repetida queda la recibida después. */
+export function merged(current: AppNotification[], incoming: AppNotification[]) {
+  const byId = new Map([...current, ...incoming].map((item) => [item.id, item]));
+  return [...byId.values()];
+}
+
+/** Una respuesta sin leer: la única que se marca a mano. */
+export const isUnreadAnswer = (item: AppNotification) =>
+  item.type !== "INVITATION_RECEIVED" && !item.isRead;

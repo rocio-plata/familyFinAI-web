@@ -215,6 +215,11 @@ export const texts = {
     error: "No pudimos cargar las notificaciones.",
     none: "No tienes notificaciones.",
     unread: "Sin leer",
+    markRead: "Marcar como leída",
+    markAll: "Marcar todas como leídas",
+    readError: "No se pudo marcar como leída.",
+    more: "Cargar más",
+    loadingMore: "Cargando…",
     invites: (name: string, family: string, role: string) =>
       `${name} te invita a «${family}» como ${role}.`,
     accepted: (name: string, family: string) => `${name} aceptó tu invitación a «${family}».`,
