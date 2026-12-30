@@ -5,6 +5,9 @@ info:
   description: |
     Contrato OpenAPI de la API REST de FamilyFin AI.
     El dinero se expresa como entero en la unidad menor de la moneda.
+    Cualquier ruta puede responder 429 `HTTP.TOO_MANY_REQUESTS` con `Retry-After` (límites por origen).
+    Longitudes máximas: correo 255, contraseña nueva 128, contraseña al entrar o actual 1024 y
+    cualquier otro texto sin un máximo propio, 1000; superarlas responde 400.
 servers:
   - url: http://localhost:3000
     description: Desarrollo local
@@ -47,6 +50,8 @@ paths:
             schema:
               $ref: '#/components/schemas/RegisterRequest'
       responses:
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '201':
           description: Usuario registrado
           content:
@@ -70,6 +75,8 @@ paths:
             schema:
               $ref: '#/components/schemas/LoginRequest'
       responses:
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '200':
           description: Sesion iniciada
           content:
@@ -144,6 +151,8 @@ paths:
                 remember:
                   type: boolean
       responses:
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '201':
           description: Usuario registrado; envia Set-Cookie __Host-ff_refresh
           content:
@@ -191,6 +200,8 @@ paths:
                 remember:
                   type: boolean
       responses:
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '200':
           description: Sesion iniciada; envia Set-Cookie __Host-ff_refresh
           content:
@@ -313,6 +324,8 @@ paths:
                 currentPassword: { type: string, minLength: 1 }
                 newPassword: { type: string, minLength: 1 }
       responses:
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '204':
           description: Contrasena actualizada
         '400':
@@ -2186,6 +2199,14 @@ components:
         message: { type: string }
         details: { type: object, additionalProperties: true }
   responses:
+    TooManyRequests:
+      description: Limite de peticiones superado (cualquier ruta puede devolverlo)
+      headers:
+        Retry-After:
+          schema: { type: integer }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
     BadRequest:
       description: Solicitud invalida
       content:

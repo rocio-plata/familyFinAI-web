@@ -78,7 +78,6 @@
   border-bottom: 1px solid var(--outline-variant);
 }
 
-.family,
 .iconButton,
 .avatar {
   display: flex;
@@ -90,30 +89,6 @@
   background: transparent;
   border-radius: var(--radius-md);
   cursor: pointer;
-}
-
-.family {
-  gap: var(--space-xs);
-  min-width: 0;
-  margin-right: auto;
-  padding: 0 var(--space-sm);
-  text-align: left;
-}
-
-.familyText {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.visuallyHidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 
 .avatar {

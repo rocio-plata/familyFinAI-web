@@ -1,14 +1,25 @@
 // src/app/App.tsx
+import { useEffect } from "react";
 import { Route, Routes } from "react-router";
+import { forgetActiveFamily } from "../features/account/activeFamilyStorage";
+import { ProfilePage } from "../features/account/ProfilePage";
 import { PublicOnly, RequireSession } from "../features/auth/guards";
 import { LoginPage } from "../features/auth/LoginPage";
-import { LOGIN_PATH, REGISTER_PATH } from "../features/auth/paths";
+import { LOGIN_PATH, PROFILE_PATH, REGISTER_PATH } from "../features/auth/paths";
 import { RegisterPage } from "../features/auth/RegisterPage";
+import { useSession } from "../features/auth/SessionContext";
 import { NotFoundPage } from "../features/not-found/NotFoundPage";
-import { Layout } from "./Layout";
+import { SignedInLayout } from "./SignedInLayout";
 import { sections } from "./sections";
 
 export function App() {
+  const { state } = useSession();
+
+  // no queda nada de la persona al terminar la sesión, sea como sea que termine
+  useEffect(() => {
+    if (state.status === "signedOut") forgetActiveFamily();
+  }, [state.status]);
+
   return (
     <Routes>
       <Route element={<PublicOnly />}>
@@ -16,10 +27,11 @@ export function App() {
         <Route path={REGISTER_PATH} element={<RegisterPage />} />
       </Route>
       <Route element={<RequireSession />}>
-        <Route element={<Layout />}>
+        <Route element={<SignedInLayout />}>
           {sections.map(({ path, Page }) => (
             <Route key={path} path={path} element={<Page />} />
           ))}
+          <Route path={PROFILE_PATH} element={<ProfilePage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Route>

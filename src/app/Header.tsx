@@ -1,10 +1,12 @@
 // src/app/Header.tsx
 import type { Ref } from "react";
+import { useAccount } from "../features/account/AccountContext";
+import { FamilySelector } from "../features/account/FamilySelector";
+import { NotificationsButton } from "../features/account/NotificationsButton";
 import { AccountMenu } from "../features/auth/AccountMenu";
 import { texts } from "../shared/i18n/es";
 import { Icon } from "../shared/ui/Icon";
 import styles from "./Layout.module.css";
-import { sampleHeader } from "./sample-header";
 
 type HeaderProps = {
   menuOpen: boolean;
@@ -13,6 +15,10 @@ type HeaderProps = {
 };
 
 export function Header({ menuOpen, menuButtonRef, onToggleMenu }: HeaderProps) {
+  const { profile } = useAccount();
+  // por caracteres, para no partir un emoji
+  const initial = Array.from(profile?.displayName.trim() ?? "")[0]?.toUpperCase();
+
   return (
     <header className={styles.header}>
       <button
@@ -26,19 +32,9 @@ export function Header({ menuOpen, menuButtonRef, onToggleMenu }: HeaderProps) {
       >
         <Icon name="menu" />
       </button>
-      {/* Selector y notificaciones todavía sin acciones. */}
-      <button type="button" className={styles.family}>
-        <span className={styles.familyText}>
-          <span className={styles.visuallyHidden}>{texts.header.activeFamily} </span>
-          <strong>{sampleHeader.familyName}</strong>
-          <span>{sampleHeader.role}</span>
-        </span>
-        <Icon name="expand" />
-      </button>
-      <button type="button" className={styles.iconButton} aria-label={texts.header.notifications}>
-        <Icon name="notifications" />
-      </button>
-      <AccountMenu initial={sampleHeader.initial} buttonClassName={styles.avatar} />
+      <FamilySelector />
+      <NotificationsButton />
+      <AccountMenu initial={initial ?? <Icon name="person" />} buttonClassName={styles.avatar} />
     </header>
   );
 }

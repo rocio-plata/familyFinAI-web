@@ -18,6 +18,28 @@ function email({ email }: Values) {
   return EMAIL.test(email.trim()) ? undefined : errors.emailInvalid;
 }
 
+export function displayNameError(value: string) {
+  const name = value.trim();
+  if (!name) return errors.nameRequired;
+  return name.length > 60 ? errors.nameLong : undefined;
+}
+
+function passwordError(password: string) {
+  return password.length >= 8 ? undefined : errors.passwordShort;
+}
+
+function repeatError(password: string, repeated: string) {
+  return repeated && repeated === password ? undefined : errors.repeatMismatch;
+}
+
+type PasswordChange = { current: string; next: string; repeat: string };
+
+export const passwordRules = {
+  current: ({ current }: PasswordChange) => (current ? undefined : errors.passwordRequired),
+  next: ({ next }: PasswordChange) => passwordError(next),
+  repeat: ({ next, repeat }: PasswordChange) => repeatError(next, repeat),
+};
+
 // El orden es el de los campos: decide cuál recibe el foco.
 export const loginRules: Validators = {
   email,
@@ -26,13 +48,8 @@ export const loginRules: Validators = {
 };
 
 export const registerRules: Validators = {
-  displayName: ({ displayName }) => {
-    const name = displayName.trim();
-    if (!name) return errors.nameRequired;
-    return name.length > 60 ? errors.nameLong : undefined;
-  },
+  displayName: ({ displayName }) => displayNameError(displayName),
   email,
-  password: ({ password }) => (password.length >= 8 ? undefined : errors.passwordShort),
-  repeatPassword: ({ password, repeatPassword }) =>
-    repeatPassword && repeatPassword === password ? undefined : errors.repeatMismatch,
+  password: ({ password }) => passwordError(password),
+  repeatPassword: ({ password, repeatPassword }) => repeatError(password, repeatPassword),
 };

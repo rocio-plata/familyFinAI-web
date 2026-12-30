@@ -3,12 +3,17 @@ import { texts } from "../../shared/i18n/es";
 import styles from "./auth.module.css";
 
 type Props = {
+  /** Cierra las sesiones de todos los dispositivos, no solo la de este navegador. */
+  everywhere?: boolean;
   onCancel: () => void;
   /** Devuelve el mensaje de error si la sesión no se pudo cerrar. */
   onConfirm: () => Promise<string | undefined>;
 };
 
-export function LogoutDialog({ onCancel, onConfirm }: Props) {
+export function LogoutDialog({ everywhere, onCancel, onConfirm }: Props) {
+  const title = everywhere ? texts.profile.logoutAllTitle : texts.auth.logoutTitle;
+  const detail = everywhere ? texts.profile.logoutAllDetail : texts.auth.logoutDetail;
+  const action = everywhere ? texts.profile.logoutAllConfirm : texts.auth.logout;
   const ref = useRef<HTMLDialogElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -39,8 +44,8 @@ export function LogoutDialog({ onCancel, onConfirm }: Props) {
         if (!busy) onCancel();
       }}
     >
-      <h2 id="logout-title">{texts.auth.logoutTitle}</h2>
-      <p id="logout-detail">{texts.auth.logoutDetail}</p>
+      <h2 id="logout-title">{title}</h2>
+      <p id="logout-detail">{detail}</p>
       {error && (
         <p role="alert" className={styles.error}>
           {error}
@@ -51,7 +56,7 @@ export function LogoutDialog({ onCancel, onConfirm }: Props) {
           {texts.auth.cancel}
         </button>
         <button type="button" className={styles.primary} disabled={busy} onClick={confirm}>
-          {busy ? texts.auth.logoutBusy : texts.auth.logout}
+          {busy ? texts.auth.logoutBusy : action}
         </button>
       </div>
     </dialog>

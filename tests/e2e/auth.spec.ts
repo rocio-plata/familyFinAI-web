@@ -99,12 +99,15 @@ test("el menú y la confirmación se usan con teclado y no tienen fallos de acce
   const avatar = page.getByRole("button", { name: texts.header.profile });
   await avatar.focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("button", { name: t.logout })).toBeFocused();
+  const profile = page.getByRole("link", { name: texts.header.profileLink });
+  await expect(profile).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(avatar).toBeFocused();
 
   await page.keyboard.press("Enter");
-  await page.keyboard.press("Enter");
+  await expect(profile).toBeFocused();
+  // webkit no tabula por enlaces, así que se enfoca el botón directamente
+  await page.getByRole("button", { name: t.logout }).press("Enter");
   await expect(page.getByRole("dialog")).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.keyboard.press("Escape");

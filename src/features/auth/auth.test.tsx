@@ -1,11 +1,9 @@
-import { render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router";
 import { describe, expect, test } from "vitest";
-import { App } from "../../app/App";
 import { texts } from "../../shared/i18n/es";
 import { failure, fakeApi, type Reply, signedIn, signedOut } from "../../test-api";
-import { SessionProvider } from "./SessionContext";
+import { renderApp } from "../../test-render";
 import { createSession } from "./session";
 
 const t = texts.auth;
@@ -17,13 +15,7 @@ function open(path: string, routes: Record<string, Reply[]> = {}) {
   const api = fakeApi({ [REFRESH]: [signedOut], ...routes });
   const session = createSession(api);
   void session.start();
-  render(
-    <SessionProvider session={session}>
-      <MemoryRouter initialEntries={[path]}>
-        <App />
-      </MemoryRouter>
-    </SessionProvider>,
-  );
+  renderApp(session, path);
   return api;
 }
 
