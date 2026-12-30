@@ -1,10 +1,11 @@
 import { type FormEvent, useRef, useState } from "react";
+import { errorCode, problemText } from "../../shared/errors";
 import { texts } from "../../shared/i18n/es";
 import { FormDialog } from "../../shared/ui/FormDialog";
 import { TextField } from "../../shared/ui/TextField";
 import { useSession } from "../auth/SessionContext";
 import styles from "./categories.module.css";
-import { errorCode, isRejection, problemText, type Rejection } from "./errors";
+import { isRejection, type Rejection } from "./errors";
 import { type Category, inDisplayOrder, type Tag } from "./rules";
 import { SortableList } from "./SortableList";
 

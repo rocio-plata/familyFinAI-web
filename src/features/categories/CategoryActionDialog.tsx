@@ -1,8 +1,9 @@
 import { useState } from "react";
+import { errorCode, problemText } from "../../shared/errors";
 import { texts } from "../../shared/i18n/es";
 import { FormDialog } from "../../shared/ui/FormDialog";
 import { useSession } from "../auth/SessionContext";
-import { errorCode, isRejection, problemText, type Rejection } from "./errors";
+import { isRejection, type Rejection } from "./errors";
 import type { Category } from "./rules";
 
 const t = texts.categories;

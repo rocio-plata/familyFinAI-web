@@ -5,6 +5,7 @@ import { CategoriesPage } from "../features/categories/CategoriesPage";
 import { CATEGORIES_PATH } from "../features/categories/paths";
 import { HomePage } from "../features/home/HomePage";
 import { MovementsPage } from "../features/movements/MovementsPage";
+import { PaymentMethodsPage } from "../features/payment-methods/PaymentMethodsPage";
 import { ReportsPage } from "../features/reports/ReportsPage";
 import { texts } from "../shared/i18n/es";
 
@@ -22,5 +23,11 @@ export const sections = [
     icon: "categories",
     label: texts.sections.categories,
     Page: CategoriesPage,
+  },
+  {
+    path: "/medios-de-pago",
+    icon: "paymentMethods",
+    label: texts.sections.paymentMethods,
+    Page: PaymentMethodsPage,
   },
 ] as const;

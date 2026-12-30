@@ -14,6 +14,15 @@ export const texts = {
     budgets: "Presupuestos",
     ai: "IA",
     categories: "Categorías",
+    paymentMethods: "Medios de pago",
+  },
+  paymentMethods: {
+    listLabel: "Medios de pago activos",
+    archivedTitle: "Medios de pago archivados",
+    archived: "Archivado",
+    empty: "Aún no hay medios de pago.",
+    loading: "Cargando medios de pago…",
+    loadError: "No pudimos cargar los medios de pago.",
   },
   categories: {
     types: { EXPENSE: "Gastos", INCOME: "Ingresos" },

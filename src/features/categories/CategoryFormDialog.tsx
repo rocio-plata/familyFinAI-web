@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { errorCode, problemText } from "../../shared/errors";
 import { texts } from "../../shared/i18n/es";
 import { FormDialog } from "../../shared/ui/FormDialog";
 import { TextField } from "../../shared/ui/TextField";
@@ -6,7 +7,7 @@ import { useSession } from "../auth/SessionContext";
 import { CategoryIcon } from "./CategoryIcon";
 import styles from "./categories.module.css";
 import { CATEGORY_COLORS } from "./colors";
-import { errorCode, isRejection, problemText, type Rejection } from "./errors";
+import { isRejection, type Rejection } from "./errors";
 import { iconLabels } from "./icons";
 import type { Category, CategoryType } from "./rules";
 
