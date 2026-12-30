@@ -1,0 +1,352 @@
+.page {
+  display: grid;
+  gap: var(--space-xl);
+  max-width: 40rem;
+}
+
+.withDetail {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  max-width: none;
+}
+
+.master,
+.detail {
+  min-width: 0;
+}
+
+.types {
+  display: flex;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-md);
+}
+
+.type,
+.action {
+  min-height: 3rem;
+  padding: 0 var(--space-md);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.type[aria-pressed="true"] {
+  background: var(--selected);
+  color: var(--on-selected);
+  font-weight: 600;
+}
+
+.search {
+  width: 100%;
+  min-height: 3rem;
+  margin-bottom: var(--space-md);
+  padding: 0 var(--space-md);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  font-size: 1rem;
+}
+
+.list,
+.tags {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  min-height: 3.5rem;
+  margin-bottom: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: inherit;
+  text-decoration: none;
+}
+
+.row:hover {
+  background: var(--surface-variant);
+}
+
+.row[aria-current="page"] {
+  border-color: var(--primary);
+  border-width: 2px;
+}
+
+.rowText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.badge {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, currentcolor 15%, transparent);
+}
+
+.archived summary {
+  min-height: 3rem;
+  line-height: 3rem;
+  cursor: pointer;
+}
+
+.detail {
+  padding: var(--space-lg);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.detail dt {
+  color: var(--on-surface-variant);
+}
+
+.detail dd {
+  margin: 0 0 var(--space-sm);
+}
+
+.tags li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-sm) 0;
+  border-bottom: 1px solid var(--outline-variant);
+}
+
+.muted {
+  color: var(--on-surface-variant);
+}
+
+.back {
+  display: none;
+}
+
+/* en estrecho se ve una cosa cada vez */
+@media (max-width: 899px) {
+  .withDetail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .withDetail .master {
+    display: none;
+  }
+
+  .back {
+    display: inline-block;
+    margin-bottom: var(--space-md);
+  }
+}
+
+.toolbar {
+  margin-bottom: var(--space-md);
+}
+
+.choices {
+  min-width: 0;
+  margin: 0 0 var(--space-md);
+  padding: 0;
+  border: 0;
+}
+
+.choices legend {
+  padding: 0;
+  margin-bottom: var(--space-xs);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 3rem;
+  margin-right: var(--space-md);
+}
+
+.options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(3rem, 1fr));
+  gap: var(--space-xs);
+  padding: var(--space-xs);
+}
+
+/* corta la cuarta fila por la mitad para que se vea que la lista sigue; en el Mac la barra de
+   desplazamiento no aparece sola */
+.icons {
+  max-height: 11.5rem;
+  overflow-y: auto;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+}
+
+.icons::-webkit-scrollbar {
+  width: 0.75rem;
+}
+
+.icons::-webkit-scrollbar-thumb {
+  border: 0.2rem solid var(--surface);
+  border-radius: 1rem;
+  background: var(--on-surface-variant);
+}
+
+.option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3rem;
+  border: 2px solid transparent;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+/* la opción se ve como el dibujo; la radio sigue ahí para teclado y lectores */
+.option input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.option:has(input:checked) {
+  border-color: var(--primary);
+  background: var(--selected);
+}
+
+.option:has(input:focus-visible) {
+  outline: 2px solid var(--primary);
+}
+
+.swatch {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+}
+
+.auto {
+  font-size: 0.75rem;
+}
+
+.counter {
+  margin: calc(-1 * var(--space-sm)) 0 var(--space-md);
+  color: var(--on-surface-variant);
+  text-align: right;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.tags li > span {
+  flex: 1;
+  min-width: 8rem;
+}
+
+.tagAction {
+  min-height: 2.75rem;
+  padding: 0 var(--space-sm);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--primary);
+  cursor: pointer;
+}
+
+.addTag {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  margin-top: var(--space-md);
+}
+
+.addTag > div {
+  flex: 1;
+  min-width: 10rem;
+}
+
+.addTag > button {
+  /* a la altura del campo, bajo su etiqueta */
+  margin-top: 1.75rem;
+}
+
+.sortable {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sortable li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: 3.5rem;
+  margin-bottom: var(--space-sm);
+  padding: var(--space-xs) var(--space-sm);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.sortable strong {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sortable button {
+  min-width: 2.75rem;
+}
+
+.sortable button[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.sortable li.dragging {
+  z-index: 1;
+  border-color: var(--primary);
+}
+
+.handle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 3rem;
+  cursor: grab;
+  touch-action: none; /* arrastrar desde el asa no desplaza la página */
+  user-select: none;
+}
+
+.announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

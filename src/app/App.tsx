@@ -28,8 +28,12 @@ export function App() {
       </Route>
       <Route element={<RequireSession />}>
         <Route element={<SignedInLayout />}>
-          {sections.map(({ path, Page }) => (
-            <Route key={path} path={path} element={<Page />} />
+          {sections.map((section) => (
+            <Route
+              key={section.path}
+              path={"route" in section ? section.route : section.path}
+              element={<section.Page />}
+            />
           ))}
           <Route path={PROFILE_PATH} element={<ProfilePage />} />
           <Route path="*" element={<NotFoundPage />} />

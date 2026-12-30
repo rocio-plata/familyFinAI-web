@@ -1,5 +1,7 @@
 .dialog {
-  width: min(24rem, calc(100vw - 2 * var(--space-md)));
+  width: min(28rem, calc(100vw - 2 * var(--space-md)));
+  max-height: calc(100dvh - 2 * var(--space-md));
+  overflow-y: auto;
   padding: var(--space-lg);
   border: 1px solid var(--outline-variant);
   border-radius: var(--radius-lg);
@@ -22,6 +24,11 @@
   justify-content: flex-end;
   gap: var(--space-sm);
   margin-top: var(--space-lg);
+  /* en pantallas bajas el formulario se desplaza y los botones siguen a la vista */
+  position: sticky;
+  bottom: 0;
+  padding-block: var(--space-sm);
+  background: var(--surface);
 }
 
 .primary,

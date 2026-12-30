@@ -25,12 +25,19 @@ const menu = () => screen.getByRole("navigation", { name: texts.menu.label });
 const title = () => screen.getByRole("heading", { level: 1 }).textContent;
 
 describe("andamiaje", () => {
-  test("el menú ofrece las cinco secciones en orden", () => {
+  test("el menú ofrece las seis secciones en orden", () => {
     open();
     const labels = within(menu())
       .getAllByRole("link")
       .map((link) => link.textContent);
-    expect(labels).toEqual(["Inicio", "Movimientos", "Reportes", "Presupuestos", "IA"]);
+    expect(labels).toEqual([
+      "Inicio",
+      "Movimientos",
+      "Reportes",
+      "Presupuestos",
+      "IA",
+      "Categorías",
+    ]);
   });
 
   test("cada sección muestra su página, se marca y pone el título", async () => {

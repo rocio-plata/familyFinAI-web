@@ -1,6 +1,8 @@
 // src/app/sections.tsx
 import { AiPage } from "../features/ai/AiPage";
 import { BudgetsPage } from "../features/budgets/BudgetsPage";
+import { CategoriesPage } from "../features/categories/CategoriesPage";
+import { CATEGORIES_PATH } from "../features/categories/paths";
 import { HomePage } from "../features/home/HomePage";
 import { MovementsPage } from "../features/movements/MovementsPage";
 import { ReportsPage } from "../features/reports/ReportsPage";
@@ -13,4 +15,12 @@ export const sections = [
   { path: "/reportes", icon: "reports", label: texts.sections.reports, Page: ReportsPage },
   { path: "/presupuestos", icon: "budgets", label: texts.sections.budgets, Page: BudgetsPage },
   { path: "/ia", icon: "ai", label: texts.sections.ai, Page: AiPage },
+  {
+    path: CATEGORIES_PATH,
+    // la categoría abierta forma parte de la misma página
+    route: `${CATEGORIES_PATH}/:categoryId?`,
+    icon: "categories",
+    label: texts.sections.categories,
+    Page: CategoriesPage,
+  },
 ] as const;

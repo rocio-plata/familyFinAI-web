@@ -17,7 +17,10 @@ export function Layout() {
   const { pathname } = useLocation();
 
   useEffect(() => {
-    const section = sections.find((item) => item.path === pathname);
+    const section = sections.find(
+      (item) =>
+        item.path === pathname || (item.path !== "/" && pathname.startsWith(`${item.path}/`)),
+    );
     const other = pathname === PROFILE_PATH ? texts.header.profileLink : texts.notFound.title;
     document.title = `${section?.label ?? other} · ${texts.appName}`;
   }, [pathname]);
