@@ -32,6 +32,26 @@ export const texts = {
     nameRequired: "Escribe un nombre.",
     duplicateName: "Ya existe un medio de pago con ese nombre.",
     gone: "Ese medio de pago ya no existe. Actualizamos la lista.",
+    archive: "Archivar",
+    archiveMethod: (name: string) => `Archivar ${name}`,
+    archiveTitle: "¿Archivar el medio de pago?",
+    archiveMessage:
+      "Dejará de estar disponible para nuevos movimientos. Podrás reactivarlo desde «Medios de pago archivados».",
+    reactivate: "Reactivar",
+    reactivateMethod: (name: string) => `Reactivar ${name}`,
+    reactivated: "Medio de pago reactivado.",
+    delete: "Eliminar",
+    deleteMethod: (name: string) => `Eliminar ${name}`,
+    deleteTitle: "¿Eliminar el medio de pago?",
+    deleteMessage: "Se eliminará este medio de pago. Esta acción no se puede deshacer.",
+    inUseTitle: "No se puede eliminar",
+    inUseOfferArchive:
+      "Este medio de pago tiene movimientos asociados. Puedes archivarlo en su lugar y reactivarlo más adelante desde «Medios de pago archivados».",
+    inUseArchived: "Este medio de pago tiene movimientos asociados y no se puede eliminar.",
+    defaultTitle: "No se puede cambiar",
+    isDefault:
+      "Este medio de pago es el predeterminado de un miembro de la familia. Esa persona debe elegir antes otro.",
+    understood: "Entendido",
   },
   categories: {
     types: { EXPENSE: "Gastos", INCOME: "Ingresos" },

@@ -1,4 +1,4 @@
-import { act, screen, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test } from "vitest";
 import { texts } from "../../shared/i18n/es";
@@ -184,5 +184,122 @@ describe("crear y renombrar", () => {
     await screen.findByText(t.gone);
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.queryByText("Banco")).toBeNull();
+  });
+});
+
+describe("archivar, reactivar y eliminar", () => {
+  const BASE = "/api/families/f1/payment-methods";
+  const done: Reply = { status: 204, body: undefined };
+  const isDefault = failure(409, "FINANCIAL_TRACKING.PAYMENT_METHOD_IS_SOMEONES_DEFAULT");
+  const inUse = failure(409, "FINANCIAL_TRACKING.PAYMENT_METHOD_HAS_ASSOCIATED_ITEMS");
+  const press = (label: string) => userEvent.click(screen.getByRole("button", { name: label }));
+  const dialog = () => within(screen.getByRole("dialog"));
+  const confirm = (label: string) => userEvent.click(dialog().getByRole("button", { name: label }));
+  const archivedBank = [
+    method("Efectivo"),
+    method("Cheque", "DEPRECATED"),
+    method("Banco", "DEPRECATED"),
+  ];
+  const sent = (api: ReturnType<typeof fakeApi>, at: string) =>
+    api.calls.filter((call) => call.path === at);
+
+  async function openList(routes: Record<string, Reply[]>, lists = [ok(all)]) {
+    const result = await open("/medios-de-pago", lists, routes);
+    await screen.findByText("Efectivo");
+    return result;
+  }
+  const showArchived = () => userEvent.click(screen.getByText(new RegExp(t.archivedTitle)));
+
+  test("CA-07 archiva tras confirmar y pasa a los archivados", async () => {
+    const { api } = await openList({ [`${BASE}/Banco/deprecate`]: [done] }, [
+      ok(all),
+      ok(archivedBank),
+    ]);
+    await press(t.archiveMethod("Banco"));
+    dialog().getByText(t.archiveMessage);
+    expect(sent(api, `${BASE}/Banco/deprecate`)).toEqual([]);
+    await confirm(t.archive);
+
+    await waitFor(() => expect(names(t.listLabel)).toEqual(["Efectivo"]));
+    screen.getByText(`${t.archivedTitle} (2)`);
+    expect(document.activeElement).toBe(
+      screen.getByRole("heading", { level: 1, name: texts.sections.paymentMethods }),
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  test("CA-08 reactiva sin confirmar, vuelve a su lugar y avisa", async () => {
+    await openList({ [`${BASE}/Cheque/reactivate`]: [done] }, [
+      ok(all),
+      ok([method("Efectivo"), method("Cheque"), method("Banco")]),
+    ]);
+    await showArchived();
+    await press(t.reactivateMethod("Cheque"));
+
+    await screen.findByText(t.reactivated);
+    expect(names(t.listLabel)).toEqual(["Efectivo", "Cheque", "Banco"]);
+    expect(screen.queryByText(new RegExp(t.archivedTitle))).toBeNull();
+  });
+
+  test("CA-09 elimina tras confirmar", async () => {
+    await openList({ [`${BASE}/Banco`]: [done] }, [ok(all), ok(all.slice(0, 2))]);
+    await press(t.deleteMethod("Banco"));
+    dialog().getByText(t.deleteMessage);
+    await confirm(t.delete);
+    await waitFor(() => expect(names(t.listLabel)).toEqual(["Efectivo"]));
+  });
+
+  test("CA-09 con movimientos ofrece archivarlo", async () => {
+    await openList({ [`${BASE}/Banco`]: [inUse], [`${BASE}/Banco/deprecate`]: [done] }, [
+      ok(all),
+      ok(archivedBank),
+    ]);
+    await press(t.deleteMethod("Banco"));
+    await confirm(t.delete);
+    await screen.findByText(t.inUseOfferArchive);
+    await confirm(t.archive);
+    await waitFor(() => expect(names(t.listLabel)).toEqual(["Efectivo"]));
+  });
+
+  test("CA-09 un archivado con movimientos solo lo informa", async () => {
+    await openList({ [`${BASE}/Cheque`]: [inUse] });
+    await showArchived();
+    await press(t.deleteMethod("Cheque"));
+    await confirm(t.delete);
+    await screen.findByText(t.inUseArchived);
+    expect(
+      dialog()
+        .getAllByRole("button")
+        .map((button) => button.textContent),
+    ).toEqual([t.understood]);
+  });
+
+  test.each([
+    ["archivar", "Banco/deprecate", () => t.archiveMethod("Banco"), () => t.archive],
+    ["eliminar", "Banco", () => t.deleteMethod("Banco"), () => t.delete],
+  ])("CA-10 al %s un predeterminado no cambia nada y se explica", async (_, at, open_, ok_) => {
+    await openList({ [`${BASE}/${at}`]: [isDefault] });
+    await press(open_());
+    await confirm(ok_());
+    await screen.findByText(t.isDefault);
+    await confirm(t.understood);
+    expect(names(t.listLabel)).toEqual(["Efectivo", "Banco"]);
+  });
+
+  test("sin conexión no cambia nada y lo dice", async () => {
+    await openList({ [`${BASE}/Cheque/reactivate`]: ["network"] });
+    await showArchived();
+    await press(t.reactivateMethod("Cheque"));
+    await screen.findByText(texts.auth.errors.offline);
+    expect(names(t.listLabel)).toEqual(["Efectivo", "Banco"]);
+  });
+
+  test("mientras se guarda un cambio no se puede lanzar otro", async () => {
+    await openList({ [`${BASE}/Cheque/reactivate`]: ["pending"] });
+    await showArchived();
+    await press(t.reactivateMethod("Cheque"));
+    for (const label of [t.create, t.renameMethod("Banco"), t.deleteMethod("Banco")]) {
+      expect(screen.getByRole<HTMLButtonElement>("button", { name: label }).disabled).toBe(true);
+    }
   });
 });

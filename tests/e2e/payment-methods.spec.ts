@@ -33,3 +33,16 @@ test("CA-05 el formulario es accesible a 360 px y devuelve el foco", async ({ pa
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(rename).toBeFocused();
 });
+
+test("CA-07 la confirmación es accesible a 360 px y devuelve el foco", async ({ page }) => {
+  await mockApi(page, { signedIn: true });
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto("/medios-de-pago");
+  const archive = page.getByRole("button", { name: t.archiveMethod("Efectivo") });
+  await archive.click();
+  await expect(page.getByRole("dialog")).toContainText(t.archiveMessage);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(archive).toBeFocused();
+});
