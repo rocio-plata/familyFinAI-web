@@ -1,0 +1,14 @@
+# TASKS: Presupuestos
+
+**SPEC:** `SPEC.md` (aprobada) · **PLAN:** `PLAN.md` (aprobado el 2026-12-30)
+
+Estados: `Pendiente` · `En curso` · `Bloqueada` · `Hecha`.
+
+| ID | Objetivo | Depende de | Criterios | Validación | Estado |
+| --- | --- | --- | --- | --- | --- |
+| T-01 | Consultar el mes: selector, resumen, filas con estado y «Sin presupuesto» | — | CA-01, CA-06 a CA-08, CA-10 a CA-12 | Pruebas de reglas y componentes | Pendiente |
+| T-02 | Crear, cambiar y quitar | T-01 | CA-02, CA-03, CA-05, CA-09, CA-11 | Pruebas de componentes y backend local | Pendiente |
+| T-03 | Copiar el mes anterior | T-02 | CA-04 | Pruebas de componentes y backend local | Pendiente |
+| T-04 | Navegador, documentación y PR | T-03 | Todos | Playwright, dos cuentas, PR y sitio publicado | Pendiente |
+
+## Evidencia
