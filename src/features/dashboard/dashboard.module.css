@@ -1,0 +1,101 @@
+.page {
+  display: grid;
+  gap: var(--space-md);
+  justify-items: stretch;
+  max-width: 30rem;
+}
+
+.summary {
+  display: grid;
+  gap: var(--space-md);
+  justify-items: center;
+  text-align: center;
+}
+
+.summary p {
+  margin: 0;
+}
+
+.totals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-md);
+  justify-self: stretch;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.total {
+  display: grid;
+  gap: 4px;
+  min-height: 48px;
+  padding: var(--space-md);
+  border: 1px solid var(--outline-variant);
+  border-radius: 12px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.total[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: var(--selected);
+  color: var(--on-selected);
+}
+
+.total strong {
+  font-size: 1.25rem;
+}
+
+.available {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-md);
+  overflow-wrap: anywhere;
+}
+
+.chart {
+  position: relative;
+  width: min(100%, 16rem);
+}
+
+.donut {
+  display: block;
+  width: 100%;
+  transform: rotate(-90deg);
+  fill: none;
+  stroke-width: 12;
+}
+
+.track {
+  stroke: var(--outline-variant);
+}
+
+.center {
+  position: absolute;
+  inset: 20%;
+  display: grid;
+  place-content: center;
+  font-size: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+.good {
+  color: var(--income);
+  font-weight: 700;
+}
+
+.bad {
+  color: var(--expense);
+  font-weight: 700;
+}
+
+.same {
+  color: var(--on-surface-variant);
+}

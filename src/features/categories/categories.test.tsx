@@ -83,7 +83,9 @@ const detail = () => within(screen.getByRole("region", { name: t.detailLabel }))
 
 describe("lista de categorías", () => {
   test("CA-01 se llega desde el menú, con el nombre de la familia", async () => {
-    const { router } = await open("/");
+    // «Inicio» también las pide, así que hay una respuesta para cada vez
+    const all = ok([food, house, old, salary]);
+    const { router } = await open("/", [all, all]);
     await userEvent.click(
       within(screen.getByRole("navigation")).getByRole("link", { name: texts.sections.categories }),
     );
