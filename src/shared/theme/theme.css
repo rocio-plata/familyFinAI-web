@@ -12,6 +12,22 @@
   --selected: #aaf0e0;
   --on-selected: #00201b;
   --error: #ba1a1a;
+  --category-sage: #386b5a;
+  --category-amber: #b0691c;
+  --category-slate: #4b6b94;
+  --category-coral: #c06352;
+  --category-plum: #7a5877;
+  --category-olive: #66752b;
+  --category-ocean: #2f6f9a;
+  --category-rose: #b8506a;
+  --category-sand: #93734f;
+  --category-indigo: #555fa3;
+  --category-brick: #9e4b3c;
+  --category-teal: #2d7366;
+  --category-lavender: #7a68a6;
+  --category-mustard: #8c7a1e;
+  --category-mauve: #9b6a78;
+  --category-graphite: #5e6b70;
   --radius-md: 0.75rem;
   --radius-lg: 1rem;
   --space-xs: 0.25rem;
@@ -34,6 +50,22 @@
     --selected: #21695d;
     --on-selected: #ffffff;
     --error: #ffb4ab;
+    --category-sage: #7fb8a4;
+    --category-amber: #e8a25c;
+    --category-slate: #93b0d6;
+    --category-coral: #ee9a8a;
+    --category-plum: #c59dc1;
+    --category-olive: #b3c27a;
+    --category-ocean: #80bce3;
+    --category-rose: #ee93aa;
+    --category-sand: #d9bc98;
+    --category-indigo: #a3ace6;
+    --category-brick: #e39383;
+    --category-teal: #7cc4b5;
+    --category-lavender: #bcade6;
+    --category-mustard: #d8c66e;
+    --category-mauve: #d6a7b4;
+    --category-graphite: #a9b6bb;
   }
 }
 
