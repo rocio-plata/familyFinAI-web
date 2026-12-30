@@ -1,0 +1,88 @@
+.page {
+  display: grid;
+  gap: var(--space-md);
+  max-width: 48rem;
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--space-md);
+  margin: 0;
+}
+
+.summary div {
+  padding: var(--space-md);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+
+.summary dt {
+  color: var(--on-surface-variant);
+}
+
+.summary dd {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.list {
+  display: grid;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row,
+.free {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm) var(--space-md);
+  padding: var(--space-md);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.name {
+  flex: 1;
+  min-width: 8rem;
+  overflow-wrap: anywhere;
+}
+
+.name small {
+  color: var(--on-surface-variant);
+  font-weight: 400;
+}
+
+.bar {
+  width: 100%;
+  accent-color: var(--primary);
+}
+
+.within {
+  color: var(--on-surface-variant);
+}
+
+.near {
+  font-weight: 700;
+}
+
+.bar.exceeded {
+  accent-color: var(--expense);
+}
+
+.exceeded {
+  color: var(--expense);
+  font-weight: 700;
+}

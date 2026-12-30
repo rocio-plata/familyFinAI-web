@@ -75,6 +75,17 @@ export async function mockApi(target: Page | BrowserContext, { signedIn = false,
     } else if (path === "/api/me/families") return route.fulfill({ json: families });
     else if (path === "/api/me/profile") {
       return route.fulfill({ json: { email: "ana@example.com", displayName: "Ana" } });
+    } else if (path === "/api/families/f1/budgets") {
+      return route.fulfill({
+        json: [
+          {
+            id: "b1",
+            categoryId: categories[0]?.id,
+            period: "2026-12",
+            limitAmount: { amount: 200000, currency: "CLP" },
+          },
+        ],
+      });
     } else if (path === "/api/families/f1/categories") {
       return route.fulfill({ json: categories });
     } else if (path === "/api/families/f1/items") {
