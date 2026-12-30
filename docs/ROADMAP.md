@@ -19,7 +19,7 @@ continuación; no reemplaza a la SPEC, el PLAN ni las TASKS de cada una.
 | 3 | Cabecera, familia activa y perfil | `003-header-profile` | 002, 011 | Hecha | «Cerrar sesión» en la web es solo del navegador; aparte, «en todos los dispositivos» |
 | 4 | Categorías y etiquetas | `004-categories` | 005, 010 | En curso | Publicada; falta tu verificación |
 | 5 | Medios de pago | `005-payment-methods` | 006 | En curso | Publicándose; falta tu verificación |
-| 6 | Movimientos | `006-movements` | 007, 021 | Tareas | Las transferencias van al final, en un segundo PR |
+| 6 | Movimientos | `006-movements` | 007, 021 | En curso | Primer PR sin transferencias, que van en el segundo |
 | 7 | Dashboard | `dashboard` | 008 | Pendiente | Cierra la primera versión utilizable |
 | 8 | Gestión de familias | `family-management` | 009 | Pendiente | |
 | 9 | Notificaciones | `notifications` | 012 | Pendiente | |
