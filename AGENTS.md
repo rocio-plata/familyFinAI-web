@@ -56,7 +56,7 @@ persistencia.
 - `src/app/`: arranque, rutas (`App.tsx`), disposición (`Layout`, `Header`, `Sidebar`) y la lista de
   secciones (`sections.tsx`), que define el orden del menú.
 - `src/features/<nombre>/`: una carpeta por funcionalidad. Hoy, `auth`, `account`, `categories`,
-  `payment-methods`, `movements` y páginas provisionales.
+  `payment-methods`, `movements`, `dashboard` y páginas provisionales.
 - `features/categories`: categorías y etiquetas de la familia activa (`/categorias/:categoryId?`, con
   `?tipo=ingresos`). Las reglas de `rules.ts` (orden, búsqueda, color de respaldo) son las de la app.
   Tras cada cambio se vuelve a pedir la lista; el orden se muestra antes de guardarlo y se deshace si
@@ -78,6 +78,10 @@ persistencia.
   (`TransferFormDialog`) se ofrecen como un tipo más en el alta si hay dos familias: una sola
   llamada crea, cambia o borra las dos partes, el id lo genera el formulario y se repite en cada
   reintento, y los campos comunes con el movimiento están en `formFields.tsx`.
+- `features/dashboard`: el resumen de «Inicio» (`/?mes=AAAA-MM&tipo=ingresos`), calculado en la web
+  con los movimientos del mes y del anterior; no usa los reportes del backend. `rules.ts` son las
+  reglas de la app (totales, porcentaje, comparación y tarjetas) y deben dar las mismas cifras. El
+  gráfico es un SVG propio. Desde una categoría se abre `NewMovement` con ella ya elegida.
 - `shared/errors.ts`: código de un fallo y texto genérico o sin conexión.
 - `features/account`: familia activa, selector, campana y «Perfil». `useResource` pide un dato y lo
   vuelve a pedir al regresar a la pestaña o recuperar la conexión; `update` aplica un cambio propio sin

@@ -37,6 +37,8 @@ type Props = {
   onClose: () => void;
   onSaved: (occurredOn: string) => void;
   onStale: () => void;
+  /** Con qué empieza un alta abierta desde una categoría. */
+  initial?: { type: CategoryType; categoryId: string };
   /** Lo que ya se había escrito al volver desde «Transferencia». */
   draft?: Draft;
   /** Solo en un alta de quien tiene dos familias. */
@@ -69,6 +71,8 @@ const REJECTIONS: [string, keyof Errors, string][] = [
 
 export function MovementFormDialog(props: Props) {
   const { familyId, movement, onClose, onSaved, onStale, onGone, draft, onTransfer } = props;
+  // si se vuelve de «Transferencia», manda lo escrito
+  const initial = draft ? undefined : props.initial;
   // al editar, la moneda es la del movimiento
   const currency = movement?.amount.currency ?? props.currency;
   const { session, state } = useSession();
@@ -82,10 +86,10 @@ export function MovementFormDialog(props: Props) {
   const today = dayFromNow(0);
   // lo que ya está guardado: cambia si al editar solo se guarda una parte
   const [saved, setSaved] = useState(() => ({
-    type: movement?.type ?? ("EXPENSE" as CategoryType),
+    type: movement?.type ?? initial?.type ?? ("EXPENSE" as CategoryType),
     amount: movement ? amountText(movement.amount.amount, currency) : "",
     concept: movement?.title ?? "",
-    categoryId: movement?.categoryId ?? "",
+    categoryId: movement?.categoryId ?? initial?.categoryId ?? "",
     tagId: movement?.tagId ?? "",
     methodId: movement?.paymentMethodId ?? "",
     date: movement ? dayOf(movement.occurredOn) : today,

@@ -45,7 +45,8 @@ const select = async (from: string, to: string) => {
 
 describe("lista de medios de pago", () => {
   test("CA-01 se llega desde el menú, con el nombre de la familia", async () => {
-    const { router } = await open("/");
+    // «Inicio» también los pide, así que hay una respuesta para cada vez
+    const { router } = await open("/", [ok(all), ok(all)]);
     await userEvent.click(
       within(screen.getByRole("navigation")).getByRole("link", {
         name: texts.sections.paymentMethods,

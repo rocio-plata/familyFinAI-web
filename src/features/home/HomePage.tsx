@@ -1,40 +1,34 @@
-import { useState } from "react";
+import { useContext, useEffect, useRef } from "react";
+import { useSearchParams } from "react-router";
 import { texts } from "../../shared/i18n/es";
-import { PlaceholderPage } from "../../shared/ui/PlaceholderPage";
+import { SubtitleContext } from "../../shared/ui/SubtitleContext";
 import { useFamilies } from "../account/FamiliesContext";
-import { NewMovement } from "../movements/NewMovement";
+import { Dashboard } from "../dashboard/Dashboard";
 
 export function HomePage() {
   const { active } = useFamilies();
+  const subtitle = useContext(SubtitleContext);
+  const [, setParams] = useSearchParams();
+  const familyId = active?.familyId;
+  const shown = useRef(familyId);
+
+  // otra familia empieza en su mes en curso y con gastos
+  useEffect(() => {
+    if (shown.current && familyId && shown.current !== familyId) setParams({}, { replace: true });
+    shown.current = familyId;
+  }, [familyId, setParams]);
 
   return (
     <>
-      <PlaceholderPage title={texts.sections.home} />
+      <h1>{texts.sections.home}</h1>
+      {subtitle && <p>{subtitle}</p>}
       {active && (
-        <QuickAdd
+        <Dashboard
           key={active.familyId}
           familyId={active.familyId}
           currency={active.defaultCurrency ?? "CLP"}
         />
       )}
-    </>
-  );
-}
-
-function QuickAdd({ familyId, currency }: { familyId: string; currency: string }) {
-  const [saved, setSaved] = useState<string>();
-
-  return (
-    <>
-      <NewMovement
-        familyId={familyId}
-        currency={currency}
-        onSaved={(_, transfer) =>
-          setSaved(transfer ? texts.movements.transfer.saved : texts.movements.form.saved)
-        }
-        onStale={() => {}}
-      />
-      {saved && <p role="status">{saved}</p>}
     </>
   );
 }

@@ -154,6 +154,30 @@ export const texts = {
     nowViewing: (name: string) => `Ahora ves «${name}».`,
     dismiss: "Entendido",
   },
+  dashboard: {
+    totals: "Resumen del mes",
+    expenses: "Gastos",
+    income: "Ingresos",
+    available: "Disponible",
+    chart: "Reparto por categoría",
+    byCategory: { EXPENSE: "Gastos por categoría", INCOME: "Ingresos por categoría" },
+    noCategories: "No hay categorías activas de este tipo.",
+    archived: "Archivada",
+    noMethod: "Sin medio de pago",
+    manage: "Gestionar",
+    manageCategories: "Gestionar categorías",
+    manageMethods: "Gestionar medios de pago",
+    register: (name: string) => `Registrar en ${name}`,
+    ofIncome: (percent: string) => `${percent} % de los ingresos`,
+    change: (direction: "up" | "down" | "same", percent: string) =>
+      direction === "same"
+        ? "Sin cambios vs. mes anterior"
+        : `${direction === "up" ? "▲ Subió" : "▼ Bajó"} ${percent} % vs. mes anterior`,
+    empty: "No hay movimientos en este mes. Registra uno con «Nuevo movimiento».",
+    mixed: "Hay movimientos en otra moneda, así que no se pueden sumar.",
+    stale: "No se pudo actualizar. Ves lo último que se cargó.",
+    loading: "Cargando el mes…",
+  },
   movements: {
     previous: "Mes anterior",
     next: "Mes siguiente",
