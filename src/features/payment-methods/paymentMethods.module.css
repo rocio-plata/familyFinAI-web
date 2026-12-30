@@ -45,3 +45,23 @@
   background: var(--surface);
   cursor: pointer;
 }
+
+.toolbar {
+  margin-bottom: var(--space-md);
+}
+
+.rowAction {
+  min-height: 2.75rem;
+  padding: 0 var(--space-sm);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--primary);
+  cursor: pointer;
+}
+
+.counter {
+  margin: calc(-1 * var(--space-sm)) 0 var(--space-md);
+  color: var(--on-surface-variant);
+  text-align: right;
+}

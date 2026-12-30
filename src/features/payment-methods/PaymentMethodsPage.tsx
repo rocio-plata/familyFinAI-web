@@ -1,13 +1,13 @@
-import { useContext } from "react";
+import { useContext, useState } from "react";
 import { texts } from "../../shared/i18n/es";
 import { SubtitleContext } from "../../shared/ui/SubtitleContext";
 import { useFamilies } from "../account/FamiliesContext";
 import { useResource } from "../account/useResource";
+import { PaymentMethodFormDialog } from "./PaymentMethodFormDialog";
 import styles from "./paymentMethods.module.css";
+import type { PaymentMethod } from "./types";
 
 const t = texts.paymentMethods;
-
-export type PaymentMethod = { id: string; name: string; status: "ACTIVE" | "DEPRECATED" };
 
 export function PaymentMethodsPage() {
   const { active } = useFamilies();
@@ -24,9 +24,35 @@ export function PaymentMethodsPage() {
 }
 
 function PaymentMethods({ familyId }: { familyId: string }) {
-  const { data, failed, reload } = useResource<PaymentMethod[]>(
+  const { data, failed, reload, update } = useResource<PaymentMethod[]>(
     `/api/families/${familyId}/payment-methods?includeDeprecated=true`,
   );
+  // "new" es un alta; un medio, su renombrado
+  const [form, setForm] = useState<PaymentMethod | "new">();
+  const [notice, setNotice] = useState<string>();
+
+  const openForm = (button: HTMLButtonElement, next: PaymentMethod | "new") => {
+    // Safari no enfoca al pulsar, y el diálogo devuelve el foco a quien lo tenía
+    button.focus();
+    setNotice(undefined);
+    setForm(next);
+  };
+
+  const saved = (method: PaymentMethod) => {
+    setForm(undefined);
+    update((list) =>
+      list.some(({ id }) => id === method.id)
+        ? list.map((item) => (item.id === method.id ? method : item))
+        : [...list, method],
+    );
+    reload();
+  };
+
+  const gone = () => {
+    setForm(undefined);
+    setNotice(t.gone);
+    reload();
+  };
 
   if (!data) {
     return failed ? (
@@ -50,7 +76,18 @@ function PaymentMethods({ familyId }: { familyId: string }) {
       {methods.map((method) => (
         <li key={method.id} className={styles.row}>
           <span className={styles.name}>{method.name}</span>
-          {method.status === "DEPRECATED" && <small>{t.archived}</small>}
+          {method.status === "DEPRECATED" ? (
+            <small>{t.archived}</small>
+          ) : (
+            <button
+              type="button"
+              className={styles.rowAction}
+              aria-label={t.renameMethod(method.name)}
+              onClick={(event) => openForm(event.currentTarget, method)}
+            >
+              {t.rename}
+            </button>
+          )}
         </li>
       ))}
     </ul>
@@ -58,6 +95,16 @@ function PaymentMethods({ familyId }: { familyId: string }) {
 
   return (
     <div className={styles.page}>
+      {notice && <p role="status">{notice}</p>}
+      <div className={styles.toolbar}>
+        <button
+          type="button"
+          className={styles.action}
+          onClick={(event) => openForm(event.currentTarget, "new")}
+        >
+          {t.create}
+        </button>
+      </div>
       {data.length === 0 && <p>{t.empty}</p>}
       {active.length > 0 && rows(active, t.listLabel)}
       {archived.length > 0 && (
@@ -67,6 +114,15 @@ function PaymentMethods({ familyId }: { familyId: string }) {
           </summary>
           {rows(archived, t.archivedTitle)}
         </details>
+      )}
+      {form && (
+        <PaymentMethodFormDialog
+          familyId={familyId}
+          method={form === "new" ? undefined : form}
+          onClose={() => setForm(undefined)}
+          onSaved={saved}
+          onGone={gone}
+        />
       )}
     </div>
   );

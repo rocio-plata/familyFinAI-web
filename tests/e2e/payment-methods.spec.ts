@@ -20,3 +20,16 @@ for (const colorScheme of ["light", "dark"] as const) {
     expect(overflow).toBeLessThanOrEqual(0);
   });
 }
+
+test("CA-05 el formulario es accesible a 360 px y devuelve el foco", async ({ page }) => {
+  await mockApi(page, { signedIn: true });
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto("/medios-de-pago");
+  const rename = page.getByRole("button", { name: t.renameMethod("Efectivo") });
+  await rename.click();
+  await expect(page.getByRole("textbox", { name: t.name })).toHaveValue("Efectivo");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(rename).toBeFocused();
+});
