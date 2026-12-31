@@ -1,0 +1,54 @@
+.page {
+  display: grid;
+  gap: var(--space-md);
+  max-width: 64rem;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choices legend {
+  padding: 0;
+  margin-bottom: var(--space-xs);
+  color: var(--on-surface-variant);
+}
+
+.total {
+  display: grid;
+  margin: 0;
+}
+
+.total output {
+  font-size: 1.75rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--surface);
+}
+
+.table th,
+.table td {
+  padding: var(--space-md) var(--space-sm);
+  border-bottom: 1px solid var(--outline-variant);
+  text-align: right;
+}
+
+.table th:first-child {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.table small {
+  color: var(--on-surface-variant);
+  font-weight: 400;
+}

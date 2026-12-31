@@ -1,7 +1,238 @@
-// src/features/reports/ReportsPage.tsx
+import { useContext, useEffect, useId, useRef } from "react";
+import { useSearchParams } from "react-router";
 import { texts } from "../../shared/i18n/es";
-import { PlaceholderPage } from "../../shared/ui/PlaceholderPage";
+import { SubtitleContext } from "../../shared/ui/SubtitleContext";
+import { useFamilies } from "../account/FamiliesContext";
+import { useResource } from "../account/useResource";
+import type { Category, CategoryType } from "../categories/rules";
+import { formatMoney } from "../movements/money";
+import movementStyles from "../movements/movements.module.css";
+import {
+  currentMonth,
+  type Movement,
+  monthFromParam,
+  monthLabel,
+  monthRange,
+  shiftMonth,
+} from "../movements/rules";
+import type { PaymentMethod } from "../payment-methods/types";
+import styles from "./reports.module.css";
+import { type Group, type Grouping, type Query, report, UNAVAILABLE } from "./rules";
+
+const t = texts.reports;
+
+const percent = new Intl.NumberFormat("es", {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+
+// lo que se escribe en la dirección para cada agrupación
+const GROUPINGS: { value: Grouping; param?: string }[] = [
+  { value: "category" },
+  { value: "tag", param: "etiqueta" },
+  { value: "method", param: "medio" },
+];
 
 export function ReportsPage() {
-  return <PlaceholderPage title={texts.sections.reports} />;
+  const { active } = useFamilies();
+  const subtitle = useContext(SubtitleContext);
+  const [, setParams] = useSearchParams();
+  const familyId = active?.familyId;
+  const shown = useRef(familyId);
+
+  // otra familia empieza con los valores iniciales
+  useEffect(() => {
+    if (shown.current && familyId && shown.current !== familyId) setParams({}, { replace: true });
+    shown.current = familyId;
+  }, [familyId, setParams]);
+
+  return (
+    <>
+      <h1>{texts.sections.reports}</h1>
+      {subtitle && <p>{subtitle}</p>}
+      {active && (
+        <Reports
+          key={active.familyId}
+          familyId={active.familyId}
+          currency={active.defaultCurrency ?? "CLP"}
+        />
+      )}
+    </>
+  );
+}
+
+function Reports({ familyId, currency }: { familyId: string; currency: string }) {
+  const [params, setParams] = useSearchParams();
+  const month = monthFromParam(params.get("mes"));
+  const type: CategoryType = params.get("tipo") === "ingresos" ? "INCOME" : "EXPENSE";
+  const grouping =
+    GROUPINGS.find(({ param }) => param === (params.get("agrupar") ?? undefined))?.value ??
+    "category";
+  const isCurrent = month === currentMonth();
+  const categories = useResource<Category[]>(
+    `/api/families/${familyId}/categories?includeDeprecated=true`,
+  );
+  const methods = useResource<PaymentMethod[]>(
+    `/api/families/${familyId}/payment-methods?includeDeprecated=true`,
+  );
+
+  const change = (name: string, value?: string) =>
+    setParams(
+      (current) => {
+        if (value) current.set(name, value);
+        else current.delete(name);
+        return current;
+      },
+      { replace: true },
+    );
+  const goTo = (next: string) => change("mes", next === currentMonth() ? undefined : next);
+
+  const choice = (label: string, pressed: boolean, choose: () => void) => (
+    <button
+      key={label}
+      type="button"
+      className={movementStyles.action}
+      aria-pressed={pressed}
+      onClick={choose}
+    >
+      {label}
+    </button>
+  );
+
+  return (
+    <div className={styles.page}>
+      <div className={movementStyles.months}>
+        <button
+          type="button"
+          className={movementStyles.action}
+          aria-label={texts.movements.previous}
+          onClick={() => goTo(shiftMonth(month, -1))}
+        >
+          ‹
+        </button>
+        <h2 aria-live="polite">{monthLabel(month)}</h2>
+        <button
+          type="button"
+          className={movementStyles.action}
+          aria-label={texts.movements.next}
+          disabled={isCurrent}
+          onClick={() => goTo(shiftMonth(month, 1))}
+        >
+          ›
+        </button>
+        {!isCurrent && (
+          <button
+            type="button"
+            className={movementStyles.action}
+            onClick={() => goTo(currentMonth())}
+          >
+            {texts.movements.current}
+          </button>
+        )}
+      </div>
+      <fieldset className={styles.choices}>
+        <legend>{t.type}</legend>
+        {choice(t.types.EXPENSE, type === "EXPENSE", () => change("tipo"))}
+        {choice(t.types.INCOME, type === "INCOME", () => change("tipo", "ingresos"))}
+      </fieldset>
+      <fieldset className={styles.choices}>
+        <legend>{t.grouping}</legend>
+        {GROUPINGS.map(({ value, param }) =>
+          choice(t.groupings[value], grouping === value, () => change("agrupar", param)),
+        )}
+      </fieldset>
+      {/* otro mes empieza sin datos: nunca se muestran los del anterior */}
+      <Month
+        key={month}
+        familyId={familyId}
+        month={month}
+        currency={currency}
+        query={{ type, grouping }}
+        categories={categories}
+        methods={methods}
+      />
+    </div>
+  );
+}
+
+type Resource<T> = { data?: T; failed: boolean; reload: () => void };
+
+type MonthProps = {
+  familyId: string;
+  month: string;
+  currency: string;
+  query: Query;
+  categories: Resource<Category[]>;
+  methods: Resource<PaymentMethod[]>;
+};
+
+function Month({ familyId, month, currency, query, categories, methods }: MonthProps) {
+  const movements = useResource<Movement[]>(
+    `/api/families/${familyId}/items?${new URLSearchParams(monthRange(month))}`,
+  );
+  const totalId = useId();
+  const resources = [movements, categories, methods];
+  const reload = () => {
+    for (const resource of resources) resource.reload();
+  };
+  const failed = resources.some((resource) => resource.failed);
+
+  if (!movements.data || !categories.data || !methods.data) {
+    return failed ? (
+      <div role="alert">
+        <p>{t.error}</p>
+        <button type="button" className={movementStyles.action} onClick={reload}>
+          {texts.auth.retry}
+        </button>
+      </div>
+    ) : (
+      <p role="status">{t.loading}</p>
+    );
+  }
+
+  const catalog = { categories: categories.data, methods: methods.data };
+  const view = report(movements.data, catalog, query, currency);
+  if (!view) return <p role="alert">{t.mixed}</p>;
+
+  const money = (amount: number) => formatMoney(amount, currency);
+  const unnamed = query.grouping === "tag" ? t.noTag : t.noMethod;
+  const nameOf = (group: Group) =>
+    group.name ?? (group.key === UNAVAILABLE ? t.unavailable : unnamed);
+
+  return (
+    <>
+      {failed && <p role="status">{t.stale}</p>}
+      <p className={styles.total}>
+        <span id={totalId}>{t.total}</span>
+        <output aria-labelledby={totalId}>{money(view.total)}</output>
+      </p>
+      {view.groups.length === 0 ? (
+        <p>{t.none[query.type]}</p>
+      ) : (
+        <table className={styles.table}>
+          <caption className={movementStyles.hidden}>{t.table}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t.groupings[query.grouping]}</th>
+              <th scope="col">{t.amount}</th>
+              <th scope="col">{t.share}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {view.groups.map((group) => (
+              <tr key={group.key}>
+                <th scope="row">
+                  {nameOf(group)}
+                  {group.categoryName && <small> · {group.categoryName}</small>}
+                  {group.archived && <small> · {t.archived}</small>}
+                </th>
+                <td>{money(group.amount)}</td>
+                <td>{percent.format(group.share)} %</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </>
+  );
 }
