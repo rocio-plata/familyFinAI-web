@@ -1,14 +1,14 @@
 import { useContext, useEffect, useState } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router";
+import { useNavigate, useParams, useSearchParams } from "react-router";
 import { texts } from "../../shared/i18n/es";
 import { SubtitleContext } from "../../shared/ui/SubtitleContext";
 import { useFamilies } from "../account/FamiliesContext";
 import { useResource } from "../account/useResource";
 import { useSession } from "../auth/SessionContext";
-import { CategoryIcon } from "../categories/CategoryIcon";
-import { type Category, type CategoryType, colorOf, inDisplayOrder } from "../categories/rules";
+import { type Category, type CategoryType, inDisplayOrder } from "../categories/rules";
 import { MovementDetail } from "./MovementDetail";
-import { formatMoney, formatSigned } from "./money";
+import { MovementRow } from "./MovementRow";
+import { formatMoney } from "./money";
 import styles from "./movements.module.css";
 import { NewMovement } from "./NewMovement";
 import {
@@ -246,41 +246,17 @@ function MonthList(props: ListProps) {
     return member ? member.displayName?.trim() || t.noName : t.formerMember;
   };
 
-  const row = (movement: Movement) => {
-    const category = all.find(({ id }) => id === movement.categoryId);
-    const tag = category?.tags.find(({ id }) => id === movement.tagId);
-    const detail = [category?.name ?? t.noCategory, tag?.name].filter(Boolean).join(" · ");
-    return (
-      <li key={movement.id}>
-        <Link
-          to={{ pathname: `/movimientos/${movement.id}`, search }}
-          className={styles.row}
-          aria-current={movement.id === openId ? "page" : undefined}
-          onClick={() => onNotice(undefined)}
-        >
-          <CategoryIcon
-            icon={category?.icon}
-            color={category ? colorOf(category, all) : "graphite"}
-          />
-          <span className={styles.text}>
-            <strong>{movement.title}</strong>
-            {movement.transfer && (
-              <small>
-                {movement.transfer.direction === "OUT"
-                  ? t.transfer.to(movement.transfer.counterpartFamilyName)
-                  : t.transfer.fromFamily(movement.transfer.counterpartFamilyName)}
-              </small>
-            )}
-            <small>{detail}</small>
-            <small>{recordedBy(movement.recordedBy)}</small>
-          </span>
-          <span className={movement.type === "INCOME" ? styles.income : styles.expense}>
-            {formatSigned(movement.amount.amount, movement.amount.currency, movement.type)}
-          </span>
-        </Link>
-      </li>
-    );
-  };
+  const row = (movement: Movement) => (
+    <MovementRow
+      key={movement.id}
+      movement={movement}
+      categories={all}
+      recordedBy={recordedBy(movement.recordedBy)}
+      to={{ pathname: `/movimientos/${movement.id}`, search }}
+      current={movement.id === openId}
+      onClick={() => onNotice(undefined)}
+    />
+  );
 
   return (
     <>

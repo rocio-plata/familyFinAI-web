@@ -23,8 +23,8 @@ continuación; no reemplaza a la SPEC, el PLAN ni las TASKS de cada una.
 | 7 | Dashboard | `007-dashboard` | 008 | Hecha | Publicada y verificada por la usuaria; primera versión utilizable |
 | 8 | Gestión de familias | `008-family-management` | 009 | Hecha | Publicada y verificada por la usuaria |
 | 9 | Notificaciones | `009-notifications` | 012 | Hecha | |
-| 10 | Presupuestos | `010-budgets` | 013 | En curso | |
-| 11 | Reportes | `reports` | 014 | Pendiente | |
+| 10 | Presupuestos | `010-budgets` | 013 | Hecha | |
+| 11 | Reportes | `011-reports` | 014 | En curso | |
 | 12 | Registro con IA por texto y recibo | `ai-entry` | 015, 017, 021 | Pendiente | El recibo se sube desde el computador |
 | 13 | Asistente y destacados del mes | `assistant` | 018 | Pendiente | |
 | 14 | Bandeja de propuestas | `proposals` | 019, 021 | Pendiente | |

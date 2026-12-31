@@ -1,0 +1,225 @@
+.page {
+  display: grid;
+  gap: var(--space-md);
+  max-width: 64rem;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choices legend {
+  padding: 0;
+  margin-bottom: var(--space-xs);
+  color: var(--on-surface-variant);
+}
+
+.total {
+  display: grid;
+  margin: 0;
+}
+
+.total output {
+  font-size: 1.75rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--surface);
+}
+
+.table th,
+.table td {
+  padding: var(--space-md) var(--space-sm);
+  border-bottom: 1px solid var(--outline-variant);
+  text-align: right;
+}
+
+.table th:first-child {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.table small {
+  color: var(--on-surface-variant);
+  font-weight: 400;
+}
+
+.filters {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.active {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.boxes {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.box {
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+/* todo a la vista, sin una barra de desplazamiento que podría no verse */
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-lg);
+}
+
+.options label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: 48px;
+  overflow-wrap: anywhere;
+}
+
+.options input {
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--primary);
+}
+
+.options small {
+  color: var(--on-surface-variant);
+}
+
+.see {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  color: var(--primary);
+}
+
+.good {
+  color: var(--income);
+  font-weight: 700;
+}
+
+.bad {
+  color: var(--expense);
+  font-weight: 700;
+}
+
+.same {
+  color: var(--on-surface-variant);
+}
+
+@media (max-width: 700px) {
+  .table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .table,
+  .table tbody,
+  .table tr,
+  .table th:first-child,
+  .table td {
+    display: block;
+  }
+
+  .table tr {
+    padding: var(--space-sm) var(--space-md);
+    border-bottom: 1px solid var(--outline-variant);
+  }
+
+  .table th:first-child,
+  .table td {
+    padding: 4px 0;
+    border: 0;
+  }
+
+  .table td {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    overflow-wrap: anywhere;
+  }
+
+  .table td::before {
+    content: attr(data-label);
+    color: var(--on-surface-variant);
+  }
+}
+
+.chart {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.chart h2 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.bars {
+  display: grid;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bars li {
+  display: grid;
+  grid-template-columns: minmax(0, 11rem) minmax(0, 1fr) minmax(0, 11rem);
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.month::first-letter {
+  text-transform: uppercase;
+}
+
+.month {
+  display: block;
+}
+
+.track {
+  height: 0.75rem;
+  border-radius: 6px;
+  background: var(--outline-variant);
+}
+
+.track span {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+  background: var(--primary);
+}
+
+@media (max-width: 700px) {
+  .bars li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}

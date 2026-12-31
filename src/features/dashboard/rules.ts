@@ -78,10 +78,13 @@ export function comparison(input: Comparison) {
     sumOf(
       movements.filter((one) => one.type === type && new Date(one.occurredOn).getDate() <= lastDay),
     );
-  const base = total(previous);
+  return variation(total(current), total(previous), type);
+}
+
+/** Nada si la base es cero: no hay porcentaje. Favorable: gastos que bajan o ingresos que suben. */
+export function variation(current: number, base: number, type: CategoryType) {
   if (base === 0) return undefined;
-  const percent = oneDecimal(total(current) - base, base);
-  // favorable: gastos que bajan o ingresos que suben
+  const percent = oneDecimal(current - base, base);
   const good = percent > 0 === (type === "INCOME");
   return { percent, outcome: percent === 0 ? "same" : good ? "good" : "bad" } as const;
 }
