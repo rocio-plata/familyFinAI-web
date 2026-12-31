@@ -28,6 +28,8 @@ continuación; no reemplaza a la SPEC, el PLAN ni las TASKS de cada una.
 | 12 | Registro con IA por texto y recibo | `012-ai-entry` | 015, 017, 021 | Hecha | Publicada y verificada por la usuaria; el recibo se sube desde el computador |
 | 13 | Asistente y destacados del mes | `013-assistant` | 018 | Hecha | Publicada y verificada por la usuaria |
 | 14 | Bandeja de propuestas | `014-proposals` | 019, 021 | En curso | |
+| 15 | Cambiar el nombre y eliminar una familia | `015-family-edit-delete` | 022 | Tareas | Se hace a la vez que en la app, sin esperar a la 14 |
+| 16 | Exportar datos y eliminar la única familia | `family-export` | 023 | Pendiente | |
 
 ## Diferencias acordadas con la app
 
