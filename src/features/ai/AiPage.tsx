@@ -1,4 +1,5 @@
 import { useContext, useEffect, useId, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router";
 import { errorCode, problemText } from "../../shared/errors";
 import { texts } from "../../shared/i18n/es";
 import { SubtitleContext } from "../../shared/ui/SubtitleContext";
@@ -10,6 +11,7 @@ import movementStyles from "../movements/movements.module.css";
 import { NewMovement } from "../movements/NewMovement";
 import styles from "./ai.module.css";
 import { DiscardDialog } from "./DiscardDialog";
+import { Review } from "./Review";
 import { MAX_TEXT, pendingOf, type Suggestion, timeLeft, type Usage } from "./rules";
 
 const t = texts.ai;
@@ -49,6 +51,32 @@ function Assistant({ familyId, currency }: { familyId: string; currency: string 
   const [discarding, setDiscarding] = useState<string>();
   const mounted = useRef(true);
   const id = useId();
+  // la revisión abierta está en la dirección; «atrás» la cierra el propio diálogo
+  const [params, setParams] = useSearchParams();
+  const openId = params.get("sugerencia");
+  const [opened, setOpened] = useState<Suggestion>();
+  // la lista puede no traer todavía la recién creada
+  const found =
+    suggestions.data?.find((one) => one.id === openId) ??
+    (opened?.id === openId ? opened : undefined);
+  if (found && !found.transfer && opened?.id !== found.id) setOpened(found);
+  // se conserva aunque desaparezca de la lista: al confirmar se sabrá por qué
+  const reviewing = opened && opened.id === openId ? opened : undefined;
+
+  const show = (next?: string) => setParams(next ? { sugerencia: next } : {}, { replace: true });
+  const finish = (message?: string) => {
+    show();
+    setNotice(message);
+    reload();
+  };
+
+  const missing = openId && !reviewing && suggestions.data && !suggestions.failed;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: solo al saberse que no se puede abrir
+  useEffect(() => {
+    if (!missing) return;
+    show();
+    setNotice(found?.transfer ? t.review.transferLater : t.gone);
+  }, [missing]);
 
   useEffect(() => {
     mounted.current = true;
@@ -79,13 +107,14 @@ function Assistant({ familyId, currency }: { familyId: string; currency: string 
     setError(undefined);
     setNotice(undefined);
     try {
-      await session.request(`${base}/suggestions/text`, {
+      const created = (await session.request(`${base}/suggestions/text`, {
         method: "POST",
         body: { rawText: text.trim() },
-      });
+      })) as Suggestion;
       if (!mounted.current) return;
       setText("");
-      setNotice(t.suggested);
+      setOpened(created);
+      show(created.id);
       reload();
     } catch (failure) {
       if (!mounted.current) return;
@@ -196,7 +225,20 @@ function Assistant({ familyId, currency }: { familyId: string; currency: string 
             {pending.map((one) => (
               <li key={one.id} aria-label={nameOf(one)}>
                 <span className={styles.name}>
-                  <strong>{nameOf(one)}</strong>
+                  {one.transfer ? (
+                    <>
+                      <strong>{nameOf(one)}</strong>
+                      <small>{t.review.transferLater}</small>
+                    </>
+                  ) : (
+                    <Link
+                      to={{ search: `sugerencia=${one.id}` }}
+                      replace
+                      onClick={() => setNotice(undefined)}
+                    >
+                      {nameOf(one)}
+                    </Link>
+                  )}
                   <small>{t.expires(timeLeft(one.expiresAt))}</small>
                 </span>
                 <span>{formatMoney(one.amount.amount, one.amount.currency)}</span>
@@ -216,6 +258,19 @@ function Assistant({ familyId, currency }: { familyId: string; currency: string 
           </ul>
         )}
       </section>
+
+      {reviewing && (
+        <Review
+          key={reviewing.id}
+          familyId={familyId}
+          currency={currency}
+          suggestion={reviewing}
+          onClose={() => finish()}
+          onSaved={() => finish(t.saved)}
+          onDiscarded={() => finish()}
+          onGone={() => finish(t.gone)}
+        />
+      )}
 
       {discarding && (
         <DiscardDialog

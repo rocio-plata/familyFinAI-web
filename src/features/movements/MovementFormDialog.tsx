@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { errorCode, problemText } from "../../shared/errors";
 import { texts } from "../../shared/i18n/es";
 import { FormDialog } from "../../shared/ui/FormDialog";
@@ -43,6 +43,20 @@ type Props = {
   draft?: Draft;
   /** Solo en un alta de quien tiene dos familias. */
   onTransfer?: (draft: Draft) => void;
+  /** Revisar una sugerencia: se guarda confirmándola en lugar de crear. */
+  review?: Review;
+};
+
+export type Review = {
+  initial: Draft & { categoryId: string; tagId: string; methodId: string };
+  /** Se propone si no hay un último usado. */
+  defaultMethodId?: string | null;
+  header: ReactNode;
+  footer: ReactNode;
+  /** El backend no duplica: se puede reintentar sin comprobar. */
+  confirm: (body: Record<string, unknown>) => Promise<unknown>;
+  /** Ya venció o se resolvió: devuelve `true` si lo era. */
+  failedAsGone: (failure: unknown) => boolean;
 };
 
 /** Lo común a un movimiento y a una transferencia. */
@@ -70,7 +84,8 @@ const REJECTIONS: [string, keyof Errors, string][] = [
 ];
 
 export function MovementFormDialog(props: Props) {
-  const { familyId, movement, onClose, onSaved, onStale, onGone, draft, onTransfer } = props;
+  const { familyId, movement, onClose, onSaved, onStale, onGone, draft, onTransfer, review } =
+    props;
   // si se vuelve de «Transferencia», manda lo escrito
   const initial = draft ? undefined : props.initial;
   // al editar, la moneda es la del movimiento
@@ -85,16 +100,19 @@ export function MovementFormDialog(props: Props) {
   );
   const today = dayFromNow(0);
   // lo que ya está guardado: cambia si al editar solo se guarda una parte
-  const [saved, setSaved] = useState(() => ({
-    type: movement?.type ?? initial?.type ?? ("EXPENSE" as CategoryType),
-    amount: movement ? amountText(movement.amount.amount, currency) : "",
-    concept: movement?.title ?? "",
-    categoryId: movement?.categoryId ?? initial?.categoryId ?? "",
-    tagId: movement?.tagId ?? "",
-    methodId: movement?.paymentMethodId ?? "",
-    date: movement ? dayOf(movement.occurredOn) : today,
-    note: movement?.note ?? "",
-  }));
+  const [saved, setSaved] = useState(
+    () =>
+      review?.initial ?? {
+        type: movement?.type ?? initial?.type ?? ("EXPENSE" as CategoryType),
+        amount: movement ? amountText(movement.amount.amount, currency) : "",
+        concept: movement?.title ?? "",
+        categoryId: movement?.categoryId ?? initial?.categoryId ?? "",
+        tagId: movement?.tagId ?? "",
+        methodId: movement?.paymentMethodId ?? "",
+        date: movement ? dayOf(movement.occurredOn) : today,
+        note: movement?.note ?? "",
+      },
+  );
   const [type, setType] = useState<CategoryType>(draft?.type ?? saved.type);
   const [amount, setAmount] = useState(draft?.amount ?? saved.amount);
   const [concept, setConcept] = useState(draft?.concept ?? saved.concept);
@@ -123,7 +141,8 @@ export function MovementFormDialog(props: Props) {
       ({ id, status }) => status === "ACTIVE" || id === movement?.paymentMethodId,
     ) ?? [];
   const remembered = lastMethod(userId, familyId);
-  const proposed = active.some((one) => one.id === remembered) ? (remembered ?? "") : "";
+  const proposed =
+    [remembered, review?.defaultMethodId].find((id) => active.some((one) => one.id === id)) ?? "";
   const methodId = chosenMethod ?? (movement ? saved.methodId : proposed);
   const dirty =
     amount !== saved.amount ||
@@ -168,6 +187,16 @@ export function MovementFormDialog(props: Props) {
 
     setBusy(true);
     setError(undefined);
+    if (review) {
+      try {
+        // la etiqueta va siempre: sin ella se quedaría la sugerida
+        await review.confirm({ ...body, tagId: body.tagId ?? null });
+        done();
+      } catch (failure) {
+        if (!review.failedAsGone(failure)) reject(failure);
+      }
+      return;
+    }
     const base = `/api/families/${familyId}/items`;
     try {
       if (unanswered.current) {
@@ -275,13 +304,16 @@ export function MovementFormDialog(props: Props) {
 
   return (
     <FormDialog
-      title={movement ? t.editTitle : t.create}
+      title={review ? texts.ai.review.title : movement ? t.editTitle : t.create}
+      submitLabel={review && texts.ai.review.confirm}
+      cancelLabel={review && texts.ai.review.close}
       dirty={dirty}
       busy={busy}
       error={error}
       onSubmit={save}
       onClose={onClose}
     >
+      {review?.header}
       {!movement && (
         <TypeSelector
           value={type}
@@ -359,6 +391,7 @@ export function MovementFormDialog(props: Props) {
         }}
       />
       <NoteField value={note} onChange={setNote} />
+      {review?.footer}
     </FormDialog>
   );
 }

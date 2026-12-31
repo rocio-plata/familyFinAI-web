@@ -54,6 +54,33 @@
   border-radius: 12px;
 }
 
+.header {
+  margin-bottom: var(--space-md);
+  display: grid;
+  gap: var(--space-sm);
+  justify-items: start;
+}
+
+.header p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.badge {
+  padding: 4px var(--space-sm);
+  border-radius: 8px;
+  background: var(--selected);
+  color: var(--on-selected);
+}
+
+.name a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  color: var(--primary);
+  font-weight: 700;
+}
+
 .name {
   flex: 1 1 12rem;
   min-width: 0;

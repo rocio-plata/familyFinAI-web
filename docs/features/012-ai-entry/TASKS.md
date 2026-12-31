@@ -8,7 +8,7 @@ Estados: `Pendiente` · `En curso` · `Bloqueada` · `Hecha`.
 | --- | --- | --- | --- | --- | --- |
 | **Entrega 1: texto y pendientes** | | | | | |
 | T-01 | «IA»: cuota, texto, pedir la sugerencia y lista de pendientes con descarte | — | CA-01, CA-04, CA-05 | Pruebas de reglas y componentes | Hecha |
-| T-02 | Revisar en el formulario de movimiento, confirmar, descartar y enlace a la sugerencia | T-01 | CA-02 a CA-05 | Componentes y backend local | Pendiente |
+| T-02 | Revisar en el formulario de movimiento, confirmar, descartar y enlace a la sugerencia | T-01 | CA-02 a CA-05 | Componentes y backend local | Hecha |
 | T-03 | Navegador, documentación y PR | T-02 | CA-01 a CA-05 | Playwright, PR y sitio publicado | Pendiente |
 | **Entrega 2: boleta** | | | | | |
 | T-04 | Elegir, arrastrar y pegar; preparar la imagen; enviarla; cabecera de contenido | T-03 | CA-06, CA-07 | Componentes y navegador real | Pendiente |
@@ -22,3 +22,8 @@ Estados: `Pendiente` · `En curso` · `Bloqueada` · `Hecha`.
   WebKit (122). Contra un backend local en memoria con IA simulada: sugerir, ver la pendiente y
   descartarla, a 1280 y 360 px. Boletas, transferencias y los fallos, solo con API simulada. Las
   pendientes aún no se abren (T-02).
+- **T-02 (2026-12-30):** `npm run lint`, `npm run build`, `npm test` (342) y Playwright en Chrome y
+  WebKit (122). Contra un backend local en memoria con IA simulada: sugerir, revisar, cerrar con
+  «atrás», abrir desde pendientes, confirmar y verlo en «Movimientos», a 1280 y 360 px. Archivados,
+  otra moneda, boletas de la app, fallos y descarte desde la revisión, solo con API simulada. Las
+  transferencias sugeridas no se abren hasta la T-06. CA-05 con la app real, por verificar.
