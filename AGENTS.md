@@ -104,7 +104,9 @@ persistencia.
   (`prepareImage.ts`: orientada, reducida, sin metadatos), solo vive en memoria y se ve al lado de
   la revisión; por eso la política de contenido permite `img-src blob:`. Con dos familias, un texto
   puede proponer una transferencia, que se revisa en su formulario; la categoría de la otra familia
-  se propone desde la última igual (`latestCounterpart.ts`, 12 meses).
+  se propone desde la última igual (`latestCounterpart.ts`, 12 meses). «Lo destacado del mes»
+  (`MonthHighlights.tsx`) se calcula en el navegador (`highlights.ts`, reglas de la app reutilizando
+  las de «Inicio» y «Presupuestos»), sin IA ni cuota.
 - `features/notifications`: «Notificaciones» (`/notificaciones`, desde la campana; `/invitaciones`
   lleva a ella): invitaciones recibidas y respuestas a las enviadas. `useNotifications` pide la
   primera tanda, la repite al volver y conserva lo ya cargado. Una respuesta se marca leída al
