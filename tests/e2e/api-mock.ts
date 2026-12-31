@@ -86,6 +86,29 @@ export async function mockApi(target: Page | BrowserContext, { signedIn = false,
           },
         ],
       });
+    } else if (path === "/api/families/f1/ai-usage") {
+      return route.fulfill({
+        json: { limit: 30, used: 1, remaining: 29, resetsAt: "2030-01-01T03:00:00Z" },
+      });
+    } else if (path === "/api/families/f1/suggestions") {
+      return route.fulfill({
+        json: [
+          {
+            id: "s1",
+            source: "TEXT",
+            type: "EXPENSE",
+            amount: { amount: 18500, currency: "CLP" },
+            categoryId: "c1",
+            tagId: null,
+            occurredOn: "2026-01-15T12:00:00Z",
+            title: "Farmacia",
+            rawInput: "gasté 18500 en la farmacia del barrio para los remedios",
+            confidence: 0.5,
+            expiresAt: "2030-01-01T03:00:00Z",
+            transfer: null,
+          },
+        ],
+      });
     } else if (path === "/api/families/f1/categories") {
       return route.fulfill({ json: categories });
     } else if (path === "/api/families/f1/items") {

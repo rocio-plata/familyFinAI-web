@@ -56,7 +56,7 @@ persistencia.
 - `src/app/`: arranque, rutas (`App.tsx`), disposición (`Layout`, `Header`, `Sidebar`) y la lista de
   secciones (`sections.tsx`), que define el orden del menú.
 - `src/features/<nombre>/`: una carpeta por funcionalidad. Hoy, `auth`, `account`, `categories`,
-  `payment-methods`, `movements`, `dashboard`, `family`, `notifications`, `budgets`, `reports` y páginas provisionales.
+  `payment-methods`, `movements`, `dashboard`, `family`, `notifications`, `budgets`, `reports`, `ai` y páginas provisionales.
 - `features/categories`: categorías y etiquetas de la familia activa (`/categorias/:categoryId?`, con
   `?tipo=ingresos`). Las reglas de `rules.ts` (orden, búsqueda, color de respaldo) son las de la app.
   Tras cada cambio se vuelve a pedir la lista; el orden se muestra antes de guardarlo y se deshace si
@@ -98,6 +98,10 @@ persistencia.
   movimientos de un monto y su detalle). Se calcula en la web con las reglas de la app (`rules.ts`),
   no con los reportes del backend: el mes, el comparado y un rango para el gráfico. Las filas y el
   detalle son los de «Movimientos».
+- `features/ai`: «IA» (`/ia`): cuota, texto para sugerir y sugerencias pendientes. La revisión usa
+  el formulario de «Movimientos» con su modo `review` (confirma la sugerencia en lugar de crear) y
+  está en la dirección (`?sugerencia=<id>`). Las transferencias sugeridas y las boletas se añaden en
+  las entregas 2 y 3 de `012-ai-entry`.
 - `features/notifications`: «Notificaciones» (`/notificaciones`, desde la campana; `/invitaciones`
   lleva a ella): invitaciones recibidas y respuestas a las enviadas. `useNotifications` pide la
   primera tanda, la repite al volver y conserva lo ya cargado. Una respuesta se marca leída al

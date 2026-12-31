@@ -1,4 +1,4 @@
-import { type FormEvent, type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, useId, useLayoutEffect, useRef, useState } from "react";
 import { texts } from "../i18n/es";
 import { useBackHandler } from "./back";
 import styles from "./FormDialog.module.css";
@@ -25,6 +25,8 @@ export function FormDialog(props: Props) {
   const { submitLabel = t.save, cancelLabel = texts.auth.cancel } = props;
   const ref = useRef<HTMLDialogElement>(null);
   const [discarding, setDiscarding] = useState(false);
+  // puede haber un diálogo sobre otro
+  const titleId = useId();
 
   // antes de quitarlo del documento, para que close() devuelva el foco
   useLayoutEffect(() => {
@@ -50,14 +52,14 @@ export function FormDialog(props: Props) {
     <dialog
       ref={ref}
       className={styles.dialog}
-      aria-labelledby="form-title"
+      aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault();
         if (discarding) setDiscarding(false);
         else leave();
       }}
     >
-      <h2 id="form-title">{discarding ? t.discardTitle : title}</h2>
+      <h2 id={titleId}>{discarding ? t.discardTitle : title}</h2>
       {discarding && (
         <div className={styles.actions}>
           <button type="button" className={styles.secondary} onClick={() => setDiscarding(false)}>
