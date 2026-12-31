@@ -1,11 +1,13 @@
 .page {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-md);
   max-width: 45rem;
 }
 
 .form {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-sm);
   justify-items: start;
 }
@@ -86,4 +88,33 @@
   min-width: 0;
   display: grid;
   overflow-wrap: anywhere;
+}
+
+.drop {
+  justify-self: stretch;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  border: 2px dashed var(--outline-variant);
+  border-radius: 12px;
+}
+
+.drop input {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  font: inherit;
+}
+
+.preview {
+  max-width: 100%;
+  max-height: 20rem;
+  border-radius: 8px;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
 }

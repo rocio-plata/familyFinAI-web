@@ -299,6 +299,20 @@ export const texts = {
       `Te quedan ${remaining} de ${limit} sugerencias hoy.`,
     renews: (when: string) => `Se renueva el ${when}.`,
     noQuota: "No te quedan sugerencias por hoy. Puedes registrar a mano.",
+    receiptForm: {
+      title: "Desde una boleta",
+      choose: "Elegir una imagen",
+      drop: "o arrástrala aquí, o pégala con Cmd o Ctrl + V",
+      preview: "Foto de la boleta",
+      preparing: "Preparando la imagen…",
+      send: "Sugerir desde la boleta",
+      remove: "Quitar imagen",
+      cannotOpen: "No pudimos abrir esa imagen. Prueba con una JPEG o PNG.",
+      unreadable: "No se pudo leer la boleta. Prueba con mejor luz y encuadre.",
+      unsupported: "Ese formato de imagen no se admite.",
+      privacy:
+        "La imagen se envía a un servicio externo de IA para leerla. No subas datos personales que no hagan falta.",
+    },
     review: {
       title: "Revisar sugerencia",
       badge: "Sugerido por IA",

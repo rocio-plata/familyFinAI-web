@@ -9,7 +9,13 @@ export function fakeApi(routes: Record<string, Reply[]>) {
   const calls: { path: string; body: unknown }[] = [];
   async function fetch(path: string, init?: RequestInit) {
     if (path === "/api/health") return new Response(JSON.stringify({ status: "ok" }));
-    calls.push({ path, body: init?.body ? JSON.parse(String(init.body)) : undefined });
+    const body =
+      init?.body instanceof FormData
+        ? init.body
+        : init?.body
+          ? JSON.parse(String(init.body))
+          : undefined;
+    calls.push({ path, body });
     // los datos de la persona que una prueba no configura se quedan cargando y no se registran
     if (!routes[path] && path.startsWith("/api/me/")) {
       calls.pop();
