@@ -102,3 +102,10 @@
 .options small {
   color: var(--on-surface-variant);
 }
+
+.see {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  color: var(--primary);
+}

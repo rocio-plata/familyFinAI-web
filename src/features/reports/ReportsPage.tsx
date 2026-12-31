@@ -1,5 +1,5 @@
 import { useContext, useEffect, useId, useRef } from "react";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { texts } from "../../shared/i18n/es";
 import { SubtitleContext } from "../../shared/ui/SubtitleContext";
 import { useFamilies } from "../account/FamiliesContext";
@@ -16,6 +16,7 @@ import {
   shiftMonth,
 } from "../movements/rules";
 import type { PaymentMethod } from "../payment-methods/types";
+import { Amount } from "./Amount";
 import { FilterPanel, PARAMS } from "./Filters";
 import styles from "./reports.module.css";
 import {
@@ -24,6 +25,8 @@ import {
   filterOptions,
   type Group,
   type Grouping,
+  keyOf,
+  matching,
   type Query,
   report,
   UNAVAILABLE,
@@ -79,6 +82,8 @@ function Reports({ familyId, currency }: { familyId: string; currency: string })
     GROUPINGS.find(({ param }) => param === (params.get("agrupar") ?? undefined))?.value ??
     "category";
   const isCurrent = month === currentMonth();
+  // «total» o la clave de un grupo: se están viendo sus movimientos
+  const seeing = params.get("ver") ?? undefined;
   const categories = useResource<Category[]>(
     `/api/families/${familyId}/categories?includeDeprecated=true`,
   );
@@ -140,47 +145,51 @@ function Reports({ familyId, currency }: { familyId: string; currency: string })
   );
 
   return (
-    <div className={styles.page}>
-      <div className={movementStyles.months}>
-        <button
-          type="button"
-          className={movementStyles.action}
-          aria-label={texts.movements.previous}
-          onClick={() => goTo(shiftMonth(month, -1))}
-        >
-          ‹
-        </button>
-        <h2 aria-live="polite">{monthLabel(month)}</h2>
-        <button
-          type="button"
-          className={movementStyles.action}
-          aria-label={texts.movements.next}
-          disabled={isCurrent}
-          onClick={() => goTo(shiftMonth(month, 1))}
-        >
-          ›
-        </button>
-        {!isCurrent && (
-          <button
-            type="button"
-            className={movementStyles.action}
-            onClick={() => goTo(currentMonth())}
-          >
-            {texts.movements.current}
-          </button>
-        )}
-      </div>
-      <fieldset className={styles.choices}>
-        <legend>{t.type}</legend>
-        {choice(t.types.EXPENSE, type === "EXPENSE", () => choose("EXPENSE"))}
-        {choice(t.types.INCOME, type === "INCOME", () => choose("INCOME"))}
-      </fieldset>
-      <fieldset className={styles.choices}>
-        <legend>{t.grouping}</legend>
-        {GROUPINGS.map(({ value, param }) =>
-          choice(t.groupings[value], grouping === value, () => change("agrupar", param)),
-        )}
-      </fieldset>
+    <div className={seeing ? undefined : styles.page}>
+      {!seeing && (
+        <>
+          <div className={movementStyles.months}>
+            <button
+              type="button"
+              className={movementStyles.action}
+              aria-label={texts.movements.previous}
+              onClick={() => goTo(shiftMonth(month, -1))}
+            >
+              ‹
+            </button>
+            <h2 aria-live="polite">{monthLabel(month)}</h2>
+            <button
+              type="button"
+              className={movementStyles.action}
+              aria-label={texts.movements.next}
+              disabled={isCurrent}
+              onClick={() => goTo(shiftMonth(month, 1))}
+            >
+              ›
+            </button>
+            {!isCurrent && (
+              <button
+                type="button"
+                className={movementStyles.action}
+                onClick={() => goTo(currentMonth())}
+              >
+                {texts.movements.current}
+              </button>
+            )}
+          </div>
+          <fieldset className={styles.choices}>
+            <legend>{t.type}</legend>
+            {choice(t.types.EXPENSE, type === "EXPENSE", () => choose("EXPENSE"))}
+            {choice(t.types.INCOME, type === "INCOME", () => choose("INCOME"))}
+          </fieldset>
+          <fieldset className={styles.choices}>
+            <legend>{t.grouping}</legend>
+            {GROUPINGS.map(({ value, param }) =>
+              choice(t.groupings[value], grouping === value, () => change("agrupar", param)),
+            )}
+          </fieldset>
+        </>
+      )}
       {/* otro mes empieza sin datos: nunca se muestran los del anterior */}
       <Month
         key={month}
@@ -189,6 +198,7 @@ function Reports({ familyId, currency }: { familyId: string; currency: string })
         currency={currency}
         query={{ type, grouping, filters }}
         onFilter={filter}
+        seeing={seeing}
         categories={categories}
         methods={methods}
       />
@@ -206,10 +216,12 @@ type MonthProps = {
   categories: Resource<Category[]>;
   methods: Resource<PaymentMethod[]>;
   onFilter: (next: Filters) => void;
+  seeing?: string;
 };
 
 function Month(props: MonthProps) {
-  const { familyId, month, currency, query, categories, methods, onFilter } = props;
+  const { familyId, month, currency, query, categories, methods, onFilter, seeing } = props;
+  const [params] = useSearchParams();
   const movements = useResource<Movement[]>(
     `/api/families/${familyId}/items?${new URLSearchParams(monthRange(month))}`,
   );
@@ -243,6 +255,36 @@ function Month(props: MonthProps) {
   const nameOf = (group: Group) =>
     group.name ?? (group.key === UNAVAILABLE ? t.unavailable : unnamed);
 
+  const see = (key: string) => {
+    const next = new URLSearchParams(params);
+    next.set("ver", key);
+    return { search: next.toString() };
+  };
+  const amountLink = (key: string, name: string, amount: number) => (
+    <Link to={see(key)} className={styles.see} aria-label={t.see(name, money(amount))}>
+      {money(amount)}
+    </Link>
+  );
+
+  if (seeing) {
+    const selected = matching(movements.data, { ...query, filters });
+    const shown =
+      seeing === "total"
+        ? selected
+        : selected.filter((one) => keyOf(one, query.grouping, catalog) === seeing);
+    const group = view.groups.find(({ key }) => key === seeing);
+    return (
+      <Amount
+        familyId={familyId}
+        currency={currency}
+        title={group ? nameOf(group) : seeing === "total" ? t.total : monthLabel(month)}
+        movements={shown}
+        categories={catalog.categories}
+        onChanged={movements.reload}
+      />
+    );
+  }
+
   return (
     <>
       {failed && <p role="status">{t.stale}</p>}
@@ -253,7 +295,9 @@ function Month(props: MonthProps) {
       />
       <p className={styles.total}>
         <span id={totalId}>{t.total}</span>
-        <output aria-labelledby={totalId}>{money(view.total)}</output>
+        <output aria-labelledby={totalId}>
+          {view.total ? amountLink("total", t.total, view.total) : money(view.total)}
+        </output>
       </p>
       {view.groups.length === 0 ? (
         <p>{view.filteredOut ? t.filteredOut : t.none[query.type]}</p>
@@ -275,7 +319,7 @@ function Month(props: MonthProps) {
                   {group.categoryName && <small> · {group.categoryName}</small>}
                   {group.archived && <small> · {t.archived}</small>}
                 </th>
-                <td>{money(group.amount)}</td>
+                <td>{amountLink(group.key, nameOf(group), group.amount)}</td>
                 <td>{percent.format(group.share)} %</td>
               </tr>
             ))}

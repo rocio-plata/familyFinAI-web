@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test } from "vitest";
 import { texts } from "../../shared/i18n/es";
@@ -133,5 +133,53 @@ describe("filtros", () => {
     expect(await rows()).toHaveLength(1);
     await click(t.types.INCOME);
     expect(router.state.location.search).toBe("?medio=ninguno&tipo=ingresos");
+  });
+});
+
+describe("movimientos de un monto", () => {
+  const item = "/api/families/f1/items/c1-750";
+  const detail = { [item]: [ok(movement("c1", 750))], "/api/families/f1/members": many(ok([])) };
+  const see = async (name: string, amount: number) =>
+    userEvent.click(await screen.findByRole("link", { name: t.see(name, clp(amount)) }));
+  const listed = async () =>
+    within(await screen.findByRole("region", { name: t.movements }))
+      .getAllByRole("listitem")
+      .map(text);
+
+  test("CA-05 lista los de un grupo, abre el detalle y atrás recupera cada paso", async () => {
+    const { router } = await open("/reportes?medio=ninguno", detail);
+    await see("Alimentación", 750);
+    expect(await listed()).toHaveLength(1);
+    await userEvent.click(screen.getByRole("link", { name: /c1/ }));
+    await screen.findByRole("heading", { level: 2, name: "c1" });
+    await router.navigate(-1);
+    await waitFor(() => expect(screen.queryByRole("heading", { level: 2, name: "c1" })).toBeNull());
+    await router.navigate(-1);
+    expect(await rows()).toHaveLength(2);
+    expect(router.state.location.search).toBe("?medio=ninguno");
+  });
+
+  test("CA-05 el total lista todo lo filtrado y se puede volver", async () => {
+    await open("/reportes", { "/api/families/f1/members": many(ok([])) });
+    await see(t.total, 1000);
+    expect(await listed()).toHaveLength(2);
+    await userEvent.click(screen.getByRole("link", { name: t.back }));
+    expect(await rows()).toHaveLength(2);
+  });
+
+  test("CA-09 al eliminar desde el detalle, sale de la lista y se dice", async () => {
+    await open("/reportes?ver=c1&item=c1-750", {
+      ...detail,
+      [items(month)]: [ok([movement("c1", 750)]), ok([])],
+      [item]: [ok(movement("c1", 750)), { status: 204 }],
+    });
+    await click(texts.movements.detail.delete);
+    await userEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: texts.movements.detail.delete,
+      }),
+    );
+    await screen.findByText(texts.movements.detail.deleted);
+    await screen.findByText(t.noneLeft);
   });
 });

@@ -8,7 +8,7 @@ Estados: `Pendiente` · `En curso` · `Bloqueada` · `Hecha`.
 | --- | --- | --- | --- | --- | --- |
 | T-01 | Consultar el mes: tipo, agrupación, total y grupos con porcentaje | — | CA-01 a CA-03 | Pruebas de reglas y componentes | Hecha |
 | T-02 | Filtros | T-01 | CA-04 | Pruebas de reglas y componentes | Hecha |
-| T-03 | Movimientos de un monto y su detalle | T-02 | CA-05 | Pruebas de componentes y backend local | Pendiente |
+| T-03 | Movimientos de un monto y su detalle | T-02 | CA-05 | Pruebas de componentes y backend local | Hecha |
 | T-04 | Comparación y gráfico | T-03 | CA-06, CA-07 | Pruebas de reglas, componentes y backend local | Pendiente |
 | T-05 | Navegador, documentación y PR | T-04 | Todos | Playwright, PR y sitio publicado | Pendiente |
 
@@ -19,3 +19,7 @@ Estados: `Pendiente` · `En curso` · `Bloqueada` · `Hecha`.
 - **T-02 (2026-12-30):** `npm run lint`, `npm run build`, `npm test` (315) y Playwright en Chrome y
   WebKit (118). Contra un backend local en memoria: filtrar por dos categorías. Las etiquetas, los
   medios de pago y lo archivado, solo con API simulada.
+- **T-03 (2026-12-30):** `npm run lint`, `npm run build`, `npm test` (318) y Playwright en Chrome y
+  WebKit (118). Contra un backend local en memoria: lista de un grupo, detalle y «atrás» hasta el
+  reporte, a 1280 y 360 px. Eliminar desde el detalle, solo con API simulada; editar desde aquí no
+  tiene prueba propia (es el mismo detalle de «Movimientos»).
