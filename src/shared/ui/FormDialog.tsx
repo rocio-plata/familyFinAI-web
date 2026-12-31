@@ -17,11 +17,13 @@ type Props = {
   onSubmit: () => void;
   onClose: () => void;
   children: ReactNode;
+  /** Algo para mirar mientras se rellena: al lado y, si no cabe, encima. */
+  aside?: ReactNode;
 };
 
 /** Formulario modal. Escape, «Cancelar» y atrás lo cierran. */
 export function FormDialog(props: Props) {
-  const { title, dirty, busy, error, onSubmit, onClose, children } = props;
+  const { title, dirty, busy, error, onSubmit, onClose, children, aside } = props;
   const { submitLabel = t.save, cancelLabel = texts.auth.cancel } = props;
   const ref = useRef<HTMLDialogElement>(null);
   const [discarding, setDiscarding] = useState(false);
@@ -51,7 +53,7 @@ export function FormDialog(props: Props) {
   return (
     <dialog
       ref={ref}
-      className={styles.dialog}
+      className={aside ? `${styles.dialog} ${styles.wide}` : styles.dialog}
       aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault();
@@ -68,6 +70,11 @@ export function FormDialog(props: Props) {
           <button type="button" className={styles.primary} onClick={onClose}>
             {t.discard}
           </button>
+        </div>
+      )}
+      {aside && (
+        <div className={styles.aside} hidden={discarding}>
+          {aside}
         </div>
       )}
       {/* oculto y no desmontado, para conservar lo escrito */}

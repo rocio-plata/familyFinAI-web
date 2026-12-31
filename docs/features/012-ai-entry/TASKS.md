@@ -9,10 +9,10 @@ Estados: `Pendiente` · `En curso` · `Bloqueada` · `Hecha`.
 | **Entrega 1: texto y pendientes** | | | | | |
 | T-01 | «IA»: cuota, texto, pedir la sugerencia y lista de pendientes con descarte | — | CA-01, CA-04, CA-05 | Pruebas de reglas y componentes | Hecha |
 | T-02 | Revisar en el formulario de movimiento, confirmar, descartar y enlace a la sugerencia | T-01 | CA-02 a CA-05 | Componentes y backend local | Hecha |
-| T-03 | Navegador, documentación y PR | T-02 | CA-01 a CA-05 | Playwright, PR y sitio publicado | En curso |
+| T-03 | Navegador, documentación y PR | T-02 | CA-01 a CA-05 | Playwright, PR y sitio publicado | Hecha |
 | **Entrega 2: boleta** | | | | | |
-| T-04 | Elegir, arrastrar y pegar; preparar la imagen; enviarla; cabecera de contenido | T-03 | CA-06, CA-07 | Componentes y navegador real | Pendiente |
-| T-05 | Revisión con la imagen al lado, navegador y PR | T-04 | CA-08 | Componentes, Playwright, PR y sitio publicado | Pendiente |
+| T-04 | Elegir, arrastrar y pegar; preparar la imagen; enviarla; cabecera de contenido | T-03 | CA-06, CA-07 | Componentes y navegador real | Hecha |
+| T-05 | Revisión con la imagen al lado, navegador y PR | T-04 | CA-08 | Componentes, Playwright, PR y sitio publicado | En curso |
 | **Entrega 3: transferencias** | | | | | |
 | T-06 | Revisar como transferencia, cambiar de tipo y categoría de la otra familia | T-05 | CA-09 | Componentes y backend local | Pendiente |
 | T-07 | Navegador, documentación y PR | T-06 | Todos | Playwright, PR y sitio publicado | Pendiente |
@@ -32,3 +32,15 @@ Estados: `Pendiente` · `En curso` · `Bloqueada` · `Hecha`.
   WebKit (126, con accesibilidad y 360 px en claro y oscuro) y `npm audit --omit=dev` sin
   vulnerabilidades. Pendiente: verificar en el sitio publicado, con la IA real. El lector de pantalla
   no se probó.
+- **T-03 (2026-12-30):** PR 19 mergeado; la usuaria probó la entrega 1 en el sitio publicado y funciona.
+- **T-04 (2026-12-30):** `npm run lint`, `npm run build`, `npm test` (348) y Playwright en Chrome y
+  WebKit (128). En navegador real: una foto con metadatos sale girada, reducida, como `receipt.jpg` y
+  sin nada del original (Safari añade su bloque técnico con el tamaño), y la política de contenido
+  deja ver la vista previa. Contra un backend local en memoria con IA simulada: subir, ver, sugerir y
+  dejar pendiente, a 1280 y 360 px. Arrastrar y pegar, solo en pruebas de componentes. HEIC, sin
+  probar.
+- **T-05 (2026-12-30):** `npm run lint`, `npm run build`, `npm test` (350), Playwright en Chrome y
+  WebKit (132, con la revisión y su foto a 360 y 1280 px) y `npm audit --omit=dev` sin
+  vulnerabilidades. Contra un backend local en memoria con IA simulada: la foto al lado en ancho y
+  encima en estrecho. Pendiente: verificar en el sitio publicado, con la IA real y las cabeceras de
+  Render. HEIC y el lector de pantalla no se probaron.

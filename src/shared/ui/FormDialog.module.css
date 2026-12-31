@@ -91,3 +91,31 @@
   margin: 0;
   color: var(--error);
 }
+
+.wide .aside {
+  margin-bottom: var(--space-md);
+}
+
+@media (min-width: 900px) {
+  .wide {
+    width: min(56rem, calc(100vw - 2 * var(--space-md)));
+  }
+
+  .wide[open] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 28rem);
+    column-gap: var(--space-lg);
+    align-content: start;
+  }
+
+  .wide > h2 {
+    grid-column: 1 / -1;
+  }
+
+  .wide .aside {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    margin: 0;
+  }
+}

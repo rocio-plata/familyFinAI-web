@@ -11,6 +11,7 @@ import movementStyles from "../movements/movements.module.css";
 import { NewMovement } from "../movements/NewMovement";
 import styles from "./ai.module.css";
 import { DiscardDialog } from "./DiscardDialog";
+import { type Image, Receipt } from "./Receipt";
 import { Review } from "./Review";
 import { MAX_TEXT, pendingOf, type Suggestion, timeLeft, type Usage } from "./rules";
 
@@ -45,8 +46,12 @@ function Assistant({ familyId, currency }: { familyId: string; currency: string 
   const usage = useResource<Usage>(`${base}/ai-usage`);
   const suggestions = useResource<Suggestion[]>(`${base}/suggestions`);
   const [text, setText] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<{ message: string; retry: boolean }>();
+  // qué se está enviando: una sola sugerencia a la vez
+  const [sending, setSending] = useState<"text" | "receipt">();
+  const [image, setImage] = useState<Image>();
+  // de qué sugerencia es la imagen cargada
+  const [imageFor, setImageFor] = useState<string>();
+  const [error, setError] = useState<{ message: string; retry?: () => void }>();
   const [notice, setNotice] = useState<string>();
   const [discarding, setDiscarding] = useState<string>();
   const mounted = useRef(true);
@@ -85,8 +90,13 @@ function Assistant({ familyId, currency }: { familyId: string; currency: string 
     };
   }, []);
 
-  // recargar o cerrar perdería lo escrito
-  const unsent = !!text.trim();
+  const url = image?.url;
+  useEffect(() => {
+    if (url) return () => URL.revokeObjectURL(url);
+  }, [url]);
+
+  // recargar o cerrar perdería lo escrito o la imagen
+  const unsent = !!text.trim() || !!image;
   useEffect(() => {
     if (!unsent) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
@@ -96,38 +106,59 @@ function Assistant({ familyId, currency }: { familyId: string; currency: string 
 
   const exhausted = usage.data?.remaining === 0;
   const tooLong = text.length > MAX_TEXT;
-  const ready = unsent && !tooLong && !exhausted && !busy;
+  const free = !exhausted && !sending;
+  const ready = !!text.trim() && !tooLong && free;
   const reload = () => {
     usage.reload();
     suggestions.reload();
   };
 
-  async function suggest() {
-    setBusy(true);
+  async function ask(
+    kind: "text" | "receipt",
+    body: unknown,
+    after: (created: Suggestion) => void,
+  ) {
+    setSending(kind);
     setError(undefined);
     setNotice(undefined);
     try {
-      const created = (await session.request(`${base}/suggestions/text`, {
+      const created = (await session.request(`${base}/suggestions/${kind}`, {
         method: "POST",
-        body: { rawText: text.trim() },
+        body,
       })) as Suggestion;
       if (!mounted.current) return;
-      setText("");
+      after(created);
       setOpened(created);
       show(created.id);
       reload();
     } catch (failure) {
       if (!mounted.current) return;
       const code = errorCode(failure);
+      const known = [
+        [".UNPARSEABLE_TEXT", t.unparseable],
+        [".UNREADABLE_RECEIPT", t.receiptForm.unreadable],
+        [".UNSUPPORTED_IMAGE_TYPE", t.receiptForm.unsupported],
+      ].find(([end]) => code.endsWith(end as string));
       if (code.endsWith(".USAGE_LIMIT_EXCEEDED")) usage.reload();
-      else if (code.endsWith(".UNPARSEABLE_TEXT")) {
-        setError({ message: t.unparseable, retry: false });
+      else if (known) {
+        setError({ message: known[1] as string });
         usage.reload();
-      } else setError({ message: problemText(failure), retry: true });
+      } else {
+        setError({ message: problemText(failure), retry: () => void ask(kind, body, after) });
+      }
     } finally {
-      if (mounted.current) setBusy(false);
+      if (mounted.current) setSending(undefined);
     }
   }
+
+  const suggest = () => ask("text", { rawText: text.trim() }, () => setText(""));
+  const suggestFromReceipt = () => {
+    if (!image) return;
+    const form = new FormData();
+    form.append("file", image.blob, "receipt.jpg");
+    // la imagen se conserva: si se cierra o descarta la revisión, sigue ahí
+    void ask("receipt", form, (created) => setImageFor(created.id));
+  };
 
   const familyName = (other: string | null) =>
     families.find((one) => one.familyId === other)?.name ?? t.otherFamily;
@@ -172,9 +203,20 @@ function Assistant({ familyId, currency }: { familyId: string; currency: string 
           {t.privacy}
         </p>
         <button type="submit" className={movementStyles.create} disabled={!ready}>
-          {busy ? t.suggesting : t.suggest}
+          {sending === "text" ? t.suggesting : t.suggest}
         </button>
       </form>
+
+      <Receipt
+        image={image}
+        onImage={(next) => {
+          setImage(next);
+          setImageFor(undefined);
+        }}
+        sending={sending === "receipt"}
+        canSend={free}
+        onSend={suggestFromReceipt}
+      />
 
       {usage.data && (
         <p>
@@ -197,7 +239,7 @@ function Assistant({ familyId, currency }: { familyId: string; currency: string 
         <div role="alert">
           <p>{error.message}</p>
           {error.retry && (
-            <button type="button" className={movementStyles.action} onClick={suggest}>
+            <button type="button" className={movementStyles.action} onClick={error.retry}>
               {texts.auth.retry}
             </button>
           )}
@@ -265,8 +307,13 @@ function Assistant({ familyId, currency }: { familyId: string; currency: string 
           familyId={familyId}
           currency={currency}
           suggestion={reviewing}
+          imageUrl={imageFor === reviewing.id ? image?.url : undefined}
           onClose={() => finish()}
-          onSaved={() => finish(t.saved)}
+          onSaved={() => {
+            // la boleta ya es un movimiento
+            if (imageFor === reviewing.id) setImage(undefined);
+            finish(t.saved);
+          }}
           onDiscarded={() => finish()}
           onGone={() => finish(t.gone)}
         />

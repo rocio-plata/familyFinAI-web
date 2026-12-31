@@ -38,7 +38,9 @@ export async function apiRequest(
   { method = "GET", body, accessToken, onSlow }: RequestOptions = {},
 ): Promise<unknown> {
   const headers: Record<string, string> = { "X-FamilyFin-Web": "1" };
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  // un archivo va como formulario y el navegador pone su tipo
+  const form = body instanceof FormData;
+  if (body !== undefined && !form) headers["Content-Type"] = "application/json";
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
 
   const abort = new AbortController();
@@ -51,7 +53,7 @@ export async function apiRequest(
     const response = await fetch(path, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: form ? body : body === undefined ? undefined : JSON.stringify(body),
       signal: abort.signal,
       credentials: "same-origin",
     });

@@ -90,6 +90,24 @@ export async function mockApi(target: Page | BrowserContext, { signedIn = false,
       return route.fulfill({
         json: { limit: 30, used: 1, remaining: 29, resetsAt: "2030-01-01T03:00:00Z" },
       });
+    } else if (path === "/api/families/f1/suggestions/receipt") {
+      return route.fulfill({
+        status: 201,
+        json: {
+          id: "r1",
+          source: "RECEIPT",
+          type: "EXPENSE",
+          amount: { amount: 4200, currency: "CLP" },
+          categoryId: null,
+          tagId: null,
+          occurredOn: "2026-01-15T12:00:00Z",
+          title: "Feria",
+          merchantName: "Feria",
+          confidence: 0.5,
+          expiresAt: "2030-01-01T03:00:00Z",
+          transfer: null,
+        },
+      });
     } else if (path === "/api/families/f1/suggestions") {
       return route.fulfill({
         json: [
