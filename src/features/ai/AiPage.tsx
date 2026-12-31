@@ -1,7 +1,238 @@
-// src/features/ai/AiPage.tsx
+import { useContext, useEffect, useId, useRef, useState } from "react";
+import { errorCode, problemText } from "../../shared/errors";
 import { texts } from "../../shared/i18n/es";
-import { PlaceholderPage } from "../../shared/ui/PlaceholderPage";
+import { SubtitleContext } from "../../shared/ui/SubtitleContext";
+import { useFamilies } from "../account/FamiliesContext";
+import { useResource } from "../account/useResource";
+import { useSession } from "../auth/SessionContext";
+import { formatMoney } from "../movements/money";
+import movementStyles from "../movements/movements.module.css";
+import { NewMovement } from "../movements/NewMovement";
+import styles from "./ai.module.css";
+import { DiscardDialog } from "./DiscardDialog";
+import { MAX_TEXT, pendingOf, type Suggestion, timeLeft, type Usage } from "./rules";
+
+const t = texts.ai;
+
+const when = new Intl.DateTimeFormat("es", { dateStyle: "long", timeStyle: "short" });
 
 export function AiPage() {
-  return <PlaceholderPage title={texts.sections.ai} />;
+  const { active } = useFamilies();
+  const subtitle = useContext(SubtitleContext);
+
+  return (
+    <>
+      <h1>{texts.sections.ai}</h1>
+      {subtitle && <p>{subtitle}</p>}
+      {/* otra familia empieza sin lo escrito */}
+      {active && (
+        <Assistant
+          key={active.familyId}
+          familyId={active.familyId}
+          currency={active.defaultCurrency ?? "CLP"}
+        />
+      )}
+    </>
+  );
+}
+
+function Assistant({ familyId, currency }: { familyId: string; currency: string }) {
+  const { session } = useSession();
+  const { families = [] } = useFamilies();
+  const base = `/api/families/${familyId}`;
+  const usage = useResource<Usage>(`${base}/ai-usage`);
+  const suggestions = useResource<Suggestion[]>(`${base}/suggestions`);
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<{ message: string; retry: boolean }>();
+  const [notice, setNotice] = useState<string>();
+  const [discarding, setDiscarding] = useState<string>();
+  const mounted = useRef(true);
+  const id = useId();
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  // recargar o cerrar perdería lo escrito
+  const unsent = !!text.trim();
+  useEffect(() => {
+    if (!unsent) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [unsent]);
+
+  const exhausted = usage.data?.remaining === 0;
+  const tooLong = text.length > MAX_TEXT;
+  const ready = unsent && !tooLong && !exhausted && !busy;
+  const reload = () => {
+    usage.reload();
+    suggestions.reload();
+  };
+
+  async function suggest() {
+    setBusy(true);
+    setError(undefined);
+    setNotice(undefined);
+    try {
+      await session.request(`${base}/suggestions/text`, {
+        method: "POST",
+        body: { rawText: text.trim() },
+      });
+      if (!mounted.current) return;
+      setText("");
+      setNotice(t.suggested);
+      reload();
+    } catch (failure) {
+      if (!mounted.current) return;
+      const code = errorCode(failure);
+      if (code.endsWith(".USAGE_LIMIT_EXCEEDED")) usage.reload();
+      else if (code.endsWith(".UNPARSEABLE_TEXT")) {
+        setError({ message: t.unparseable, retry: false });
+        usage.reload();
+      } else setError({ message: problemText(failure), retry: true });
+    } finally {
+      if (mounted.current) setBusy(false);
+    }
+  }
+
+  const familyName = (other: string | null) =>
+    families.find((one) => one.familyId === other)?.name ?? t.otherFamily;
+  const nameOf = ({ transfer, merchantName, rawInput, title }: Suggestion) => {
+    if (transfer) {
+      const label = transfer.direction === "OUT" ? t.transferTo : t.transferFrom;
+      return label(familyName(transfer.counterpartFamilyId));
+    }
+    return merchantName ? t.receipt(merchantName) : (rawInput ?? title ?? "");
+  };
+  const pending = suggestions.data && pendingOf(suggestions.data);
+
+  return (
+    <div className={styles.page}>
+      <form
+        className={styles.form}
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (ready) void suggest();
+        }}
+      >
+        <label htmlFor={id}>{t.text}</label>
+        <textarea
+          id={id}
+          rows={3}
+          value={text}
+          placeholder={t.example}
+          aria-invalid={tooLong}
+          aria-describedby={`${id}-count ${id}-privacy`}
+          onChange={(event) => setText(event.target.value)}
+        />
+        <p id={`${id}-count`} className={styles.hint}>
+          {t.count(text.length)}
+          {tooLong && (
+            <>
+              {" · "}
+              <strong>{t.tooLong}</strong>
+            </>
+          )}
+        </p>
+        <p id={`${id}-privacy`} className={styles.hint}>
+          {t.privacy}
+        </p>
+        <button type="submit" className={movementStyles.create} disabled={!ready}>
+          {busy ? t.suggesting : t.suggest}
+        </button>
+      </form>
+
+      {usage.data && (
+        <p>
+          {t.usage(usage.data.remaining, usage.data.limit)}{" "}
+          {t.renews(when.format(new Date(usage.data.resetsAt)))}
+        </p>
+      )}
+      {exhausted && (
+        <div className={styles.form}>
+          <p>{t.noQuota}</p>
+          <NewMovement
+            familyId={familyId}
+            currency={currency}
+            onSaved={() => setNotice(t.saved)}
+            onStale={() => {}}
+          />
+        </div>
+      )}
+      {error && (
+        <div role="alert">
+          <p>{error.message}</p>
+          {error.retry && (
+            <button type="button" className={movementStyles.action} onClick={suggest}>
+              {texts.auth.retry}
+            </button>
+          )}
+        </div>
+      )}
+      {notice && <p role="status">{notice}</p>}
+
+      <section className={styles.form}>
+        <h2 id={`${id}-pending`}>{t.pending}</h2>
+        {!pending ? (
+          suggestions.failed ? (
+            <div role="alert">
+              <p>{t.loadError}</p>
+              <button type="button" className={movementStyles.action} onClick={suggestions.reload}>
+                {texts.auth.retry}
+              </button>
+            </div>
+          ) : (
+            <p role="status">{t.loading}</p>
+          )
+        ) : pending.length === 0 ? (
+          <p>{t.none}</p>
+        ) : (
+          <ul className={styles.list} aria-labelledby={`${id}-pending`}>
+            {pending.map((one) => (
+              <li key={one.id} aria-label={nameOf(one)}>
+                <span className={styles.name}>
+                  <strong>{nameOf(one)}</strong>
+                  <small>{t.expires(timeLeft(one.expiresAt))}</small>
+                </span>
+                <span>{formatMoney(one.amount.amount, one.amount.currency)}</span>
+                <button
+                  type="button"
+                  className={movementStyles.action}
+                  aria-label={t.discardOf(nameOf(one))}
+                  onClick={(event) => {
+                    event.currentTarget.focus();
+                    setDiscarding(one.id);
+                  }}
+                >
+                  {t.discard}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {discarding && (
+        <DiscardDialog
+          path={`${base}/suggestions/${discarding}`}
+          onClose={() => setDiscarding(undefined)}
+          onDone={() => {
+            setDiscarding(undefined);
+            setNotice(undefined);
+            suggestions.reload();
+          }}
+          onGone={() => {
+            setDiscarding(undefined);
+            setNotice(t.gone);
+            suggestions.reload();
+          }}
+        />
+      )}
+    </div>
+  );
 }
