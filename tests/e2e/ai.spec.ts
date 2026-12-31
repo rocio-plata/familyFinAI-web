@@ -28,3 +28,41 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expect(page.getByRole("list", { name: t.pending })).toBeVisible();
   });
 }
+
+test("la transferencia sugerida se revisa sin fallos de accesibilidad ni desbordes a 360 px", async ({
+  page,
+  context,
+}) => {
+  await mockApi(context, { signedIn: true });
+  // sobre la API simulada: una pendiente que es transferencia a la otra familia
+  await page.route("**/api/families/f1/suggestions", (route) =>
+    route.fulfill({
+      json: [
+        {
+          id: "s2",
+          source: "TEXT",
+          type: "EXPENSE",
+          amount: { amount: 50000, currency: "CLP" },
+          categoryId: null,
+          tagId: null,
+          occurredOn: "2026-01-15T12:00:00Z",
+          title: "Arriendo",
+          rawInput: "pasé 50 mil a Familia Dos",
+          confidence: 0.9,
+          expiresAt: "2030-01-01T03:00:00Z",
+          transfer: { direction: "OUT", counterpartFamilyId: "f2", issue: null },
+        },
+      ],
+    }),
+  );
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/ia");
+  await page.getByRole("link", { name: t.transferTo("Familia Dos") }).click();
+
+  const dialog = page.getByRole("dialog", { name: t.review.title });
+  await expect(
+    dialog.getByRole("group", { name: texts.movements.transfer.into("Familia Dos") }),
+  ).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  expect(await dialog.evaluate((one) => one.scrollWidth - one.clientWidth)).toBe(0);
+});

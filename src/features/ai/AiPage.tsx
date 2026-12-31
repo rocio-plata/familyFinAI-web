@@ -64,7 +64,7 @@ function Assistant({ familyId, currency }: { familyId: string; currency: string 
   const found =
     suggestions.data?.find((one) => one.id === openId) ??
     (opened?.id === openId ? opened : undefined);
-  if (found && !found.transfer && opened?.id !== found.id) setOpened(found);
+  if (found && opened?.id !== found.id) setOpened(found);
   // se conserva aunque desaparezca de la lista: al confirmar se sabrá por qué
   const reviewing = opened && opened.id === openId ? opened : undefined;
 
@@ -80,7 +80,7 @@ function Assistant({ familyId, currency }: { familyId: string; currency: string 
   useEffect(() => {
     if (!missing) return;
     show();
-    setNotice(found?.transfer ? t.review.transferLater : t.gone);
+    setNotice(t.gone);
   }, [missing]);
 
   useEffect(() => {
@@ -151,7 +151,11 @@ function Assistant({ familyId, currency }: { familyId: string; currency: string 
     }
   }
 
-  const suggest = () => ask("text", { rawText: text.trim() }, () => setText(""));
+  const suggest = () => {
+    // con otra familia, la IA puede proponer una transferencia
+    const body = { rawText: text.trim(), ...(families.length > 1 && { supportsTransfers: true }) };
+    return ask("text", body, () => setText(""));
+  };
   const suggestFromReceipt = () => {
     if (!image) return;
     const form = new FormData();
@@ -201,6 +205,7 @@ function Assistant({ familyId, currency }: { familyId: string; currency: string 
         </p>
         <p id={`${id}-privacy`} className={styles.hint}>
           {t.privacy}
+          {families.length > 1 && ` ${t.privacyFamilies}`}
         </p>
         <button type="submit" className={movementStyles.create} disabled={!ready}>
           {sending === "text" ? t.suggesting : t.suggest}
@@ -267,20 +272,13 @@ function Assistant({ familyId, currency }: { familyId: string; currency: string 
             {pending.map((one) => (
               <li key={one.id} aria-label={nameOf(one)}>
                 <span className={styles.name}>
-                  {one.transfer ? (
-                    <>
-                      <strong>{nameOf(one)}</strong>
-                      <small>{t.review.transferLater}</small>
-                    </>
-                  ) : (
-                    <Link
-                      to={{ search: `sugerencia=${one.id}` }}
-                      replace
-                      onClick={() => setNotice(undefined)}
-                    >
-                      {nameOf(one)}
-                    </Link>
-                  )}
+                  <Link
+                    to={{ search: `sugerencia=${one.id}` }}
+                    replace
+                    onClick={() => setNotice(undefined)}
+                  >
+                    {nameOf(one)}
+                  </Link>
                   <small>{t.expires(timeLeft(one.expiresAt))}</small>
                 </span>
                 <span>{formatMoney(one.amount.amount, one.amount.currency)}</span>
@@ -309,10 +307,10 @@ function Assistant({ familyId, currency }: { familyId: string; currency: string 
           suggestion={reviewing}
           imageUrl={imageFor === reviewing.id ? image?.url : undefined}
           onClose={() => finish()}
-          onSaved={() => {
+          onSaved={(transfer) => {
             // la boleta ya es un movimiento
             if (imageFor === reviewing.id) setImage(undefined);
-            finish(t.saved);
+            finish(transfer ? texts.movements.transfer.saved : t.saved);
           }}
           onDiscarded={() => finish()}
           onGone={() => finish(t.gone)}
