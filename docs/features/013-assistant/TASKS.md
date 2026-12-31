@@ -11,7 +11,7 @@ Estados: `Pendiente` · `En curso` · `Bloqueada` · `Hecha`.
 | T-02 | «Lo destacado del mes» en «IA» | T-01 | CA-01, CA-03, CA-04 | Componentes y backend local | Hecha |
 | T-03 | Navegador, documentación y PR | T-02 | CA-01 a CA-04 | Playwright, PR y sitio publicado | En curso |
 | **Entrega 2: Asistente** | | | | | |
-| T-04 | Chat: ruta, preguntar, cifras, cuota, ejemplos y errores | T-03 | CA-05, CA-06, CA-08, CA-09 | Componentes y backend local | Pendiente |
+| T-04 | Chat: ruta, preguntar, cifras, cuota, ejemplos y errores | T-03 | CA-05, CA-06, CA-08, CA-09 | Componentes y backend local | Hecha |
 | T-05 | Contexto, conversación conservada y «Nueva conversación» | T-04 | CA-07, CA-10 | Componentes y backend local | Pendiente |
 | T-06 | Navegador, documentación y PR | T-05 | Todos | Playwright, PR y sitio publicado | Pendiente |
 
@@ -25,3 +25,8 @@ Estados: `Pendiente` · `En curso` · `Bloqueada` · `Hecha`.
 - **T-03 (2026-12-31):** `npm run lint`, `npm run build`, `npm test` (378), Playwright en Chrome y
   WebKit (138, con los destacados a 360 y 1280 px) y `npm audit --omit=dev` sin vulnerabilidades.
   Pendiente: verificar en el sitio publicado. El lector de pantalla no se probó.
+- **T-04 (2026-12-31):** `npm run lint`, `npm run build`, `npm test` (385) y Playwright en Chrome y
+  WebKit (138). Contra un backend local en memoria con el asistente simulado: un ejemplo, una
+  respuesta con sus cifras, una sin datos y la cuota, a 1280 y 360 px. Cuota agotada y servicio
+  caído, solo con API simulada. Todavía no se envían los turnos anteriores (T-05). Empezada antes de
+  verificar la entrega 1 en el sitio publicado.
