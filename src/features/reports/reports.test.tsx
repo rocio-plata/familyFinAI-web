@@ -105,3 +105,33 @@ describe("reporte del mes", () => {
     expect(await rows()).toHaveLength(1);
   });
 });
+
+describe("filtros", () => {
+  const check = async (group: string, name: string) =>
+    userEvent.click(
+      within(await screen.findByRole("group", { name: group })).getByRole("checkbox", { name }),
+    );
+
+  test("CA-04 acota total y grupos, lo muestra y se puede quitar", async () => {
+    const { router } = await open();
+    await check(t.filters.categories, "Ocio");
+    expect(await rows()).toEqual([`Ocio${clp(250)}100,0 %`]);
+    expect(router.state.location.search).toBe("?categoria=c2");
+    await click(t.removeFilter("Ocio"));
+    expect(await rows()).toHaveLength(2);
+  });
+
+  test("CA-04 sin coincidencias lo dice y ofrece quitarlos", async () => {
+    await open("/reportes?categoria=c1&medio=m1");
+    await screen.findByText(t.filteredOut);
+    await click(t.clear);
+    expect(await rows()).toHaveLength(2);
+  });
+
+  test("al cambiar de tipo conserva solo el medio de pago; lo que no existe se ignora", async () => {
+    const { router } = await open("/reportes?categoria=c1&categoria=nada&medio=ninguno");
+    expect(await rows()).toHaveLength(1);
+    await click(t.types.INCOME);
+    expect(router.state.location.search).toBe("?medio=ninguno&tipo=ingresos");
+  });
+});

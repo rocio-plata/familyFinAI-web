@@ -52,3 +52,53 @@
   color: var(--on-surface-variant);
   font-weight: 400;
 }
+
+.filters {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.active {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.boxes {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.box {
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+/* todo a la vista, sin una barra de desplazamiento que podría no verse */
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-lg);
+}
+
+.options label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: 48px;
+  overflow-wrap: anywhere;
+}
+
+.options input {
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--primary);
+}
+
+.options small {
+  color: var(--on-surface-variant);
+}

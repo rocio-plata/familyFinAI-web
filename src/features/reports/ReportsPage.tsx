@@ -16,8 +16,18 @@ import {
   shiftMonth,
 } from "../movements/rules";
 import type { PaymentMethod } from "../payment-methods/types";
+import { FilterPanel, PARAMS } from "./Filters";
 import styles from "./reports.module.css";
-import { type Group, type Grouping, type Query, report, UNAVAILABLE } from "./rules";
+import {
+  existing,
+  type Filters,
+  filterOptions,
+  type Group,
+  type Grouping,
+  type Query,
+  report,
+  UNAVAILABLE,
+} from "./rules";
 
 const t = texts.reports;
 
@@ -85,6 +95,36 @@ function Reports({ familyId, currency }: { familyId: string; currency: string })
       },
       { replace: true },
     );
+  const filters: Filters = {
+    categories: params.getAll(PARAMS.categories),
+    tags: params.getAll(PARAMS.tags),
+    methods: params.getAll(PARAMS.methods),
+  };
+  const filter = (next: Filters) =>
+    setParams(
+      (current) => {
+        for (const [kind, name] of Object.entries(PARAMS)) {
+          current.delete(name);
+          for (const id of next[kind as keyof Filters]) current.append(name, id);
+        }
+        return current;
+      },
+      // al momento: si no, la casilla vuelve a su estado anterior hasta que cambia la dirección
+      { replace: true, flushSync: true },
+    );
+  // las categorías y etiquetas son de un tipo; el medio de pago vale para los dos
+  const choose = (next: CategoryType) =>
+    setParams(
+      (current) => {
+        if (next === type) return current;
+        current.delete(PARAMS.categories);
+        current.delete(PARAMS.tags);
+        if (next === "INCOME") current.set("tipo", "ingresos");
+        else current.delete("tipo");
+        return current;
+      },
+      { replace: true },
+    );
   const goTo = (next: string) => change("mes", next === currentMonth() ? undefined : next);
 
   const choice = (label: string, pressed: boolean, choose: () => void) => (
@@ -132,8 +172,8 @@ function Reports({ familyId, currency }: { familyId: string; currency: string })
       </div>
       <fieldset className={styles.choices}>
         <legend>{t.type}</legend>
-        {choice(t.types.EXPENSE, type === "EXPENSE", () => change("tipo"))}
-        {choice(t.types.INCOME, type === "INCOME", () => change("tipo", "ingresos"))}
+        {choice(t.types.EXPENSE, type === "EXPENSE", () => choose("EXPENSE"))}
+        {choice(t.types.INCOME, type === "INCOME", () => choose("INCOME"))}
       </fieldset>
       <fieldset className={styles.choices}>
         <legend>{t.grouping}</legend>
@@ -147,7 +187,8 @@ function Reports({ familyId, currency }: { familyId: string; currency: string })
         familyId={familyId}
         month={month}
         currency={currency}
-        query={{ type, grouping }}
+        query={{ type, grouping, filters }}
+        onFilter={filter}
         categories={categories}
         methods={methods}
       />
@@ -164,9 +205,11 @@ type MonthProps = {
   query: Query;
   categories: Resource<Category[]>;
   methods: Resource<PaymentMethod[]>;
+  onFilter: (next: Filters) => void;
 };
 
-function Month({ familyId, month, currency, query, categories, methods }: MonthProps) {
+function Month(props: MonthProps) {
+  const { familyId, month, currency, query, categories, methods, onFilter } = props;
   const movements = useResource<Movement[]>(
     `/api/families/${familyId}/items?${new URLSearchParams(monthRange(month))}`,
   );
@@ -191,7 +234,8 @@ function Month({ familyId, month, currency, query, categories, methods }: MonthP
   }
 
   const catalog = { categories: categories.data, methods: methods.data };
-  const view = report(movements.data, catalog, query, currency);
+  const filters = existing(query.filters, catalog);
+  const view = report(movements.data, catalog, { ...query, filters }, currency);
   if (!view) return <p role="alert">{t.mixed}</p>;
 
   const money = (amount: number) => formatMoney(amount, currency);
@@ -202,12 +246,17 @@ function Month({ familyId, month, currency, query, categories, methods }: MonthP
   return (
     <>
       {failed && <p role="status">{t.stale}</p>}
+      <FilterPanel
+        filters={filters}
+        options={filterOptions(query.type, filters, catalog, movements.data)}
+        onChange={onFilter}
+      />
       <p className={styles.total}>
         <span id={totalId}>{t.total}</span>
         <output aria-labelledby={totalId}>{money(view.total)}</output>
       </p>
       {view.groups.length === 0 ? (
-        <p>{t.none[query.type]}</p>
+        <p>{view.filteredOut ? t.filteredOut : t.none[query.type]}</p>
       ) : (
         <table className={styles.table}>
           <caption className={movementStyles.hidden}>{t.table}</caption>
