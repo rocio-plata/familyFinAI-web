@@ -56,7 +56,7 @@ persistencia.
 - `src/app/`: arranque, rutas (`App.tsx`), disposición (`Layout`, `Header`, `Sidebar`) y la lista de
   secciones (`sections.tsx`), que define el orden del menú.
 - `src/features/<nombre>/`: una carpeta por funcionalidad. Hoy, `auth`, `account`, `categories`,
-  `payment-methods`, `movements`, `dashboard`, `family`, `notifications`, `budgets` y páginas provisionales.
+  `payment-methods`, `movements`, `dashboard`, `family`, `notifications`, `budgets`, `reports` y páginas provisionales.
 - `features/categories`: categorías y etiquetas de la familia activa (`/categorias/:categoryId?`, con
   `?tipo=ingresos`). Las reglas de `rules.ts` (orden, búsqueda, color de respaldo) son las de la app.
   Tras cada cambio se vuelve a pedir la lista; el orden se muestra antes de guardarlo y se deshace si
@@ -93,6 +93,11 @@ persistencia.
   la app (filas, estados, «Sin presupuesto», resumen y meses): lo gastado se calcula en la web con
   los movimientos del mes. Solo se cambian el mes actual y los 12 siguientes; el backend no lo
   impide, así que la web lo comprueba al mostrar y otra vez al guardar, quitar y copiar.
+- `features/reports`: «Reportes» (`/reportes`), con toda la selección en la dirección (`mes`,
+  `tipo`, `agrupar`, `categoria`, `etiqueta`, `medio`, `comparar`, `meses`; `ver` e `item` abren los
+  movimientos de un monto y su detalle). Se calcula en la web con las reglas de la app (`rules.ts`),
+  no con los reportes del backend: el mes, el comparado y un rango para el gráfico. Las filas y el
+  detalle son los de «Movimientos».
 - `features/notifications`: «Notificaciones» (`/notificaciones`, desde la campana; `/invitaciones`
   lleva a ella): invitaciones recibidas y respuestas a las enviadas. `useNotifications` pide la
   primera tanda, la repite al volver y conserva lo ya cargado. Una respuesta se marca leída al
