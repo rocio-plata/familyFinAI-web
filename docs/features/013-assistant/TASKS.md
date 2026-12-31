@@ -9,7 +9,7 @@ Estados: `Pendiente` · `En curso` · `Bloqueada` · `Hecha`.
 | **Entrega 1: destacados** | | | | | |
 | T-01 | Reglas de los hallazgos | — | CA-01 a CA-04 | Pruebas unitarias con los casos de la app | Hecha |
 | T-02 | «Lo destacado del mes» en «IA» | T-01 | CA-01, CA-03, CA-04 | Componentes y backend local | Hecha |
-| T-03 | Navegador, documentación y PR | T-02 | CA-01 a CA-04 | Playwright, PR y sitio publicado | En curso |
+| T-03 | Navegador, documentación y PR | T-02 | CA-01 a CA-04 | Playwright, PR y sitio publicado | Hecha |
 | **Entrega 2: Asistente** | | | | | |
 | T-04 | Chat: ruta, preguntar, cifras, cuota, ejemplos y errores | T-03 | CA-05, CA-06, CA-08, CA-09 | Componentes y backend local | Hecha |
 | T-05 | Contexto, conversación conservada y «Nueva conversación» | T-04 | CA-07, CA-10 | Componentes y backend local | Hecha |
@@ -39,3 +39,4 @@ Estados: `Pendiente` · `En curso` · `Bloqueada` · `Hecha`.
   WebKit (144, con el chat a 360 y 1280 px, claro y oscuro) y `npm audit --omit=dev` sin
   vulnerabilidades. Pendiente: verificar en el sitio publicado, con el asistente real. El lector de
   pantalla no se probó.
+- **T-03 (2026-12-31):** PR 22 mergeado; la usuaria probó los destacados en el sitio publicado y funcionan.
