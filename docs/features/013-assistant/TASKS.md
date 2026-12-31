@@ -7,7 +7,7 @@ Estados: `Pendiente` · `En curso` · `Bloqueada` · `Hecha`.
 | ID | Objetivo | Depende de | Criterios | Validación | Estado |
 | --- | --- | --- | --- | --- | --- |
 | **Entrega 1: destacados** | | | | | |
-| T-01 | Reglas de los hallazgos | — | CA-01 a CA-04 | Pruebas unitarias con los casos de la app | Pendiente |
+| T-01 | Reglas de los hallazgos | — | CA-01 a CA-04 | Pruebas unitarias con los casos de la app | Hecha |
 | T-02 | «Lo destacado del mes» en «IA» | T-01 | CA-01, CA-03, CA-04 | Componentes y backend local | Pendiente |
 | T-03 | Navegador, documentación y PR | T-02 | CA-01 a CA-04 | Playwright, PR y sitio publicado | Pendiente |
 | **Entrega 2: Asistente** | | | | | |
@@ -16,3 +16,5 @@ Estados: `Pendiente` · `En curso` · `Bloqueada` · `Hecha`.
 | T-06 | Navegador, documentación y PR | T-05 | Todos | Playwright, PR y sitio publicado | Pendiente |
 
 ## Evidencia
+- **T-01 (2026-12-31):** pruebas portadas de la app (sin la proyección, que es de la 014) vistas
+  fallar antes de escribir las reglas. `npm run lint`, `npm run build` y `npm test` (375).
