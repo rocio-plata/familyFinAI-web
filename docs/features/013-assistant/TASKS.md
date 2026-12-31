@@ -1,0 +1,18 @@
+# TASKS: Asistente y destacados del mes
+
+**SPEC:** `SPEC.md` (aprobada) · **PLAN:** `PLAN.md` (aprobado el 2026-12-31)
+
+Estados: `Pendiente` · `En curso` · `Bloqueada` · `Hecha`.
+
+| ID | Objetivo | Depende de | Criterios | Validación | Estado |
+| --- | --- | --- | --- | --- | --- |
+| **Entrega 1: destacados** | | | | | |
+| T-01 | Reglas de los hallazgos | — | CA-01 a CA-04 | Pruebas unitarias con los casos de la app | Pendiente |
+| T-02 | «Lo destacado del mes» en «IA» | T-01 | CA-01, CA-03, CA-04 | Componentes y backend local | Pendiente |
+| T-03 | Navegador, documentación y PR | T-02 | CA-01 a CA-04 | Playwright, PR y sitio publicado | Pendiente |
+| **Entrega 2: Asistente** | | | | | |
+| T-04 | Chat: ruta, preguntar, cifras, cuota, ejemplos y errores | T-03 | CA-05, CA-06, CA-08, CA-09 | Componentes y backend local | Pendiente |
+| T-05 | Contexto, conversación conservada y «Nueva conversación» | T-04 | CA-07, CA-10 | Componentes y backend local | Pendiente |
+| T-06 | Navegador, documentación y PR | T-05 | Todos | Playwright, PR y sitio publicado | Pendiente |
+
+## Evidencia

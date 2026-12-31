@@ -15,7 +15,7 @@ Estados: `Pendiente` · `En curso` · `Bloqueada` · `Hecha`.
 | T-05 | Revisión con la imagen al lado, navegador y PR | T-04 | CA-08 | Componentes, Playwright, PR y sitio publicado | Hecha |
 | **Entrega 3: transferencias** | | | | | |
 | T-06 | Revisar como transferencia, cambiar de tipo y categoría de la otra familia | T-05 | CA-09 | Componentes y backend local | Hecha |
-| T-07 | Navegador, documentación y PR | T-06 | Todos | Playwright, PR y sitio publicado | En curso |
+| T-07 | Navegador, documentación y PR | T-06 | Todos | Playwright, PR y sitio publicado | Hecha |
 
 ## Evidencia
 - **T-01 (2026-12-30):** `npm run lint`, `npm run build`, `npm test` (333) y Playwright en Chrome y
@@ -53,3 +53,4 @@ Estados: `Pendiente` · `En curso` · `Bloqueada` · `Hecha`.
 - **T-07 (2026-12-31):** `npm run lint`, `npm run build`, `npm test` (355), Playwright en Chrome y
   WebKit (134, con la revisión de una transferencia a 360 px) y `npm audit --omit=dev` sin
   vulnerabilidades. Pendiente: verificar en el sitio publicado, con la IA real.
+- **T-07 (2026-12-31):** PR 21 mergeado; la usuaria probó las transferencias en el sitio publicado y funcionan.
