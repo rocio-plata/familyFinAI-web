@@ -10,6 +10,9 @@ import { prepareImage } from "./prepareImage";
 // jsdom no dibuja: la preparación real se prueba en el navegador
 vi.mock("./prepareImage", () => ({ prepareImage: vi.fn() }));
 
+// los destacados piden sus propios datos y tienen sus pruebas
+vi.mock("./MonthHighlights", () => ({ MonthHighlights: () => null }));
+
 const t = texts.ai;
 const ok = (body: unknown): Reply => ({ status: 200, body });
 const many = (reply: Reply) => Array.from({ length: 5 }, () => reply);

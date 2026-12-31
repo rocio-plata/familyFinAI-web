@@ -66,3 +66,41 @@ test("la transferencia sugerida se revisa sin fallos de accesibilidad ni desbord
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   expect(await dialog.evaluate((one) => one.scrollWidth - one.clientWidth)).toBe(0);
 });
+
+for (const width of [360, 1280]) {
+  test(`lo destacado del mes, accesible y sin desbordes a ${width} px`, async ({
+    page,
+    context,
+  }) => {
+    await mockApi(context, { signedIn: true });
+    // un gasto de este mes, para que haya qué destacar con la fecha de hoy
+    await page.route("**/api/families/f1/items?**", (route) =>
+      route.fulfill({
+        json: [
+          {
+            id: "i1",
+            type: "EXPENSE",
+            amount: { amount: 250000, currency: "CLP" },
+            categoryId: "c1",
+            title: "Arriendo del departamento con un concepto bastante largo",
+            recordedBy: "u1",
+            occurredOn: new Date().toISOString(),
+            createdAt: new Date().toISOString(),
+          },
+        ],
+      }),
+    );
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/ia");
+    const section = page.getByRole("region", { name: t.highlights.title });
+    await expect(section.getByRole("link")).toBeVisible();
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+
+    const box = await section.boundingBox();
+    const form = await page.getByLabel(t.text).boundingBox();
+    // en ancho, al lado del registro; en estrecho, encima
+    if (width > 1100) expect(box?.x).toBeGreaterThan((form?.x ?? 0) + (form?.width ?? 0));
+    else expect(box?.y).toBeLessThan(form?.y ?? 0);
+  });
+}

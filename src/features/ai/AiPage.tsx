@@ -11,6 +11,7 @@ import movementStyles from "../movements/movements.module.css";
 import { NewMovement } from "../movements/NewMovement";
 import styles from "./ai.module.css";
 import { DiscardDialog } from "./DiscardDialog";
+import { MonthHighlights } from "./MonthHighlights";
 import { type Image, Receipt } from "./Receipt";
 import { Review } from "./Review";
 import { MAX_TEXT, pendingOf, type Suggestion, timeLeft, type Usage } from "./rules";
@@ -53,6 +54,12 @@ function Assistant({ familyId, currency }: { familyId: string; currency: string 
   const [imageFor, setImageFor] = useState<string>();
   const [error, setError] = useState<{ message: string; retry?: () => void }>();
   const [notice, setNotice] = useState<string>();
+  // tras registrar algo se vuelven a calcular los destacados
+  const [changes, setChanges] = useState(0);
+  const saved = (message: string) => {
+    setNotice(message);
+    setChanges((count) => count + 1);
+  };
   const [discarding, setDiscarding] = useState<string>();
   const mounted = useRef(true);
   const id = useId();
@@ -176,163 +183,173 @@ function Assistant({ familyId, currency }: { familyId: string; currency: string 
   const pending = suggestions.data && pendingOf(suggestions.data);
 
   return (
-    <div className={styles.page}>
-      <form
-        className={styles.form}
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (ready) void suggest();
-        }}
-      >
-        <label htmlFor={id}>{t.text}</label>
-        <textarea
-          id={id}
-          rows={3}
-          value={text}
-          placeholder={t.example}
-          aria-invalid={tooLong}
-          aria-describedby={`${id}-count ${id}-privacy`}
-          onChange={(event) => setText(event.target.value)}
-        />
-        <p id={`${id}-count`} className={styles.hint}>
-          {t.count(text.length)}
-          {tooLong && (
-            <>
-              {" · "}
-              <strong>{t.tooLong}</strong>
-            </>
-          )}
-        </p>
-        <p id={`${id}-privacy`} className={styles.hint}>
-          {t.privacy}
-          {families.length > 1 && ` ${t.privacyFamilies}`}
-        </p>
-        <button type="submit" className={movementStyles.create} disabled={!ready}>
-          {sending === "text" ? t.suggesting : t.suggest}
-        </button>
-      </form>
-
-      <Receipt
-        image={image}
-        onImage={(next) => {
-          setImage(next);
-          setImageFor(undefined);
-        }}
-        sending={sending === "receipt"}
-        canSend={free}
-        onSend={suggestFromReceipt}
-      />
-
-      {usage.data && (
-        <p>
-          {t.usage(usage.data.remaining, usage.data.limit)}{" "}
-          {t.renews(when.format(new Date(usage.data.resetsAt)))}
-        </p>
-      )}
-      {exhausted && (
-        <div className={styles.form}>
-          <p>{t.noQuota}</p>
-          <NewMovement
-            familyId={familyId}
-            currency={currency}
-            onSaved={() => setNotice(t.saved)}
-            onStale={() => {}}
+    <div className={styles.layout}>
+      <div className={styles.side}>
+        <MonthHighlights familyId={familyId} currency={currency} changes={changes} />
+      </div>
+      <div className={styles.page}>
+        <form
+          className={styles.form}
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (ready) void suggest();
+          }}
+        >
+          <label htmlFor={id}>{t.text}</label>
+          <textarea
+            id={id}
+            rows={3}
+            value={text}
+            placeholder={t.example}
+            aria-invalid={tooLong}
+            aria-describedby={`${id}-count ${id}-privacy`}
+            onChange={(event) => setText(event.target.value)}
           />
-        </div>
-      )}
-      {error && (
-        <div role="alert">
-          <p>{error.message}</p>
-          {error.retry && (
-            <button type="button" className={movementStyles.action} onClick={error.retry}>
-              {texts.auth.retry}
-            </button>
-          )}
-        </div>
-      )}
-      {notice && <p role="status">{notice}</p>}
+          <p id={`${id}-count`} className={styles.hint}>
+            {t.count(text.length)}
+            {tooLong && (
+              <>
+                {" · "}
+                <strong>{t.tooLong}</strong>
+              </>
+            )}
+          </p>
+          <p id={`${id}-privacy`} className={styles.hint}>
+            {t.privacy}
+            {families.length > 1 && ` ${t.privacyFamilies}`}
+          </p>
+          <button type="submit" className={movementStyles.create} disabled={!ready}>
+            {sending === "text" ? t.suggesting : t.suggest}
+          </button>
+        </form>
 
-      <section className={styles.form}>
-        <h2 id={`${id}-pending`}>{t.pending}</h2>
-        {!pending ? (
-          suggestions.failed ? (
-            <div role="alert">
-              <p>{t.loadError}</p>
-              <button type="button" className={movementStyles.action} onClick={suggestions.reload}>
+        <Receipt
+          image={image}
+          onImage={(next) => {
+            setImage(next);
+            setImageFor(undefined);
+          }}
+          sending={sending === "receipt"}
+          canSend={free}
+          onSend={suggestFromReceipt}
+        />
+
+        {usage.data && (
+          <p>
+            {t.usage(usage.data.remaining, usage.data.limit)}{" "}
+            {t.renews(when.format(new Date(usage.data.resetsAt)))}
+          </p>
+        )}
+        {exhausted && (
+          <div className={styles.form}>
+            <p>{t.noQuota}</p>
+            <NewMovement
+              familyId={familyId}
+              currency={currency}
+              onSaved={() => saved(t.saved)}
+              onStale={() => {}}
+            />
+          </div>
+        )}
+        {error && (
+          <div role="alert">
+            <p>{error.message}</p>
+            {error.retry && (
+              <button type="button" className={movementStyles.action} onClick={error.retry}>
                 {texts.auth.retry}
               </button>
-            </div>
-          ) : (
-            <p role="status">{t.loading}</p>
-          )
-        ) : pending.length === 0 ? (
-          <p>{t.none}</p>
-        ) : (
-          <ul className={styles.list} aria-labelledby={`${id}-pending`}>
-            {pending.map((one) => (
-              <li key={one.id} aria-label={nameOf(one)}>
-                <span className={styles.name}>
-                  <Link
-                    to={{ search: `sugerencia=${one.id}` }}
-                    replace
-                    onClick={() => setNotice(undefined)}
-                  >
-                    {nameOf(one)}
-                  </Link>
-                  <small>{t.expires(timeLeft(one.expiresAt))}</small>
-                </span>
-                <span>{formatMoney(one.amount.amount, one.amount.currency)}</span>
+            )}
+          </div>
+        )}
+        {notice && <p role="status">{notice}</p>}
+
+        <section className={styles.form}>
+          <h2 id={`${id}-pending`}>{t.pending}</h2>
+          {!pending ? (
+            suggestions.failed ? (
+              <div role="alert">
+                <p>{t.loadError}</p>
                 <button
                   type="button"
                   className={movementStyles.action}
-                  aria-label={t.discardOf(nameOf(one))}
-                  onClick={(event) => {
-                    event.currentTarget.focus();
-                    setDiscarding(one.id);
-                  }}
+                  onClick={suggestions.reload}
                 >
-                  {t.discard}
+                  {texts.auth.retry}
                 </button>
-              </li>
-            ))}
-          </ul>
+              </div>
+            ) : (
+              <p role="status">{t.loading}</p>
+            )
+          ) : pending.length === 0 ? (
+            <p>{t.none}</p>
+          ) : (
+            <ul className={styles.list} aria-labelledby={`${id}-pending`}>
+              {pending.map((one) => (
+                <li key={one.id} aria-label={nameOf(one)}>
+                  <span className={styles.name}>
+                    <Link
+                      to={{ search: `sugerencia=${one.id}` }}
+                      replace
+                      onClick={() => setNotice(undefined)}
+                    >
+                      {nameOf(one)}
+                    </Link>
+                    <small>{t.expires(timeLeft(one.expiresAt))}</small>
+                  </span>
+                  <span>{formatMoney(one.amount.amount, one.amount.currency)}</span>
+                  <button
+                    type="button"
+                    className={movementStyles.action}
+                    aria-label={t.discardOf(nameOf(one))}
+                    onClick={(event) => {
+                      event.currentTarget.focus();
+                      setDiscarding(one.id);
+                    }}
+                  >
+                    {t.discard}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        {reviewing && (
+          <Review
+            key={reviewing.id}
+            familyId={familyId}
+            currency={currency}
+            suggestion={reviewing}
+            imageUrl={imageFor === reviewing.id ? image?.url : undefined}
+            onClose={() => finish()}
+            onSaved={(transfer) => {
+              // la boleta ya es un movimiento
+              if (imageFor === reviewing.id) setImage(undefined);
+              finish(transfer ? texts.movements.transfer.saved : t.saved);
+              setChanges((count) => count + 1);
+            }}
+            onDiscarded={() => finish()}
+            onGone={() => finish(t.gone)}
+          />
         )}
-      </section>
 
-      {reviewing && (
-        <Review
-          key={reviewing.id}
-          familyId={familyId}
-          currency={currency}
-          suggestion={reviewing}
-          imageUrl={imageFor === reviewing.id ? image?.url : undefined}
-          onClose={() => finish()}
-          onSaved={(transfer) => {
-            // la boleta ya es un movimiento
-            if (imageFor === reviewing.id) setImage(undefined);
-            finish(transfer ? texts.movements.transfer.saved : t.saved);
-          }}
-          onDiscarded={() => finish()}
-          onGone={() => finish(t.gone)}
-        />
-      )}
-
-      {discarding && (
-        <DiscardDialog
-          path={`${base}/suggestions/${discarding}`}
-          onClose={() => setDiscarding(undefined)}
-          onDone={() => {
-            setDiscarding(undefined);
-            setNotice(undefined);
-            suggestions.reload();
-          }}
-          onGone={() => {
-            setDiscarding(undefined);
-            setNotice(t.gone);
-            suggestions.reload();
-          }}
-        />
-      )}
+        {discarding && (
+          <DiscardDialog
+            path={`${base}/suggestions/${discarding}`}
+            onClose={() => setDiscarding(undefined)}
+            onDone={() => {
+              setDiscarding(undefined);
+              setNotice(undefined);
+              suggestions.reload();
+            }}
+            onGone={() => {
+              setDiscarding(undefined);
+              setNotice(t.gone);
+              suggestions.reload();
+            }}
+          />
+        )}
+      </div>
     </div>
   );
 }

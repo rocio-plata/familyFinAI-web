@@ -293,6 +293,18 @@ export const texts = {
     tooLong: "Máximo 500 caracteres.",
     privacy:
       "El texto se envía a un servicio externo de IA, junto con la fecha, la moneda y los nombres de tus categorías y etiquetas. No escribas datos personales que no hagan falta.",
+    highlights: {
+      title: "Lo destacado del mes",
+      loading: "Cargando lo destacado…",
+      none: "Aún no hay nada destacado este mes.",
+      failed: "No se pudo cargar lo destacado.",
+      exceeded: (name: string, by: string) => `«${name}» superó su presupuesto por ${by}.`,
+      near: (name: string, remaining: string) =>
+        `«${name}» está cerca de su presupuesto: quedan ${remaining}.`,
+      expenses: "Gastos del mes",
+      income: "Ingresos del mes",
+      largest: "Mayor gasto",
+    },
     privacyFamilies:
       "También se envían los nombres de tus otras familias, para las transferencias.",
     suggest: "Sugerir",
