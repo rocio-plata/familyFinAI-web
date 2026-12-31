@@ -15,6 +15,11 @@ const clp = (amount: number) => formatMoney(amount, "CLP").replace(/\s/g, " ");
 const ok = (body: unknown): Reply => ({ status: 200, body });
 const many = (reply: Reply) => Array.from({ length: 4 }, () => reply);
 const items = (of: string) => `/api/families/f1/items?${new URLSearchParams(monthRange(of))}`;
+const range = (months: number) =>
+  `/api/families/f1/items?${new URLSearchParams({
+    from: monthRange(shiftMonth(month, 1 - months)).from,
+    to: monthRange(month).to,
+  })}`;
 const movement = (categoryId: string, amount: number, type = "EXPENSE") => ({
   id: `${categoryId}-${amount}`,
   type,
@@ -59,6 +64,7 @@ async function open(at = "/reportes", routes: Record<string, Reply[]> = {}) {
       ok([movement("c1", 750), movement("c2", 250), movement("c3", 2000, "INCOME")]),
     ),
     [items(past)]: many(ok([])),
+    [range(6)]: many(ok([movement("c1", 750), movement("c2", 250)])),
     ...routes,
   });
   const session = createSession(api);
@@ -77,16 +83,18 @@ const click = async (name: string) => userEvent.click(await screen.findByRole("b
 describe("reporte del mes", () => {
   test("CA-01 muestra los gastos por categoría con total y porcentaje", async () => {
     await open();
-    expect(await rows()).toEqual([`Alimentación${clp(750)}75,0 %`, `Ocio${clp(250)}25,0 %`]);
+    const [first, second] = await rows();
+    expect(first?.startsWith(`Alimentación${clp(750)}75,0 %`)).toBe(true);
+    expect(second?.startsWith(`Ocio${clp(250)}25,0 %`)).toBe(true);
     expect(text(screen.getByRole("status", { name: t.total }))).toContain(clp(1000));
   });
 
   test("CA-01 y CA-03 cambia de tipo y de agrupación, y queda en la dirección", async () => {
     const { router } = await open();
     await click(t.types.INCOME);
-    expect(await rows()).toEqual([`Sueldo${clp(2000)}100,0 %`]);
+    expect((await rows())[0]).toContain(`Sueldo${clp(2000)}100,0 %`);
     await click(t.groupings.method);
-    expect(await rows()).toEqual([`${t.noMethod}${clp(2000)}100,0 %`]);
+    expect((await rows())[0]).toContain(`${t.noMethod}${clp(2000)}100,0 %`);
     expect(router.state.location.search).toBe("?tipo=ingresos&agrupar=medio");
   });
 
@@ -115,7 +123,8 @@ describe("filtros", () => {
   test("CA-04 acota total y grupos, lo muestra y se puede quitar", async () => {
     const { router } = await open();
     await check(t.filters.categories, "Ocio");
-    expect(await rows()).toEqual([`Ocio${clp(250)}100,0 %`]);
+    expect(await rows()).toHaveLength(1);
+    expect((await rows())[0]).toContain(`Ocio${clp(250)}100,0 %`);
     expect(router.state.location.search).toBe("?categoria=c2");
     await click(t.removeFilter("Ocio"));
     expect(await rows()).toHaveLength(2);
@@ -181,5 +190,45 @@ describe("movimientos de un monto", () => {
     );
     await screen.findByText(texts.movements.detail.deleted);
     await screen.findByText(t.noneLeft);
+  });
+});
+
+describe("comparación y gráfico", () => {
+  const before = shiftMonth(month, -2);
+  const chart = () => screen.findByRole("list", { name: t.chart });
+
+  test("CA-06 compara con el mes anterior y se puede elegir otro", async () => {
+    const { router } = await open("/reportes", {
+      [items(past)]: many(ok([movement("c1", 500)])),
+      [items(before)]: many(ok([])),
+    });
+    await screen.findByText(t.upTo(new Date().getDate()), { exact: false });
+    await waitFor(async () => expect((await rows())[0]).toContain(`${clp(500)}+${clp(250)}`));
+    expect((await rows())[0]).toContain(t.up("50,0"));
+    expect((await rows())[1]).toContain(t.noneBefore);
+    await click(t.compareEarlier);
+    await waitFor(() => expect(router.state.location.search).toBe(`?comparar=${before}`));
+    await waitFor(async () => expect((await rows())[0]).toContain(t.noneBefore));
+  });
+
+  test("si falla el mes comparado, el resto se ve y se puede reintentar", async () => {
+    await open("/reportes", { [items(past)]: ["network", ok([movement("c1", 750)])] });
+    await screen.findByText(t.compareError);
+    expect(await rows()).toHaveLength(2);
+    await click(texts.auth.retry);
+    await waitFor(async () => expect((await rows())[0]).toContain(t.same));
+  });
+
+  test("CA-07 el gráfico escribe cada mes y pasa a 12", async () => {
+    const { router } = await open("/reportes", { [range(12)]: [ok([])] });
+    const bars = within(await chart()).getAllByRole("listitem");
+    expect(bars).toHaveLength(6);
+    expect(text(bars[5] as Element)).toContain(`${clp(1000)} · ${t.partial}`);
+    expect(text(bars[0] as Element)).toContain(clp(0));
+    await click(t.months(12));
+    await waitFor(async () =>
+      expect(within(await chart()).getAllByRole("listitem")).toHaveLength(12),
+    );
+    expect(router.state.location.search).toBe("?meses=12");
   });
 });

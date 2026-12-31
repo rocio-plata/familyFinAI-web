@@ -109,3 +109,117 @@
   min-height: 48px;
   color: var(--primary);
 }
+
+.good {
+  color: var(--income);
+  font-weight: 700;
+}
+
+.bad {
+  color: var(--expense);
+  font-weight: 700;
+}
+
+.same {
+  color: var(--on-surface-variant);
+}
+
+@media (max-width: 700px) {
+  .table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .table,
+  .table tbody,
+  .table tr,
+  .table th:first-child,
+  .table td {
+    display: block;
+  }
+
+  .table tr {
+    padding: var(--space-sm) var(--space-md);
+    border-bottom: 1px solid var(--outline-variant);
+  }
+
+  .table th:first-child,
+  .table td {
+    padding: 4px 0;
+    border: 0;
+  }
+
+  .table td {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    overflow-wrap: anywhere;
+  }
+
+  .table td::before {
+    content: attr(data-label);
+    color: var(--on-surface-variant);
+  }
+}
+
+.chart {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.chart h2 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.bars {
+  display: grid;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bars li {
+  display: grid;
+  grid-template-columns: minmax(0, 11rem) minmax(0, 1fr) minmax(0, 11rem);
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.month::first-letter {
+  text-transform: uppercase;
+}
+
+.month {
+  display: block;
+}
+
+.track {
+  height: 0.75rem;
+  border-radius: 6px;
+  background: var(--outline-variant);
+}
+
+.track span {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+  background: var(--primary);
+}
+
+@media (max-width: 700px) {
+  .bars li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}

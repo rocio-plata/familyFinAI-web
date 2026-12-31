@@ -1,6 +1,7 @@
 // Reglas portadas de la app (ReportCalculator): deben dar las mismas cifras.
 import { type Category, type CategoryType, inDisplayOrder } from "../categories/rules";
-import type { Movement } from "../movements/rules";
+import { variation } from "../dashboard/rules";
+import { currentMonth, type Movement } from "../movements/rules";
 import type { PaymentMethod } from "../payment-methods/types";
 
 export type Grouping = "category" | "tag" | "method";
@@ -23,7 +24,38 @@ export type Group = {
   amount: number;
   /** Del total, con un decimal. */
   share: number;
+  comparison?: Comparison;
 };
+
+export type Comparison = {
+  compared: number;
+  difference: number;
+  /** Nada si antes no hubo. */
+  percent?: number;
+  outcome: "good" | "bad" | "same";
+};
+
+type Compare = { month: string; comparedMonth: string; compared: Movement[]; today: Date };
+
+function compare(current: number, compared: number, type: CategoryType): Comparison {
+  const change = variation(current, compared, type);
+  const difference = current - compared;
+  // sin porcentaje, la dirección la da la diferencia
+  const good = difference > 0 === (type === "INCOME");
+  const outcome = change?.outcome ?? (difference === 0 ? "same" : good ? "good" : "bad");
+  return { compared, difference, percent: change?.percent, outcome };
+}
+
+const sumByKey = (list: Movement[], query: Query, catalog: Catalog) => {
+  const amounts = new Map<string, number>();
+  for (const movement of list) {
+    const key = keyOf(movement, query.grouping, catalog);
+    amounts.set(key, (amounts.get(key) ?? 0) + movement.amount.amount);
+  }
+  return amounts;
+};
+
+const sum = (list: Movement[]) => list.reduce((total, { amount }) => total + amount.amount, 0);
 
 /** A qué grupo pertenece un movimiento; uno que no está en su catálogo va aparte. */
 export function keyOf(movement: Movement, grouping: Grouping, { categories, methods }: Catalog) {
@@ -137,22 +169,78 @@ export function filterOptions(
   };
 }
 
-/** Nada si hay montos de otra moneda: no se pueden sumar. */
-export function report(movements: Movement[], catalog: Catalog, query: Query, currency: string) {
+/**
+ * Nada si hay montos de otra moneda en el mes: no se pueden sumar. Si interviene el mes en curso, los
+ * dos se comparan hasta el día de hoy; el monto principal sigue siendo el del mes completo.
+ */
+export function report(
+  movements: Movement[],
+  catalog: Catalog,
+  query: Query,
+  currency: string,
+  against?: Compare,
+) {
   if (movements.some(({ amount }) => amount.currency !== currency)) return undefined;
-  const amounts = new Map<string, number>();
-  let total = 0;
-  for (const movement of matching(movements, query)) {
-    const key = keyOf(movement, query.grouping, catalog);
-    amounts.set(key, (amounts.get(key) ?? 0) + movement.amount.amount);
-    total += movement.amount.amount;
-  }
-  const groups: Group[] = [...amounts].map(([key, amount]) => ({
-    key,
-    ...describe(key, query.grouping, catalog),
-    amount,
-    share: total ? Math.round((amount * 1000) / total) / 10 : 0,
-  }));
-  const filteredOut = !groups.length && movements.some(({ type }) => type === query.type);
-  return { total, groups: groups.sort(order), filteredOut };
+  const selected = matching(movements, query);
+  const total = sum(selected);
+  const amounts = sumByKey(selected, query, catalog);
+
+  const otherCurrency = !!against?.compared.some(({ amount }) => amount.currency !== currency);
+  const comparable = against && !otherCurrency ? against : undefined;
+  const now = comparable && currentMonth(comparable.today);
+  const lastDay =
+    comparable && (comparable.month === now || comparable.comparedMonth === now)
+      ? comparable.today.getDate()
+      : undefined;
+  const upTo = (list: Movement[]) =>
+    lastDay ? list.filter((one) => new Date(one.occurredOn).getDate() <= lastDay) : list;
+  const current = upTo(selected);
+  const before = comparable ? upTo(matching(comparable.compared, query)) : [];
+  const currentAmounts = sumByKey(current, query, catalog);
+  const comparedAmounts = sumByKey(before, query, catalog);
+
+  // los del mes y los que solo aparecen en el tramo comparado
+  const keys = new Set([...amounts.keys(), ...comparedAmounts.keys()]);
+  const groups: Group[] = [...keys].map((key) => {
+    const amount = amounts.get(key) ?? 0;
+    return {
+      key,
+      ...describe(key, query.grouping, catalog),
+      amount,
+      share: total ? Math.round((amount * 1000) / total) / 10 : 0,
+      comparison:
+        comparable &&
+        compare(currentAmounts.get(key) ?? 0, comparedAmounts.get(key) ?? 0, query.type),
+    };
+  });
+
+  const ofType = movements.some(({ type }) => type === query.type);
+  return {
+    total,
+    groups: groups.sort(order),
+    /** El mes tiene movimientos del tipo, pero los filtros no dejan ninguno. */
+    filteredOut: ofType && !selected.length,
+    empty: !selected.length,
+    otherCurrency,
+    comparison: comparable && { ...compare(sum(current), sum(before), query.type), lastDay },
+  };
+}
+
+/** Un valor por mes; sin movimientos es cero y con otra moneda no hay valor. */
+export function trend(
+  months: string[],
+  movements: Movement[],
+  query: Query,
+  currency: string,
+  today: Date,
+) {
+  return months.map((month) => {
+    const own = movements.filter((one) => currentMonth(new Date(one.occurredOn)) === month);
+    const mixed = own.some(({ amount }) => amount.currency !== currency);
+    return {
+      month,
+      amount: mixed ? undefined : sum(matching(own, query)),
+      partial: month === currentMonth(today),
+    };
+  });
 }

@@ -1,4 +1,4 @@
-import { useContext, useEffect, useId, useRef } from "react";
+import { type ReactNode, useContext, useEffect, useId, useRef } from "react";
 import { Link, useSearchParams } from "react-router";
 import { texts } from "../../shared/i18n/es";
 import { SubtitleContext } from "../../shared/ui/SubtitleContext";
@@ -17,6 +17,8 @@ import {
 } from "../movements/rules";
 import type { PaymentMethod } from "../payment-methods/types";
 import { Amount } from "./Amount";
+import { Chart } from "./Chart";
+import { signedMoney, Variation } from "./Comparison";
 import { FilterPanel, PARAMS } from "./Filters";
 import styles from "./reports.module.css";
 import {
@@ -29,6 +31,7 @@ import {
   matching,
   type Query,
   report,
+  trend,
   UNAVAILABLE,
 } from "./rules";
 
@@ -84,6 +87,19 @@ function Reports({ familyId, currency }: { familyId: string; currency: string })
   const isCurrent = month === currentMonth();
   // «total» o la clave de un grupo: se están viendo sus movimientos
   const seeing = params.get("ver") ?? undefined;
+  const count = params.get("meses") === "12" ? 12 : 6;
+  // otro mes no futuro; si no vale, el anterior
+  const asked = params.get("comparar");
+  const compared =
+    asked && asked !== month && monthFromParam(asked) === asked ? asked : shiftMonth(month, -1);
+  const compareTo = (next: string) =>
+    change("comparar", next === shiftMonth(month, -1) ? undefined : next);
+  // salta el propio mes elegido
+  const step = (by: number) => {
+    const next = shiftMonth(compared, by);
+    return next === month ? shiftMonth(next, by) : next;
+  };
+  const later = step(1);
   const categories = useResource<Category[]>(
     `/api/families/${familyId}/categories?includeDeprecated=true`,
   );
@@ -199,6 +215,32 @@ function Reports({ familyId, currency }: { familyId: string; currency: string })
         query={{ type, grouping, filters }}
         onFilter={filter}
         seeing={seeing}
+        compared={compared}
+        compareControl={
+          <div className={movementStyles.months}>
+            <span>{t.compareWith}</span>
+            <button
+              type="button"
+              className={movementStyles.action}
+              aria-label={t.compareEarlier}
+              onClick={() => compareTo(step(-1))}
+            >
+              ‹
+            </button>
+            <strong aria-live="polite">{monthLabel(compared)}</strong>
+            <button
+              type="button"
+              className={movementStyles.action}
+              aria-label={t.compareLater}
+              disabled={later > currentMonth()}
+              onClick={() => compareTo(later)}
+            >
+              ›
+            </button>
+          </div>
+        }
+        months={count}
+        onMonths={(next) => change("meses", next === 12 ? "12" : undefined)}
         categories={categories}
         methods={methods}
       />
@@ -217,13 +259,28 @@ type MonthProps = {
   methods: Resource<PaymentMethod[]>;
   onFilter: (next: Filters) => void;
   seeing?: string;
+  compared: string;
+  compareControl: ReactNode;
+  months: number;
+  onMonths: (months: number) => void;
 };
 
 function Month(props: MonthProps) {
   const { familyId, month, currency, query, categories, methods, onFilter, seeing } = props;
+  const { compared, compareControl, months, onMonths } = props;
   const [params] = useSearchParams();
   const movements = useResource<Movement[]>(
     `/api/families/${familyId}/items?${new URLSearchParams(monthRange(month))}`,
+  );
+  const other = useResource<Movement[]>(
+    `/api/families/${familyId}/items?${new URLSearchParams(monthRange(compared))}`,
+  );
+  const shownMonths = Array.from({ length: months }, (_, i) => shiftMonth(month, i + 1 - months));
+  const range = useResource<Movement[]>(
+    `/api/families/${familyId}/items?${new URLSearchParams({
+      from: monthRange(shownMonths[0] as string).from,
+      to: monthRange(month).to,
+    })}`,
   );
   const totalId = useId();
   const resources = [movements, categories, methods];
@@ -247,7 +304,14 @@ function Month(props: MonthProps) {
 
   const catalog = { categories: categories.data, methods: methods.data };
   const filters = existing(query.filters, catalog);
-  const view = report(movements.data, catalog, { ...query, filters }, currency);
+  const today = new Date();
+  const view = report(
+    movements.data,
+    catalog,
+    { ...query, filters },
+    currency,
+    other.data && { month, comparedMonth: compared, compared: other.data, today },
+  );
   if (!view) return <p role="alert">{t.mixed}</p>;
 
   const money = (amount: number) => formatMoney(amount, currency);
@@ -280,7 +344,11 @@ function Month(props: MonthProps) {
         title={group ? nameOf(group) : seeing === "total" ? t.total : monthLabel(month)}
         movements={shown}
         categories={catalog.categories}
-        onChanged={movements.reload}
+        onChanged={() => {
+          movements.reload();
+          other.reload();
+          range.reload();
+        }}
       />
     );
   }
@@ -290,7 +358,12 @@ function Month(props: MonthProps) {
       {failed && <p role="status">{t.stale}</p>}
       <FilterPanel
         filters={filters}
-        options={filterOptions(query.type, filters, catalog, movements.data)}
+        // lo archivado se ofrece si tiene montos en algo de lo que se muestra
+        options={filterOptions(query.type, filters, catalog, [
+          ...movements.data,
+          ...(other.data ?? []),
+          ...(range.data ?? []),
+        ])}
         onChange={onFilter}
       />
       <p className={styles.total}>
@@ -299,9 +372,27 @@ function Month(props: MonthProps) {
           {view.total ? amountLink("total", t.total, view.total) : money(view.total)}
         </output>
       </p>
-      {view.groups.length === 0 ? (
-        <p>{view.filteredOut ? t.filteredOut : t.none[query.type]}</p>
+      {compareControl}
+      {view.comparison ? (
+        <p>
+          {t.compared(monthLabel(compared))}: {money(view.comparison.compared)} ·{" "}
+          {signedMoney(view.comparison.difference, currency)} · <Variation of={view.comparison} />
+          {view.comparison.lastDay && <small> · {t.upTo(view.comparison.lastDay)}</small>}
+        </p>
+      ) : view.otherCurrency ? (
+        <p>{t.compareCurrency}</p>
+      ) : other.failed ? (
+        <div role="alert">
+          <p>{t.compareError}</p>
+          <button type="button" className={movementStyles.action} onClick={other.reload}>
+            {texts.auth.retry}
+          </button>
+        </div>
       ) : (
+        <p role="status">{t.loading}</p>
+      )}
+      {view.empty && <p>{view.filteredOut ? t.filteredOut : t.none[query.type]}</p>}
+      {view.groups.length > 0 && (
         <table className={styles.table}>
           <caption className={movementStyles.hidden}>{t.table}</caption>
           <thead>
@@ -309,6 +400,13 @@ function Month(props: MonthProps) {
               <th scope="col">{t.groupings[query.grouping]}</th>
               <th scope="col">{t.amount}</th>
               <th scope="col">{t.share}</th>
+              {view.comparison && (
+                <>
+                  <th scope="col">{t.compared(monthLabel(compared))}</th>
+                  <th scope="col">{t.difference}</th>
+                  <th scope="col">{t.variation}</th>
+                </>
+              )}
             </tr>
           </thead>
           <tbody>
@@ -319,13 +417,41 @@ function Month(props: MonthProps) {
                   {group.categoryName && <small> · {group.categoryName}</small>}
                   {group.archived && <small> · {t.archived}</small>}
                 </th>
-                <td>{amountLink(group.key, nameOf(group), group.amount)}</td>
-                <td>{percent.format(group.share)} %</td>
+                {/* en pantallas estrechas cada celda muestra su columna */}
+                <td data-label={t.amount}>
+                  {group.amount
+                    ? amountLink(group.key, nameOf(group), group.amount)
+                    : money(group.amount)}
+                </td>
+                <td data-label={t.share}>{percent.format(group.share)} %</td>
+                {group.comparison && (
+                  <>
+                    <td data-label={t.compared(monthLabel(compared))}>
+                      {money(group.comparison.compared)}
+                    </td>
+                    <td data-label={t.difference}>
+                      {signedMoney(group.comparison.difference, currency)}
+                    </td>
+                    <td data-label={t.variation}>
+                      <Variation of={group.comparison} />
+                    </td>
+                  </>
+                )}
               </tr>
             ))}
           </tbody>
         </table>
       )}
+      <Chart
+        points={
+          range.data && trend(shownMonths, range.data, { ...query, filters }, currency, today)
+        }
+        currency={currency}
+        months={months}
+        failed={range.failed}
+        onMonths={onMonths}
+        onRetry={range.reload}
+      />
     </>
   );
 }

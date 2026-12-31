@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { filterOptions, NO_FILTERS, report } from "./rules";
+import { filterOptions, NO_FILTERS, report, trend } from "./rules";
 
 const category = (id: string, name: string, tags: string[] = [], type = "EXPENSE") => ({
   id,
@@ -124,5 +124,67 @@ describe("filtros", () => {
     });
     expect(options(["casa"]).tags.map(({ id }) => id)).toEqual(["luz", "ninguno"]);
     expect(options([]).methods.map(({ id }) => id)).toEqual(["m1", "ninguno"]);
+  });
+});
+
+describe("comparación y serie", () => {
+  const query = { type: "EXPENSE" as const, grouping: "category" as const, filters: NO_FILTERS };
+  const on = (date: string, categoryId: string, amount: number) => ({
+    ...movement(categoryId, amount),
+    occurredOn: `${date}T12:00:00`,
+  });
+  const today = new Date(2026, 11, 15);
+
+  test("CA-06 ambos montos, diferencia y porcentaje, también de grupos de un solo mes", () => {
+    const view = report([on("2026-11-03", "comida", 150)], catalog, query, "CLP", {
+      month: "2026-11",
+      comparedMonth: "2026-10",
+      compared: [on("2026-10-20", "comida", 100), on("2026-10-02", "casa", 80)],
+      today,
+    });
+    expect(view?.comparison).toMatchObject({
+      lastDay: undefined,
+      difference: -30,
+      outcome: "good",
+    });
+    expect(view?.groups.map(({ name, amount, comparison }) => [name, amount, comparison])).toEqual([
+      ["Comida", 150, { compared: 100, difference: 50, percent: 50, outcome: "bad" }],
+      ["Casa", 0, { compared: 80, difference: -80, percent: -100, outcome: "good" }],
+    ]);
+  });
+
+  test("CA-06 con el mes en curso los dos se cortan en el día de hoy", () => {
+    const view = report(
+      [on("2026-12-10", "comida", 100), on("2026-12-20", "comida", 999)],
+      catalog,
+      query,
+      "CLP",
+      {
+        month: "2026-12",
+        comparedMonth: "2026-11",
+        compared: [on("2026-11-25", "comida", 500)],
+        today,
+      },
+    );
+    expect(view?.total).toBe(1099);
+    expect(view?.comparison).toMatchObject({
+      lastDay: 15,
+      compared: 0,
+      difference: 100,
+      percent: undefined,
+      outcome: "bad",
+    });
+  });
+
+  test("CA-07 un mes sin movimientos es cero y el actual es parcial", () => {
+    const months = ["2026-10", "2026-11", "2026-12"];
+    const list = [on("2026-10-05", "comida", 10), on("2026-12-05", "casa", 30)];
+    expect(trend(months, list, query, "CLP", today)).toEqual([
+      { month: "2026-10", amount: 10, partial: false },
+      { month: "2026-11", amount: 0, partial: false },
+      { month: "2026-12", amount: 30, partial: true },
+    ]);
+    const mixed = [movement("casa", 1, { currency: "USD" })];
+    expect(trend(["2026-12"], mixed, query, "CLP", today)[0]?.amount).toBeUndefined();
   });
 });
