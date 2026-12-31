@@ -1,10 +1,13 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import { texts } from "../../shared/i18n/es";
 import { failure, fakeApi, type Reply, signedIn } from "../../test-api";
 import { renderApp } from "../../test-render";
 import { createSession } from "../auth/session";
+
+// los destacados piden sus propios datos y tienen sus pruebas
+vi.mock("./MonthHighlights", () => ({ MonthHighlights: () => null }));
 
 const t = texts.ai;
 const ok = (body: unknown): Reply => ({ status: 200, body });

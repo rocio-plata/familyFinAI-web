@@ -8,7 +8,7 @@ Estados: `Pendiente` · `En curso` · `Bloqueada` · `Hecha`.
 | --- | --- | --- | --- | --- | --- |
 | **Entrega 1: destacados** | | | | | |
 | T-01 | Reglas de los hallazgos | — | CA-01 a CA-04 | Pruebas unitarias con los casos de la app | Hecha |
-| T-02 | «Lo destacado del mes» en «IA» | T-01 | CA-01, CA-03, CA-04 | Componentes y backend local | Pendiente |
+| T-02 | «Lo destacado del mes» en «IA» | T-01 | CA-01, CA-03, CA-04 | Componentes y backend local | Hecha |
 | T-03 | Navegador, documentación y PR | T-02 | CA-01 a CA-04 | Playwright, PR y sitio publicado | Pendiente |
 | **Entrega 2: Asistente** | | | | | |
 | T-04 | Chat: ruta, preguntar, cifras, cuota, ejemplos y errores | T-03 | CA-05, CA-06, CA-08, CA-09 | Componentes y backend local | Pendiente |
@@ -18,3 +18,7 @@ Estados: `Pendiente` · `En curso` · `Bloqueada` · `Hecha`.
 ## Evidencia
 - **T-01 (2026-12-31):** pruebas portadas de la app (sin la proyección, que es de la 014) vistas
   fallar antes de escribir las reglas. `npm run lint`, `npm run build` y `npm test` (375).
+- **T-02 (2026-12-31):** `npm run lint`, `npm run build`, `npm test` (378) y Playwright en Chrome y
+  WebKit (134). Contra un backend local en memoria: presupuesto excedido, totales, variaciones y
+  mayor gasto, al lado a 1280 px y encima a 360 px; el mayor gasto abre su movimiento. «Cerca» y los
+  fallos, solo con datos simulados.

@@ -157,3 +157,37 @@
     max-height: 60dvh;
   }
 }
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-lg);
+  align-items: start;
+}
+
+.side p {
+  overflow-wrap: anywhere;
+}
+
+/* en ancho, los destacados en una columna al lado */
+@media (min-width: 1100px) {
+  .layout {
+    grid-template-columns: minmax(0, 45rem) minmax(16rem, 22rem);
+  }
+
+  .layout > .page {
+    grid-area: 1 / 1;
+  }
+
+  .side {
+    grid-area: 1 / 2;
+  }
+}
+
+.good {
+  color: var(--income);
+}
+
+.bad {
+  color: var(--expense);
+}
