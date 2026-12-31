@@ -304,6 +304,7 @@ export const texts = {
       choose: "Elegir una imagen",
       drop: "o arrástrala aquí, o pégala con Cmd o Ctrl + V",
       preview: "Foto de la boleta",
+      zoom: "Ampliar la foto",
       preparing: "Preparando la imagen…",
       send: "Sugerir desde la boleta",
       remove: "Quitar imagen",

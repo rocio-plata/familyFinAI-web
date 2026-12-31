@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { texts } from "../../src/shared/i18n/es";
 import { mockApi } from "./api-mock";
@@ -91,3 +92,36 @@ test("la boleta se ve, y se envía girada, reducida y sin metadatos", async ({ p
   expect(text).not.toContain("UBICACION-SECRETA");
   expect(blocked).toEqual([]);
 });
+
+for (const [width, colorScheme] of [
+  [360, "light"],
+  [1280, "dark"],
+] as const) {
+  test(`la revisión con la foto, accesible y sin desbordes a ${width} px`, async ({
+    page,
+    context,
+  }) => {
+    await mockApi(context, { signedIn: true });
+    await page.emulateMedia({ colorScheme });
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/ia");
+    const file = await photo(page);
+    await page
+      .getByLabel(t.choose)
+      .setInputFiles({ name: "a.jpg", mimeType: "image/jpeg", buffer: file });
+    await page.getByRole("button", { name: t.send }).click();
+
+    const dialog = page.getByRole("dialog", { name: texts.ai.review.title });
+    const zoom = dialog.getByRole("button", { name: t.zoom });
+    await expect(zoom).toBeVisible();
+    const box = await zoom.boundingBox();
+    const concept = await dialog.getByLabel(texts.movements.form.concept).boundingBox();
+    // en ancho, al lado; en estrecho, encima
+    if (width > 900) expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThan(concept?.x ?? 0);
+    else expect(box?.y).toBeLessThan(concept?.y ?? 0);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await zoom.click();
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    expect(await dialog.evaluate((one) => one.scrollWidth - one.clientWidth)).toBe(0);
+  });
+}

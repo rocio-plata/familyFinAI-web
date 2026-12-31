@@ -49,6 +49,8 @@ function Assistant({ familyId, currency }: { familyId: string; currency: string 
   // qué se está enviando: una sola sugerencia a la vez
   const [sending, setSending] = useState<"text" | "receipt">();
   const [image, setImage] = useState<Image>();
+  // de qué sugerencia es la imagen cargada
+  const [imageFor, setImageFor] = useState<string>();
   const [error, setError] = useState<{ message: string; retry?: () => void }>();
   const [notice, setNotice] = useState<string>();
   const [discarding, setDiscarding] = useState<string>();
@@ -155,7 +157,7 @@ function Assistant({ familyId, currency }: { familyId: string; currency: string 
     const form = new FormData();
     form.append("file", image.blob, "receipt.jpg");
     // la imagen se conserva: si se cierra o descarta la revisión, sigue ahí
-    void ask("receipt", form, () => {});
+    void ask("receipt", form, (created) => setImageFor(created.id));
   };
 
   const familyName = (other: string | null) =>
@@ -207,7 +209,10 @@ function Assistant({ familyId, currency }: { familyId: string; currency: string 
 
       <Receipt
         image={image}
-        onImage={setImage}
+        onImage={(next) => {
+          setImage(next);
+          setImageFor(undefined);
+        }}
         sending={sending === "receipt"}
         canSend={free}
         onSend={suggestFromReceipt}
@@ -302,10 +307,11 @@ function Assistant({ familyId, currency }: { familyId: string; currency: string 
           familyId={familyId}
           currency={currency}
           suggestion={reviewing}
+          imageUrl={imageFor === reviewing.id ? image?.url : undefined}
           onClose={() => finish()}
           onSaved={() => {
             // la boleta ya es un movimiento
-            if (reviewing.source === "RECEIPT") setImage(undefined);
+            if (imageFor === reviewing.id) setImage(undefined);
             finish(t.saved);
           }}
           onDiscarded={() => finish()}

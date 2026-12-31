@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { texts } from "../../shared/i18n/es";
@@ -122,6 +122,33 @@ describe("IA: boleta", () => {
     await screen.findByText(texts.auth.errors.offline);
     await userEvent.click(screen.getByRole("button", { name: texts.auth.retry }));
     await screen.findByRole("dialog", { name: t.review.title });
+  });
+
+  test("CA-08 la imagen se ve al revisar y se puede ampliar", async () => {
+    await open({
+      [receiptPath]: [{ status: 201, body: created }],
+      [listPath]: many(ok([created])),
+    });
+    await userEvent.upload(input(), photo());
+    await preview();
+    await userEvent.click(send());
+    const dialog = await screen.findByRole("dialog", { name: t.review.title });
+    const zoom = within(dialog).getByRole("button", { name: t.receiptForm.zoom });
+    expect(zoom.getAttribute("aria-pressed")).toBe("false");
+    await userEvent.click(zoom);
+    expect(zoom.getAttribute("aria-pressed")).toBe("true");
+    await userEvent.click(within(dialog).getByRole("button", { name: t.review.close }));
+    // retomada desde pendientes con la imagen aún cargada
+    await userEvent.click(await screen.findByRole("link", { name: t.receipt("Feria") }));
+    within(await screen.findByRole("dialog")).getByRole("button", { name: t.receiptForm.zoom });
+  });
+
+  test("CA-08 sin la imagen cargada, la revisión muestra solo el comercio", async () => {
+    await open({ [listPath]: many(ok([created])) });
+    await userEvent.click(await screen.findByRole("link", { name: t.receipt("Feria") }));
+    const dialog = await screen.findByRole("dialog", { name: t.review.title });
+    within(dialog).getByText(t.review.merchant("Feria"));
+    expect(within(dialog).queryByRole("button", { name: t.receiptForm.zoom })).toBeNull();
   });
 
   test("sin cuota no se puede enviar", async () => {

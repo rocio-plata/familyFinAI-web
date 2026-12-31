@@ -100,8 +100,10 @@ persistencia.
   detalle son los de «Movimientos».
 - `features/ai`: «IA» (`/ia`): cuota, texto para sugerir y sugerencias pendientes. La revisión usa
   el formulario de «Movimientos» con su modo `review` (confirma la sugerencia en lugar de crear) y
-  está en la dirección (`?sugerencia=<id>`). Las transferencias sugeridas y las boletas se añaden en
-  las entregas 2 y 3 de `012-ai-entry`.
+  está en la dirección (`?sugerencia=<id>`). La boleta se prepara en el navegador
+  (`prepareImage.ts`: orientada, reducida, sin metadatos), solo vive en memoria y se ve al lado de
+  la revisión; por eso la política de contenido permite `img-src blob:`. Las transferencias
+  sugeridas llegan en la entrega 3 de `012-ai-entry`.
 - `features/notifications`: «Notificaciones» (`/notificaciones`, desde la campana; `/invitaciones`
   lleva a ella): invitaciones recibidas y respuestas a las enviadas. `useNotifications` pide la
   primera tanda, la repite al volver y conserva lo ya cargado. Una respuesta se marca leída al

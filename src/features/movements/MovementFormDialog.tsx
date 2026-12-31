@@ -53,6 +53,7 @@ export type Review = {
   defaultMethodId?: string | null;
   header: ReactNode;
   footer: ReactNode;
+  aside?: ReactNode;
   /** El backend no duplica: se puede reintentar sin comprobar. */
   confirm: (body: Record<string, unknown>) => Promise<unknown>;
   /** Ya venció o se resolvió: devuelve `true` si lo era. */
@@ -307,6 +308,7 @@ export function MovementFormDialog(props: Props) {
       title={review ? texts.ai.review.title : movement ? t.editTitle : t.create}
       submitLabel={review && texts.ai.review.confirm}
       cancelLabel={review && texts.ai.review.close}
+      aside={review?.aside}
       dirty={dirty}
       busy={busy}
       error={error}

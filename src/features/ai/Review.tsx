@@ -18,6 +18,8 @@ type Props = {
   familyId: string;
   currency: string;
   suggestion: Suggestion;
+  /** La foto de la boleta, mientras siga cargada. */
+  imageUrl?: string;
   onSaved: () => void;
   onClose: () => void;
   onDiscarded: () => void;
@@ -25,7 +27,7 @@ type Props = {
 };
 
 export function Review(props: Props) {
-  const { familyId, currency, suggestion, onSaved, onClose, onDiscarded, onGone } = props;
+  const { familyId, currency, suggestion, imageUrl, onSaved, onClose, onDiscarded, onGone } = props;
   const { session } = useSession();
   const path = `/api/families/${familyId}/suggestions/${suggestion.id}`;
   const fallback = useResource<{ paymentMethodId: string | null }>(
@@ -33,6 +35,7 @@ export function Review(props: Props) {
   );
   const [initial] = useState(() => reviewValues(suggestion, currency));
   const [discarding, setDiscarding] = useState(false);
+  const [zoomed, setZoomed] = useState(false);
   const { rawInput, merchantName, amount, confidence } = suggestion;
 
   return (
@@ -45,6 +48,18 @@ export function Review(props: Props) {
         onStale={() => {}}
         review={{
           initial,
+          aside: imageUrl && (
+            <div className={zoomed ? styles.zoomed : styles.photo}>
+              <button
+                type="button"
+                aria-pressed={zoomed}
+                aria-label={texts.ai.receiptForm.zoom}
+                onClick={() => setZoomed(!zoomed)}
+              >
+                <img src={imageUrl} alt={texts.ai.receiptForm.preview} />
+              </button>
+            </div>
+          ),
           defaultMethodId: fallback.data?.paymentMethodId,
           header: (
             <div className={styles.header}>
