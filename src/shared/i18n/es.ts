@@ -475,6 +475,7 @@ export const texts = {
     ],
     question: "Tu pregunta",
     send: "Preguntar",
+    restart: "Nueva conversación",
     thinking: "Pensando…",
     conversation: "Conversación",
     you: "Tú",

@@ -90,3 +90,7 @@
   font: inherit;
   resize: vertical;
 }
+
+.restart {
+  justify-self: end;
+}

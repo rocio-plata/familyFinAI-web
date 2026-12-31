@@ -1,10 +1,13 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import { texts } from "../../shared/i18n/es";
 import { failure, fakeApi, type Reply, signedIn } from "../../test-api";
 import { renderApp } from "../../test-render";
 import { createSession } from "../auth/session";
+
+// «IA» se visita de paso: sus destacados tienen sus propias pruebas
+vi.mock("../ai/MonthHighlights", () => ({ MonthHighlights: () => null }));
 
 const t = texts.assistant;
 const ok = (body: unknown): Reply => ({ status: 200, body });
@@ -37,6 +40,8 @@ async function open(replies: Reply[] = [], usages: Reply[] = [ok(usage(20))]) {
     ],
     [usagePath]: [...usages, ok(usage(19)), ok(usage(19)), ok(usage(19))],
     [askPath]: replies,
+    "/api/families/f1/payment-methods?includeDeprecated=true": [ok([]), ok([])],
+    "/api/families/f1/suggestions": [ok([]), ok([])],
   });
   const session = createSession({ fetch: api.fetch });
   await session.start();
@@ -119,5 +124,47 @@ describe("Asistente", () => {
     await userEvent.type(await input(), "hola{Enter}");
     await screen.findByText(t.noQuota, { exact: false });
     await waitFor(async () => expect((await input()).value).toBe("hola"));
+  });
+
+  const reply = "Este mes llevan $412.300 en gastos.";
+
+  test("CA-07 la siguiente pregunta lleva los turnos anteriores", async () => {
+    const api = await open([answer, answer]);
+    await userEvent.type(await input(), "¿Cuánto gastamos?{Enter}");
+    await screen.findByText(reply);
+    await userEvent.type(await input(), "¿Y el mes pasado?{Enter}");
+    await waitFor(() => expect(screen.getAllByText(reply)).toHaveLength(2));
+    expect(asked(api)[0]?.body).not.toHaveProperty("history");
+    expect(asked(api)[1]?.body).toMatchObject({
+      history: [
+        { role: "USER", content: "¿Cuánto gastamos?" },
+        { role: "ASSISTANT", content: reply },
+      ],
+    });
+  });
+
+  test("CA-10 sigue al ir a otra sección y volver", async () => {
+    await open([answer], [ok(usage(20)), ok(usage(19))]);
+    await userEvent.type(await input(), "hola{Enter}");
+    await screen.findByText(reply);
+    await userEvent.click(screen.getByRole("link", { name: texts.sections.paymentMethods }));
+    await screen.findByRole("heading", { name: texts.sections.paymentMethods });
+    await userEvent.click(screen.getByRole("link", { name: texts.sections.ai }));
+    await userEvent.click(await screen.findByRole("link", { name: t.open }));
+    screen.getByText(reply);
+    screen.getByText("hola");
+  });
+
+  test("«Nueva conversación» empieza de cero y sin contexto", async () => {
+    const api = await open([answer, answer]);
+    expect(screen.queryByRole("button", { name: t.restart })).toBeNull();
+    await userEvent.type(await input(), "hola{Enter}");
+    await screen.findByText(reply);
+    await userEvent.click(screen.getByRole("button", { name: t.restart }));
+    expect(screen.queryByText(reply)).toBeNull();
+    screen.getByText(t.intro);
+    await userEvent.type(await input(), "otra{Enter}");
+    await screen.findByText(reply);
+    expect(asked(api)[1]?.body).not.toHaveProperty("history");
   });
 });

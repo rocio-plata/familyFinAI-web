@@ -34,7 +34,7 @@ export function AssistantPage() {
 }
 
 function Chat({ familyId }: { familyId: string }) {
-  const { messages, draft, setDraft, sending, problem, ask } = useConversation();
+  const { messages, draft, setDraft, sending, problem, ask, restart } = useConversation();
   const usage = useResource<Usage>(`/api/families/${familyId}/ai-usage`);
   const id = useId();
   const end = useRef<HTMLDivElement>(null);
@@ -61,6 +61,15 @@ function Chat({ familyId }: { familyId: string }) {
 
   return (
     <div className={styles.chat}>
+      {messages.length > 0 && (
+        <button
+          type="button"
+          className={`${movementStyles.action} ${styles.restart}`}
+          onClick={restart}
+        >
+          {t.restart}
+        </button>
+      )}
       {messages.length === 0 && (
         <div className={styles.intro}>
           <p>{t.intro}</p>

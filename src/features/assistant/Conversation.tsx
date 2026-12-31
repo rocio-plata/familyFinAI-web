@@ -1,7 +1,16 @@
-import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from "react";
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { errorCode, problemText } from "../../shared/errors";
 import { useFamilies } from "../account/FamiliesContext";
 import { useSession } from "../auth/SessionContext";
+import { recentTurns } from "./history";
 
 type Money = { amount: number; currency: string };
 export type Fact = {
@@ -20,6 +29,8 @@ type Conversation = {
   sending: boolean;
   problem?: Problem;
   ask: (question: string) => void;
+  /** Borra la conversación; la respuesta en curso se ignora. */
+  restart: () => void;
 };
 
 const ConversationContext = createContext<Conversation | null>(null);
@@ -44,20 +55,26 @@ export function ConversationProvider({ children }: { children: ReactNode }) {
   const pending = useRef<number>(undefined);
   const count = useRef(0);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: otra familia empieza de cero
-  useEffect(() => {
+  const restart = useCallback(() => {
     pending.current = undefined;
     setMessages([]);
     setDraft("");
     setSending(false);
     setProblem(undefined);
-  }, [familyId]);
+  }, []);
+
+  // otra familia empieza de cero
+  // biome-ignore lint/correctness/useExhaustiveDependencies: solo al cambiar de familia
+  useEffect(restart, [familyId]);
 
   async function send(question: string) {
     if (!familyId || pending.current !== undefined) return;
     count.current += 1;
     const id = count.current;
     pending.current = id;
+    const history = recentTurns(
+      messages.map((one) => ({ question: one.question, answer: one.answer?.text })),
+    );
     setMessages((now) => [...now, { id, question }]);
     setDraft("");
     setSending(true);
@@ -65,7 +82,7 @@ export function ConversationProvider({ children }: { children: ReactNode }) {
     try {
       const reply = (await session.request(`/api/families/${familyId}/assistant/questions`, {
         method: "POST",
-        body: { question, today: today() },
+        body: { question, today: today(), ...(history.length > 0 && { history }) },
       })) as { answer: string; facts: Fact[] };
       if (pending.current !== id) return;
       const answer = { text: reply.answer, facts: reply.facts };
@@ -87,7 +104,15 @@ export function ConversationProvider({ children }: { children: ReactNode }) {
 
   return (
     <ConversationContext
-      value={{ messages, draft, setDraft, sending, problem, ask: (text) => void send(text) }}
+      value={{
+        messages,
+        draft,
+        setDraft,
+        sending,
+        problem,
+        ask: (text) => void send(text),
+        restart,
+      }}
     >
       {children}
     </ConversationContext>
