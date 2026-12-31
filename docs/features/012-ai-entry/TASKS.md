@@ -12,10 +12,10 @@ Estados: `Pendiente` · `En curso` · `Bloqueada` · `Hecha`.
 | T-03 | Navegador, documentación y PR | T-02 | CA-01 a CA-05 | Playwright, PR y sitio publicado | Hecha |
 | **Entrega 2: boleta** | | | | | |
 | T-04 | Elegir, arrastrar y pegar; preparar la imagen; enviarla; cabecera de contenido | T-03 | CA-06, CA-07 | Componentes y navegador real | Hecha |
-| T-05 | Revisión con la imagen al lado, navegador y PR | T-04 | CA-08 | Componentes, Playwright, PR y sitio publicado | En curso |
+| T-05 | Revisión con la imagen al lado, navegador y PR | T-04 | CA-08 | Componentes, Playwright, PR y sitio publicado | Hecha |
 | **Entrega 3: transferencias** | | | | | |
 | T-06 | Revisar como transferencia, cambiar de tipo y categoría de la otra familia | T-05 | CA-09 | Componentes y backend local | Hecha |
-| T-07 | Navegador, documentación y PR | T-06 | Todos | Playwright, PR y sitio publicado | Pendiente |
+| T-07 | Navegador, documentación y PR | T-06 | Todos | Playwright, PR y sitio publicado | En curso |
 
 ## Evidencia
 - **T-01 (2026-12-30):** `npm run lint`, `npm run build`, `npm test` (333) y Playwright en Chrome y
@@ -49,3 +49,7 @@ Estados: `Pendiente` · `En curso` · `Bloqueada` · `Hecha`.
   Casa» propone la transferencia, se confirma y la siguiente igual trae la categoría de «Casa», a
   1280 y 360 px. Familia poco clara y cambio de tipo, solo con API simulada. La categoría anterior se
   busca en los últimos 12 meses. Empezada antes de verificar la entrega 2 en el sitio publicado.
+- **T-05 (2026-12-31):** PR 20 mergeado; la usuaria probó la boleta en el sitio publicado y funciona.
+- **T-07 (2026-12-31):** `npm run lint`, `npm run build`, `npm test` (355), Playwright en Chrome y
+  WebKit (134, con la revisión de una transferencia a 360 px) y `npm audit --omit=dev` sin
+  vulnerabilidades. Pendiente: verificar en el sitio publicado, con la IA real.
