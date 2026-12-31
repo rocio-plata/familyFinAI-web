@@ -25,7 +25,7 @@ continuación; no reemplaza a la SPEC, el PLAN ni las TASKS de cada una.
 | 9 | Notificaciones | `009-notifications` | 012 | Hecha | |
 | 10 | Presupuestos | `010-budgets` | 013 | Hecha | |
 | 11 | Reportes | `011-reports` | 014 | Hecha | |
-| 12 | Registro con IA por texto y recibo | `ai-entry` | 015, 017, 021 | Pendiente | El recibo se sube desde el computador |
+| 12 | Registro con IA por texto y recibo | `012-ai-entry` | 015, 017, 021 | Tareas | El recibo se sube desde el computador |
 | 13 | Asistente y destacados del mes | `assistant` | 018 | Pendiente | |
 | 14 | Bandeja de propuestas | `proposals` | 019, 021 | Pendiente | |
 
