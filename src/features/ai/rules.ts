@@ -16,7 +16,12 @@ export type Suggestion = {
   expiresAt: string;
   rawInput?: string;
   merchantName?: string;
-  transfer: { direction: "OUT" | "IN"; counterpartFamilyId: string | null } | null;
+  transfer: {
+    direction: "OUT" | "IN";
+    counterpartFamilyId: string | null;
+    /** Por qué no se pudo elegir la otra familia. */
+    issue?: "AMBIGUOUS_FAMILY" | "OTHER_CURRENCY" | null;
+  } | null;
 };
 
 export type Usage = { limit: number; remaining: number; resetsAt: string };

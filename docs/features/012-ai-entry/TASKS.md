@@ -14,7 +14,7 @@ Estados: `Pendiente` · `En curso` · `Bloqueada` · `Hecha`.
 | T-04 | Elegir, arrastrar y pegar; preparar la imagen; enviarla; cabecera de contenido | T-03 | CA-06, CA-07 | Componentes y navegador real | Hecha |
 | T-05 | Revisión con la imagen al lado, navegador y PR | T-04 | CA-08 | Componentes, Playwright, PR y sitio publicado | En curso |
 | **Entrega 3: transferencias** | | | | | |
-| T-06 | Revisar como transferencia, cambiar de tipo y categoría de la otra familia | T-05 | CA-09 | Componentes y backend local | Pendiente |
+| T-06 | Revisar como transferencia, cambiar de tipo y categoría de la otra familia | T-05 | CA-09 | Componentes y backend local | Hecha |
 | T-07 | Navegador, documentación y PR | T-06 | Todos | Playwright, PR y sitio publicado | Pendiente |
 
 ## Evidencia
@@ -44,3 +44,8 @@ Estados: `Pendiente` · `En curso` · `Bloqueada` · `Hecha`.
   vulnerabilidades. Contra un backend local en memoria con IA simulada: la foto al lado en ancho y
   encima en estrecho. Pendiente: verificar en el sitio publicado, con la IA real y las cabeceras de
   Render. HEIC y el lector de pantalla no se probaron.
+- **T-06 (2026-12-30):** `npm run lint`, `npm run build`, `npm test` (355) y Playwright en Chrome y
+  WebKit (132). Contra un backend local en memoria con IA simulada y dos familias: «pasé 50000 a
+  Casa» propone la transferencia, se confirma y la siguiente igual trae la categoría de «Casa», a
+  1280 y 360 px. Familia poco clara y cambio de tipo, solo con API simulada. La categoría anterior se
+  busca en los últimos 12 meses. Empezada antes de verificar la entrega 2 en el sitio publicado.

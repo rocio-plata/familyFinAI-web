@@ -293,6 +293,8 @@ export const texts = {
     tooLong: "Máximo 500 caracteres.",
     privacy:
       "El texto se envía a un servicio externo de IA, junto con la fecha, la moneda y los nombres de tus categorías y etiquetas. No escribas datos personales que no hagan falta.",
+    privacyFamilies:
+      "También se envían los nombres de tus otras familias, para las transferencias.",
     suggest: "Sugerir",
     suggesting: "Pensando…",
     usage: (remaining: number, limit: number) =>
@@ -325,7 +327,10 @@ export const texts = {
       confirm: "Confirmar",
       close: "Cerrar",
       discard: "Descartar sugerencia",
-      transferLater: "Las transferencias sugeridas se revisan por ahora en la app.",
+      issues: {
+        AMBIGUOUS_FAMILY: "No está claro con qué familia es. Elígela.",
+        OTHER_CURRENCY: "Esa familia usa otra moneda. Elige otra o cambia el tipo.",
+      },
     },
     unparseable: "No reconocimos un movimiento. Prueba a decir el monto y en qué fue.",
     saved: "Movimiento guardado.",

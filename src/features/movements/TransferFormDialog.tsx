@@ -45,6 +45,25 @@ type Props = {
   onSaved: (occurredOn: string) => void;
   onStale: () => void;
   onGone?: () => void;
+  /** Revisar una sugerencia: se guarda confirmándola en lugar de crear. */
+  review?: TransferReview;
+};
+
+type Part = { categoryId: string; tagId?: string | null };
+
+export type TransferReview = {
+  initial: {
+    direction: "OUT" | "IN";
+    otherId: string;
+    categoryId: string;
+    tagId: string;
+  };
+  header: ReactNode;
+  footer: ReactNode;
+  /** La categoría de la otra familia en la última transferencia igual. */
+  previous: (direction: "OUT" | "IN", otherId: string) => Promise<Part | undefined>;
+  confirm: (body: Record<string, unknown>) => Promise<unknown>;
+  failedAsGone: (failure: unknown) => boolean;
 };
 
 /** Al editar, primero se lee la transferencia entera: las dos partes. */
@@ -186,6 +205,7 @@ function SideFields({
 
 function TransferForm(props: Props & { transfer?: Transfer }) {
   const { familyId, currency, transfer, draft, onType, onClose, onSaved, onStale, onGone } = props;
+  const { review } = props;
   const { session } = useSession();
   const { families = [] } = useFamilies();
   const own = families.find((one) => one.familyId === familyId);
@@ -196,20 +216,25 @@ function TransferForm(props: Props & { transfer?: Transfer }) {
   const [newId] = useState(() => crypto.randomUUID());
 
   const first = transfer?.own;
-  const [saved] = useState(() => ({
+  const [saved, setSaved] = useState(() => ({
     amount: first ? amountText(first.amount.amount, currency) : "",
     concept: first?.title ?? "",
     date: first ? dayOf(first.occurredOn) : today,
     note: first?.note ?? "",
-    own: sideOf(transfer?.own),
+    own: review
+      ? { ...sideOf(), categoryId: review.initial.categoryId, tagId: review.initial.tagId }
+      : sideOf(transfer?.own),
     counterpart: sideOf(transfer?.counterpart),
+    otherId: first?.transfer?.counterpartFamilyId ?? review?.initial.otherId ?? "",
   }));
   const [amount, setAmount] = useState(draft?.amount ?? saved.amount);
   const [concept, setConcept] = useState(draft?.concept ?? saved.concept);
   const [date, setDate] = useState(draft?.date ?? saved.date);
   const [note, setNote] = useState(draft?.note ?? saved.note);
-  const [direction, setDirection] = useState(first?.transfer?.direction ?? "OUT");
-  const [otherId, setOtherId] = useState(first?.transfer?.counterpartFamilyId ?? "");
+  const [direction, setDirection] = useState(
+    first?.transfer?.direction ?? review?.initial.direction ?? "OUT",
+  );
+  const [otherId, setOtherId] = useState(saved.otherId);
   const [mine, setMine] = useState<Side>(saved.own);
   const [theirs, setTheirs] = useState<Side>(saved.counterpart);
   const [errors, setErrors] = useState<Errors>({});
@@ -228,7 +253,30 @@ function TransferForm(props: Props & { transfer?: Transfer }) {
     !!(amount !== saved.amount || concept !== saved.concept || note !== saved.note) ||
     date !== saved.date ||
     JSON.stringify([mine, theirs]) !== JSON.stringify([saved.own, saved.counterpart]) ||
-    (!transfer && !!otherId);
+    (!transfer && otherId !== saved.otherId);
+
+  // en una revisión, la otra parte se propone como la última vez, sin pisar lo elegido
+  const otherCategories = otherSide?.categories.data;
+  const previous = useRef(review?.previous);
+  previous.current = review?.previous;
+  useEffect(() => {
+    if (!otherId || !otherCategories) return;
+    let current = true;
+    void previous.current?.(direction, otherId).then((part) => {
+      const category = otherCategories.find(
+        (one) => one.id === part?.categoryId && one.status === "ACTIVE",
+      );
+      if (!current || !category) return;
+      const tag = category.tags.find((one) => one.id === part?.tagId && one.status === "ACTIVE");
+      const proposed = { categoryId: category.id, tagId: tag?.id ?? "" };
+      setTheirs((side) => (side.categoryId ? side : { ...side, ...proposed }));
+      // lo propuesto no cuenta como un cambio de la persona
+      setSaved((now) => ({ ...now, counterpart: { ...now.counterpart, ...proposed } }));
+    });
+    return () => {
+      current = false;
+    };
+  }, [direction, otherId, otherCategories]);
 
   // lo que se enviaría de una parte, con el medio propuesto si no se ha elegido otro
   const chosen = (side: Side, data: SideData | undefined, keep?: Movement) => {
@@ -261,7 +309,28 @@ function TransferForm(props: Props & { transfer?: Transfer }) {
 
     const base = `/api/families/${familyId}/transfers`;
     let request: () => Promise<unknown>;
-    if (transfer) {
+    if (review) {
+      const body = {
+        amount: value,
+        currency,
+        categoryId: a.categoryId,
+        tagId: a.tagId || null,
+        paymentMethodId: a.methodId,
+        title: concept.trim(),
+        ...(note.trim() && { note: note.trim() }),
+        occurredOn: occurredOn(date),
+        transfer: {
+          direction,
+          counterpartFamilyId: otherId,
+          counterpart: {
+            categoryId: b.categoryId,
+            tagId: b.tagId || null,
+            paymentMethodId: b.methodId,
+          },
+        },
+      };
+      request = () => review.confirm(body);
+    } else if (transfer) {
       const part = (now: ReturnType<typeof chosen>, before: Side) => {
         const changes = {
           ...((now.categoryId !== before.categoryId || now.tagId !== before.tagId) && {
@@ -312,7 +381,7 @@ function TransferForm(props: Props & { transfer?: Transfer }) {
       onSaved(occurredOn(date));
     } catch (failure) {
       setBusy(false);
-      reject(failure);
+      if (!review?.failedAsGone(failure)) reject(failure);
     }
   }
 
@@ -369,14 +438,16 @@ function TransferForm(props: Props & { transfer?: Transfer }) {
 
   return (
     <FormDialog
-      title={transfer ? t.edit : f.create}
+      title={review ? texts.ai.review.title : transfer ? t.edit : f.create}
       dirty={dirty}
       busy={busy}
       error={error}
-      submitLabel={transfer ? undefined : t.save}
+      submitLabel={review ? texts.ai.review.confirm : transfer ? undefined : t.save}
+      cancelLabel={review && texts.ai.review.close}
       onSubmit={save}
       onClose={onClose}
     >
+      {review?.header}
       {transfer ? (
         <p>{t.editHint}</p>
       ) : (
@@ -468,6 +539,7 @@ function TransferForm(props: Props & { transfer?: Transfer }) {
         </OtherSide>
       )}
       {other && <p>{t.privacy(own?.name ?? "", other.name)}</p>}
+      {review?.footer}
     </FormDialog>
   );
 }
