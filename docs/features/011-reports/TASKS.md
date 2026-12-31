@@ -10,7 +10,7 @@ Estados: `Pendiente` · `En curso` · `Bloqueada` · `Hecha`.
 | T-02 | Filtros | T-01 | CA-04 | Pruebas de reglas y componentes | Hecha |
 | T-03 | Movimientos de un monto y su detalle | T-02 | CA-05 | Pruebas de componentes y backend local | Hecha |
 | T-04 | Comparación y gráfico | T-03 | CA-06, CA-07 | Pruebas de reglas, componentes y backend local | Hecha |
-| T-05 | Navegador, documentación y PR | T-04 | Todos | Playwright, PR y sitio publicado | En curso |
+| T-05 | Navegador, documentación y PR | T-04 | Todos | Playwright, PR y sitio publicado | Hecha |
 
 ## Evidencia
 - **T-01 (2026-12-30):** `npm run lint`, `npm run build`, `npm test` (309) y Playwright en Chrome y
@@ -30,3 +30,4 @@ Estados: `Pendiente` · `En curso` · `Bloqueada` · `Hecha`.
 - **T-05 (2026-12-30):** `npm run lint`, `npm run build`, `npm test` (324), Playwright en Chrome y
   WebKit (122, con accesibilidad y 360 px en claro y oscuro) y `npm audit --omit=dev` sin
   vulnerabilidades. Pendiente: verificar en el sitio publicado. El lector de pantalla no se probó.
+- **T-05 (2026-12-30):** PR 18 mergeado; la usuaria probó Reportes en el sitio publicado y funciona.
