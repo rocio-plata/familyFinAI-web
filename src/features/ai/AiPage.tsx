@@ -5,6 +5,7 @@ import { texts } from "../../shared/i18n/es";
 import { SubtitleContext } from "../../shared/ui/SubtitleContext";
 import { useFamilies } from "../account/FamiliesContext";
 import { useResource } from "../account/useResource";
+import { ASSISTANT_PATH } from "../assistant/paths";
 import { useSession } from "../auth/SessionContext";
 import { formatMoney } from "../movements/money";
 import movementStyles from "../movements/movements.module.css";
@@ -186,6 +187,9 @@ function Assistant({ familyId, currency }: { familyId: string; currency: string 
     <div className={styles.layout}>
       <div className={styles.side}>
         <MonthHighlights familyId={familyId} currency={currency} changes={changes} />
+        <Link to={ASSISTANT_PATH} className={styles.ask}>
+          {texts.assistant.open}
+        </Link>
       </div>
       <div className={styles.page}>
         <form

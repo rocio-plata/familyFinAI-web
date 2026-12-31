@@ -107,6 +107,10 @@ persistencia.
   se propone desde la última igual (`latestCounterpart.ts`, 12 meses). «Lo destacado del mes»
   (`MonthHighlights.tsx`) se calcula en el navegador (`highlights.ts`, reglas de la app reutilizando
   las de «Inicio» y «Presupuestos»), sin IA ni cuota.
+- `features/assistant`: el chat del Asistente (`/ia/asistente`), solo de consulta. La conversación
+  vive en memoria (`ConversationProvider`, por encima de las rutas): sigue al cambiar de sección y se
+  pierde al recargar, salir o cambiar de familia. Con cada pregunta van las anteriores que quepan en
+  los límites del backend (`history.ts`).
 - `features/notifications`: «Notificaciones» (`/notificaciones`, desde la campana; `/invitaciones`
   lleva a ella): invitaciones recibidas y respuestas a las enviadas. `useNotifications` pide la
   primera tanda, la repite al volver y conserva lo ya cargado. Una respuesta se marca leída al

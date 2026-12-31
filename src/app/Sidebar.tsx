@@ -40,7 +40,12 @@ export function Sidebar({ open, ref, onSelect, onClose }: SidebarProps) {
       <ul>
         {sections.map((section) => (
           <li key={section.path}>
-            <NavLink to={section.path} end className={styles.link} onClick={onSelect}>
+            <NavLink
+              to={section.path}
+              end={section.path !== "/ia"}
+              className={styles.link}
+              onClick={onSelect}
+            >
               <Icon name={section.icon} />
               {section.label}
             </NavLink>

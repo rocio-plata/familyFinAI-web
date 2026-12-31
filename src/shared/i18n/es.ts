@@ -462,6 +462,32 @@ export const texts = {
     notEmpty: "Este mes ya tiene presupuestos.",
     copyCurrency: "No se puede copiar: el mes anterior usa otra moneda.",
   },
+  assistant: {
+    open: "Preguntar al Asistente",
+    title: "Asistente",
+    intro:
+      "Pregunta por tus gastos, ingresos y presupuestos. El Asistente solo consulta: no registra ni cambia nada.",
+    examples: [
+      "¿Cuánto gastamos este mes?",
+      "¿En qué categoría gastamos más?",
+      "¿Cómo van los presupuestos?",
+      "¿Dónde podemos gastar menos?",
+    ],
+    question: "Tu pregunta",
+    send: "Preguntar",
+    restart: "Nueva conversación",
+    thinking: "Pensando…",
+    conversation: "Conversación",
+    you: "Tú",
+    assistant: "Asistente",
+    tooLong: "Máximo 500 caracteres",
+    usage: (remaining: number, limit: number) =>
+      `Te quedan ${remaining} de ${limit} preguntas o sugerencias hoy.`,
+    noQuota: "Has usado todas las de hoy.",
+    privacy:
+      "Las preguntas se envían a un servicio externo de IA para responderlas. No escribas datos personales que no hagan falta.",
+    ofLimit: (limit: string) => `de ${limit}`,
+  },
   dashboard: {
     totals: "Resumen del mes",
     expenses: "Gastos",

@@ -288,7 +288,8 @@ describe("IA: revisión", () => {
       }),
     );
     await screen.findByText(t.none);
-    expect(screen.queryByRole("dialog")).toBeNull();
+    // el aviso puede pintarse antes de que la dirección cambie y cierre el diálogo
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
   test("un enlace a una que ya no existe, o ya resuelta al confirmar, se avisa", async () => {
@@ -305,6 +306,7 @@ describe("IA: revisión", () => {
     await ready(await review());
     await confirm();
     await screen.findByText(t.gone);
-    expect(screen.queryByRole("dialog")).toBeNull();
+    // el aviso puede pintarse antes de que la dirección cambie y cierre el diálogo
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 });

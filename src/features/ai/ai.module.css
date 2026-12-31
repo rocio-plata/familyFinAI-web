@@ -191,3 +191,16 @@
 .bad {
   color: var(--expense);
 }
+
+.ask {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 48px;
+  margin-top: var(--space-md);
+  padding: 0 var(--space-md);
+  border: 1px solid var(--outline-variant);
+  border-radius: 12px;
+  color: var(--primary);
+  font-weight: 700;
+}
