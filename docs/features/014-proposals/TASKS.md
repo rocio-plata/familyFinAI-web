@@ -10,9 +10,9 @@ Estados: `Pendiente` · `En curso` · `Bloqueada` · `Hecha`.
 | T-01 | Reglas de gastos y transferencias que faltan, y descartes | — | CA-02, CA-03, CA-07 | Pruebas unitarias con los casos de la app | Hecha |
 | T-02 | Bandeja en «IA»: tarjetas, descartar y registrar un gasto | T-01 | CA-01, CA-02, CA-07 | Componentes y backend local | Hecha |
 | T-03 | Registrar una transferencia frecuente | T-02 | CA-03 | Componentes y backend local | Hecha |
-| T-04 | Navegador, documentación y PR | T-03 | CA-01 a CA-03, CA-07 | Playwright, PR y sitio publicado | En curso |
+| T-04 | Navegador, documentación y PR | T-03 | CA-01 a CA-03, CA-07 | Playwright, PR y sitio publicado | Hecha |
 | **Entrega 2: presupuestos del mes** | | | | | |
-| T-05 | Reglas de la propuesta de presupuestos | T-04 | CA-04 | Pruebas unitarias | Pendiente |
+| T-05 | Reglas de la propuesta de presupuestos | T-04 | CA-04 | Pruebas unitarias | Hecha |
 | T-06 | Revisar y crear, con fallos parciales | T-05 | CA-04, CA-05 | Componentes y backend local | Pendiente |
 | T-07 | Navegador, documentación y PR | T-06 | CA-04, CA-05 | Playwright, PR y sitio publicado | Pendiente |
 | **Entrega 3: ordenar categorías y proyección** | | | | | |
@@ -33,3 +33,6 @@ Estados: `Pendiente` · `En curso` · `Bloqueada` · `Hecha`.
 - **T-04 (2027-01-01):** `npm run lint`, `npm run build`, `npm test` (418), Playwright en Chrome y
   WebKit (150) y `npm audit --omit=dev`. Pendiente: verificar en el sitio publicado. El lector de
   pantalla no se probó.
+- **T-04 (2027-01-01):** PR 24 mergeado; la usuaria revisó la sección en el sitio publicado y se ve bien.
+- **T-05 (2027-01-01):** casos portados de la app, vistos fallar antes de escribir las reglas.
+  `npm run lint`, `npm run build` y `npm test` (425).

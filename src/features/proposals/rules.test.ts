@@ -1,8 +1,9 @@
 // Casos portados de ProposalsCalculatorTest y ConceptKeyTest de la app.
 import { describe, expect, it } from "vitest";
+import type { Budget } from "../budgets/rules";
 import type { Category } from "../categories/rules";
 import type { Movement, TransferLink } from "../movements/rules";
-import { conceptKey, missing } from "./rules";
+import { budgetPlan, conceptKey, missing, proposedLimit } from "./rules";
 
 const today = "2026-12-12";
 
@@ -199,5 +200,107 @@ describe("transferencia que falta", () => {
   it("va después de los gastos", () => {
     const list = [...rents({ day: 2 }), ...three()];
     expect(keys(list)).toEqual(["recurring|netflix|subs|2026-12", "transfer|arriendo|f-2|2026-12"]);
+  });
+});
+
+describe("presupuestos del mes", () => {
+  const order = (id: string, displayOrder: number, over: Partial<Category> = {}) => ({
+    ...category(id),
+    displayOrder,
+    ...over,
+  });
+  const list = [
+    order("transport", 1),
+    order("food", 0),
+    order("old", 2, { status: "DEPRECATED" }),
+    order("salary", 3, { type: "INCOME" }),
+  ];
+  const spent = (ago: number, amount: number, categoryId = "food", over = {}, at = today) =>
+    movement(ago, 1, { amount: clp(amount), categoryId, title: "Compra", ...over }, at);
+
+  function plan(
+    movements: Movement[],
+    { at = today, current, next }: { at?: string; current?: Budget[]; next?: Budget[] } = {
+      current: [],
+      next: [],
+    },
+  ) {
+    const of = (ago: number) => movements.filter((one) => monthsAgoOf(one, at) === ago);
+    return budgetPlan({
+      today: at,
+      previous: [of(1), of(2), of(3)],
+      categories: list,
+      currency: "CLP",
+      budgets: { current, next },
+    });
+  }
+  const twoMonths = [spent(2, 10_000), spent(1, 10_000)];
+  const budgeted = [{} as Budget];
+
+  it("propone para el mes vacío el promedio redondeado a dos cifras", () => {
+    const movements = [
+      spent(3, 300_000),
+      spent(2, 310_000),
+      spent(1, 345_000),
+      spent(1, 50_000, "transport"),
+    ];
+
+    expect(plan(movements)).toEqual({
+      kind: "budgets",
+      key: "budgets|2026-12",
+      month: "2026-12",
+      items: [{ categoryId: "food", limit: 320_000 }],
+    });
+  });
+
+  it("un mes sin gasto cuenta como cero y sigue el orden de las categorías", () => {
+    const movements = [spent(3, 100_000, "transport"), spent(1, 50_000, "transport"), ...twoMonths];
+
+    expect(plan(movements)?.items).toEqual([
+      { categoryId: "food", limit: 6700 },
+      { categoryId: "transport", limit: 50_000 },
+    ]);
+  });
+
+  it("deja fuera las archivadas, los ingresos y otra moneda", () => {
+    const usd = { amount: { amount: 10, currency: "USD" } };
+    expect(
+      plan([
+        spent(2, 10_000, "old"),
+        spent(1, 10_000, "old"),
+        spent(2, 10_000, "salary", { type: "INCOME" }),
+        spent(1, 10_000, "salary", { type: "INCOME" }),
+        spent(2, 10_000, "food", usd),
+        spent(1, 10_000, "food", usd),
+      ]),
+    ).toBeUndefined();
+  });
+
+  it("cuenta las transferencias", () => {
+    const transfers = twoMonths.map((one) => ({ ...one, transfer: link() }));
+    expect(plan(transfers)?.items).toHaveLength(1);
+  });
+
+  it("el mes siguiente solo en los últimos 7 días", () => {
+    // diciembre tiene 31 días: el 23 faltan 8 y el 24, 7
+    const options = (at: string) => ({ at, current: budgeted, next: [] });
+    expect(plan(twoMonths, options("2026-12-23"))).toBeUndefined();
+    expect(plan(twoMonths, options("2026-12-24"))).toMatchObject({
+      month: "2027-01",
+      key: "budgets|2027-01",
+    });
+  });
+
+  it("no propone sin los presupuestos de ese mes o si ya tiene", () => {
+    const at = "2026-12-30";
+    expect(plan(twoMonths, { at, current: undefined, next: [] })).toBeUndefined();
+    expect(plan(twoMonths, { at, current: budgeted, next: undefined })).toBeUndefined();
+    expect(plan(twoMonths, { at, current: budgeted, next: budgeted })).toBeUndefined();
+  });
+
+  it("redondea hacia arriba", () => {
+    expect(
+      [955_000, 95_535, 135, 19, 300_000, 2_986_000].map((total) => proposedLimit(total)),
+    ).toEqual([320_000, 32_000, 45, 7, 100_000, 1_000_000]);
   });
 });
