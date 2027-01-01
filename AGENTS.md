@@ -84,11 +84,16 @@ persistencia.
   gráfico es un SVG propio. Desde una categoría se abre `NewMovement` con ella ya elegida.
 - `features/family`: «Mi familia» (`/familia`) y el alta de familias, que se abre desde el selector o
   desde el aviso sin familias. La familia activa y su lista siguen en `FamiliesContext` (`add`,
-  `reorder`, `leave`). Miembros, roles, quitar, salir, moneda (solo Propietario) y el medio de pago
+  `reorder`, `rename`, `leave`, `remove`). Miembros, roles, quitar, salir, moneda (solo Propietario) y el medio de pago
   predeterminado propio, e invitaciones enviadas (solo Propietario).
   Una invitación vencida sigue pendiente en el backend y se distingue por su fecha. No se envían correos.
   Los correos solo los ve un Propietario y no se guardan. Si el backend rechaza
-  por rol o ya no se pertenece, se avisa y se vuelve a pedir todo.
+  por rol o ya no se pertenece, se avisa y se vuelve a pedir todo. El Propietario cambia el nombre
+  (`RenameFamilyDialog`) y elimina la familia, salvo que sea la única (`DeleteFamilyDialog`: qué se
+  pierde y, después, escribir su nombre tal cual). Si la eliminación queda sin respuesta, la lista de
+  familias dice si se hizo; `deleting` y `remove` de `FamiliesContext` deciden que el aviso sea «Se
+  eliminó» y no el de familia perdida. Una transferencia con una familia eliminada
+  (`counterpartFamilyDeleted`) se nombra con `counterpartName`.
 - `features/budgets`: «Presupuestos» (`/presupuestos?mes=AAAA-MM`). `rules.ts` son las reglas de
   la app (filas, estados, «Sin presupuesto», resumen y meses): lo gastado se calcula en la web con
   los movimientos del mes. Solo se cambian el mes actual y los 12 siguientes; el backend no lo

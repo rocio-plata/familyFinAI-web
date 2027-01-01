@@ -48,6 +48,17 @@
   font-weight: 600;
 }
 
+.danger {
+  background: var(--error);
+  color: var(--surface);
+}
+
+.danger:disabled {
+  background: var(--surface-variant);
+  color: var(--on-surface-variant);
+  cursor: default;
+}
+
 .secondary {
   border: 1px solid var(--outline-variant);
   background: transparent;

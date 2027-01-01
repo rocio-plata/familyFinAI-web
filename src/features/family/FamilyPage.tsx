@@ -6,8 +6,10 @@ import { type Family, useFamilies } from "../account/FamiliesContext";
 import { useResource } from "../account/useResource";
 import { CurrencySection } from "./CurrencySection";
 import { DefaultMethodSection } from "./DefaultMethodSection";
+import { DeleteFamilyDialog } from "./DeleteFamilyDialog";
 import styles from "./family.module.css";
 import { type Action, MemberDialog, type Outdated } from "./MemberDialog";
+import { RenameFamilyDialog } from "./RenameFamilyDialog";
 import { inMemberOrder, type Member, memberName } from "./rules";
 import { SentInvitations } from "./SentInvitations";
 
@@ -46,11 +48,13 @@ type Props = {
 
 function Detail({ family, title, onNotice }: Props) {
   const { familyId, name } = family;
-  const { families = [], userId, reload: reloadFamilies, leave } = useFamilies();
+  const { families = [], userId, reload: reloadFamilies, leave, rename } = useFamilies();
   const { data, failed, error, reload, update } = useResource<Member[]>(
     `/api/families/${familyId}/members`,
   );
   const [pending, setPending] = useState<{ member: Member; action: Action }>();
+
+  const [dialog, setDialog] = useState<"rename" | "delete">();
 
   const notMember = errorCode(error).endsWith(".NOT_A_MEMBER");
   useEffect(() => {
@@ -83,6 +87,12 @@ function Detail({ family, title, onNotice }: Props) {
     setPending({ member, action });
   };
 
+  const show = (button: HTMLButtonElement, what: "rename" | "delete") => {
+    button.focus();
+    onNotice(undefined);
+    setDialog(what);
+  };
+
   const refresh = () => {
     reload();
     reloadFamilies();
@@ -106,6 +116,7 @@ function Detail({ family, title, onNotice }: Props) {
 
   const outdated = (why: Outdated) => {
     setPending(undefined);
+    setDialog(undefined);
     // quien ya no pertenece ve el aviso de familia perdida
     if (why !== "notMember") onNotice(t[why]);
     refresh();
@@ -126,6 +137,15 @@ function Detail({ family, title, onNotice }: Props) {
   return (
     <>
       <p>{t.summary(family.defaultCurrency ?? "CLP", data.length)}</p>
+      {owner && (
+        <button
+          type="button"
+          className={styles.action}
+          onClick={(event) => show(event.currentTarget, "rename")}
+        >
+          {t.rename}
+        </button>
+      )}
 
       <h2>{t.membersTitle}</h2>
       <ul className={styles.list} aria-label={t.membersTitle}>
@@ -178,6 +198,41 @@ function Detail({ family, title, onNotice }: Props) {
         </>
       )}
 
+      {owner && (
+        <section className={styles.dangerZone} aria-labelledby="delete-family">
+          <h2 id="delete-family">{t.delete}</h2>
+          <p id="delete-family-hint">{families.length > 1 ? t.deleteHint : t.deleteOnlyFamily}</p>
+          <button
+            type="button"
+            className={styles.action}
+            disabled={families.length <= 1}
+            aria-describedby="delete-family-hint"
+            onClick={(event) => show(event.currentTarget, "delete")}
+          >
+            {t.delete}
+          </button>
+        </section>
+      )}
+
+      {owner && dialog === "rename" && (
+        <RenameFamilyDialog
+          family={family}
+          onClose={() => setDialog(undefined)}
+          onDone={(newName) => {
+            setDialog(undefined);
+            onNotice(t.renamed(newName));
+            rename(familyId, newName);
+          }}
+          onOutdated={outdated}
+        />
+      )}
+      {owner && dialog === "delete" && (
+        <DeleteFamilyDialog
+          family={family}
+          onClose={() => setDialog(undefined)}
+          onOutdated={outdated}
+        />
+      )}
       {pending && (
         <MemberDialog
           familyId={familyId}

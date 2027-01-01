@@ -4,7 +4,7 @@ import { CategoryIcon } from "../categories/CategoryIcon";
 import { type Category, colorOf } from "../categories/rules";
 import { formatSigned } from "./money";
 import styles from "./movements.module.css";
-import type { Movement } from "./rules";
+import { counterpartName, type Movement } from "./rules";
 
 const t = texts.movements;
 
@@ -42,8 +42,8 @@ export function MovementRow(props: Props) {
           {movement.transfer && (
             <small>
               {movement.transfer.direction === "OUT"
-                ? t.transfer.to(movement.transfer.counterpartFamilyName)
-                : t.transfer.fromFamily(movement.transfer.counterpartFamilyName)}
+                ? t.transfer.to(counterpartName(movement.transfer))
+                : t.transfer.fromFamily(counterpartName(movement.transfer))}
             </small>
           )}
           <small>{detail}</small>

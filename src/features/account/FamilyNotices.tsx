@@ -10,7 +10,7 @@ const t = texts.header;
 
 /** Avisos sobre las familias, encima del contenido de la sección. */
 export function FamilyNotices() {
-  const { families, active, failed, lost, reload, dismissLost } = useFamilies();
+  const { families, active, failed, lost, deleted, reload, dismissLost } = useFamilies();
   const [creating, setCreating] = useState(false);
 
   if (!families && failed) {
@@ -23,10 +23,11 @@ export function FamilyNotices() {
       </div>
     );
   }
-  if (lost) {
+  if (lost || deleted) {
+    const what = deleted ? t.familyDeleted(deleted) : t.familyGone;
     return (
       <div role="status" className={styles.notice}>
-        <p>{active ? `${t.familyGone} ${t.nowViewing(active.name)}` : t.familyGone}</p>
+        <p>{active ? `${what} ${t.nowViewing(active.name)}` : what}</p>
         <button type="button" className={styles.action} onClick={dismissLost}>
           {t.dismiss}
         </button>

@@ -14,6 +14,13 @@ type Props = {
   /** «Guardar» si no se indica; `null` si solo se puede cerrar. */
   submitLabel?: string | null;
   cancelLabel?: string;
+  /** Falta algo para poder enviar; tampoco se envía con Enter. */
+  submitDisabled?: boolean;
+  /** Id del texto que explica por qué no se puede enviar. */
+  submitDescribedBy?: string;
+  busyLabel?: string;
+  /** Enviar destruye datos. */
+  danger?: boolean;
   onSubmit: () => void;
   onClose: () => void;
   children: ReactNode;
@@ -25,6 +32,7 @@ type Props = {
 export function FormDialog(props: Props) {
   const { title, dirty, busy, error, onSubmit, onClose, children, aside } = props;
   const { submitLabel = t.save, cancelLabel = texts.auth.cancel } = props;
+  const { submitDisabled = false, submitDescribedBy, busyLabel = t.saving, danger } = props;
   const ref = useRef<HTMLDialogElement>(null);
   const [discarding, setDiscarding] = useState(false);
   // puede haber un diálogo sobre otro
@@ -47,7 +55,7 @@ export function FormDialog(props: Props) {
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (!busy) onSubmit();
+    if (!busy && !submitDisabled) onSubmit();
   }
 
   return (
@@ -90,8 +98,13 @@ export function FormDialog(props: Props) {
             {cancelLabel}
           </button>
           {submitLabel !== null && (
-            <button type="submit" className={styles.primary} disabled={busy}>
-              {busy ? t.saving : submitLabel}
+            <button
+              type="submit"
+              className={danger ? `${styles.primary} ${styles.danger}` : styles.primary}
+              disabled={busy || submitDisabled}
+              aria-describedby={submitDescribedBy}
+            >
+              {busy ? busyLabel : submitLabel}
             </button>
           )}
         </div>

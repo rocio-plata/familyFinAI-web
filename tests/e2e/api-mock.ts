@@ -133,6 +133,17 @@ export async function mockApi(target: Page | BrowserContext, { signedIn = false,
       return route.fulfill({ json: movements });
     } else if (path === "/api/families/f1/items/i1") {
       return route.fulfill({ json: movements[0] });
+    } else if (path === "/api/families/f1/deletion-impact") {
+      return route.fulfill({
+        json: {
+          items: 128,
+          budgets: 6,
+          categories: 14,
+          paymentMethods: 4,
+          members: 3,
+          transfers: 2,
+        },
+      });
     } else if (path === "/api/families/f1/members") {
       return route.fulfill({ json: members });
     } else if (path === "/api/families/f1/payment-methods") {

@@ -208,6 +208,44 @@ export const texts = {
     noMethods: "No hay medios de pago activos para elegir. Crea uno en «Medios de pago».",
     defaultChanged: (name: string) => `Medio de pago predeterminado: ${name}`,
     methodGone: "Ese medio de pago ya no está disponible. Elige otro.",
+    rename: "Cambiar el nombre",
+    renamed: (name: string) => `La familia ahora se llama «${name}».`,
+    delete: "Eliminar familia",
+    deleteHint: "Borra la familia y todos sus datos para todos sus miembros. No se puede deshacer.",
+    deleteOnlyFamily: "No puedes eliminarla porque es tu única familia.",
+    deleteTitle: (name: string) => `¿Eliminar «${name}»?`,
+    deleteLoading: "Calculando lo que se perdería…",
+    deleteLoadError: "No se pudo calcular lo que se perdería.",
+    irreversible: "Esta acción no se puede deshacer.",
+    lost: "Se perderá para siempre:",
+    lostNothing: "La familia no tiene datos registrados.",
+    lostItems: {
+      items: (count: number) => (count === 1 ? "1 movimiento" : `${count} movimientos`),
+      budgets: (count: number) => (count === 1 ? "1 presupuesto" : `${count} presupuestos`),
+      categories: (count: number) =>
+        count === 1 ? "1 categoría, con sus etiquetas" : `${count} categorías, con sus etiquetas`,
+      paymentMethods: (count: number) =>
+        count === 1 ? "1 medio de pago" : `${count} medios de pago`,
+    },
+    lostAccess: (count: number) =>
+      count === 1
+        ? "1 persona más perderá el acceso a la familia."
+        : `${count} personas más perderán el acceso a la familia.`,
+    lostTransfers: (count: number) =>
+      count === 1
+        ? "Hay 1 transferencia con otra familia. Su parte se conserva allí como un movimiento normal."
+        : `Hay ${count} transferencias con otras familias. Su parte se conserva allí como movimientos normales.`,
+    deleteContinue: "Continuar",
+    deleteType: (name: string) => `Para eliminarla, escribe el nombre de la familia: ${name}`,
+    deleteTypeHint:
+      "Tal como aparece, con sus mayúsculas y tildes. El botón se habilita cuando coincide.",
+    deleteConfirm: "Eliminar definitivamente",
+    deleting: "Eliminando…",
+    deleteNameChanged:
+      "No se eliminó nada: alguien cambió el nombre de la familia. Revísalo antes de continuar.",
+    notDeleted: "Se cortó la comunicación y la familia no se eliminó. Puedes intentarlo de nuevo.",
+    deleteUnknown:
+      "Se cortó la comunicación y no sabemos si la familia se eliminó. Vuelve a intentarlo cuando tengas conexión.",
   },
   notifications: {
     title: "Notificaciones",
@@ -282,6 +320,7 @@ export const texts = {
     familiesError: "No pudimos cargar tus familias.",
     noFamilies: "Sin familias",
     noFamiliesDetail: "Todavía no tienes familias. Crea una o acepta una invitación.",
+    familyDeleted: (name: string) => `Se eliminó «${name}».`,
     familyGone: "La familia que estabas viendo ya no está disponible.",
     nowViewing: (name: string) => `Ahora ves «${name}».`,
     dismiss: "Entendido",
@@ -623,6 +662,9 @@ export const texts = {
         `Es una transferencia entre familias: editarla o eliminarla afecta a ${a} y a ${b}.`,
       notManageable:
         "No puedes editarla ni eliminarla porque no perteneces a las dos familias de la transferencia.",
+      deletedFamily: (name: string) => `${name} (familia eliminada)`,
+      separatedByDeletion: (name: string) =>
+        `La otra familia se eliminó: los cambios se aplican solo en ${name}.`,
       separated: (name: string) =>
         `Las dos partes ya no están unidas: los cambios se aplican solo en ${name}.`,
       edit: "Editar transferencia",

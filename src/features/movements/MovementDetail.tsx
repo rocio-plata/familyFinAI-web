@@ -12,7 +12,7 @@ import { MovementFormDialog } from "./MovementFormDialog";
 import type { Member } from "./MovementsPage";
 import { formatSigned } from "./money";
 import styles from "./movements.module.css";
-import { dayLabel, type Movement } from "./rules";
+import { counterpartName, dayLabel, type Movement } from "./rules";
 import { TransferFormDialog } from "./TransferFormDialog";
 
 const t = texts.movements;
@@ -134,11 +134,17 @@ export function MovementDetail(props: Props) {
         {transfer && (
           <p>
             {transfer.direction === "OUT"
-              ? t.transfer.to(transfer.counterpartFamilyName)
-              : t.transfer.fromFamily(transfer.counterpartFamilyName)}
+              ? t.transfer.to(counterpartName(transfer))
+              : t.transfer.fromFamily(counterpartName(transfer))}
           </p>
         )}
-        {transfer && !linked && <p>{t.transfer.separated(active?.name ?? "")}</p>}
+        {transfer && !linked && (
+          <p>
+            {transfer.counterpartFamilyDeleted
+              ? t.transfer.separatedByDeletion(active?.name ?? "")
+              : t.transfer.separated(active?.name ?? "")}
+          </p>
+        )}
         {linked && transfer.canManage && (
           <p>{t.transfer.linked(active?.name ?? "", transfer.counterpartFamilyName)}</p>
         )}
