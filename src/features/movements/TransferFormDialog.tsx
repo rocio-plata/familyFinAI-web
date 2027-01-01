@@ -40,6 +40,8 @@ type Props = {
   /** Sin él es un alta. */
   transferId?: string;
   draft?: Draft;
+  /** Un alta que empieza con los datos de esta y la fecha de hoy. */
+  copyOf?: string;
   onType?: (type: "EXPENSE" | "INCOME", draft: Draft) => void;
   onClose: () => void;
   onSaved: (occurredOn: string) => void;
@@ -68,22 +70,25 @@ export type TransferReview = {
 
 /** Al editar, primero se lee la transferencia entera: las dos partes. */
 export function TransferFormDialog(props: Props) {
-  if (!props.transferId) return <TransferForm {...props} />;
+  if (!props.transferId && !props.copyOf) return <TransferForm {...props} />;
   return <LoadedTransfer {...props} />;
 }
 
 function LoadedTransfer(props: Props) {
   const { data, failed, reload } = useResource<Transfer>(
-    `/api/families/${props.familyId}/transfers/${props.transferId}`,
+    `/api/families/${props.familyId}/transfers/${props.transferId ?? props.copyOf}`,
   );
   // se empieza con lo leído la primera vez: volver a la pestaña no pisa lo escrito
   const [first, setFirst] = useState(data);
   if (data && !first) setFirst(data);
 
-  if (first) return <TransferForm {...props} transfer={first} />;
+  if (first) {
+    if (props.transferId) return <TransferForm {...props} transfer={first} />;
+    return <TransferForm {...props} source={first} />;
+  }
   return (
     <FormDialog
-      title={t.edit}
+      title={props.copyOf ? f.create : t.edit}
       dirty={false}
       busy={false}
       submitLabel={failed ? texts.auth.retry : null}
@@ -103,6 +108,31 @@ const sideOf = (movement?: Movement): Side => ({
   tagId: movement?.tagId ?? "",
   methodId: movement?.paymentMethodId ?? undefined,
 });
+
+const eligibleIn = (currency: string) => (one: Family) =>
+  (one.defaultCurrency ?? "CLP") === currency;
+
+/** Con qué empieza el alta de una transferencia que se repite. */
+function copied({ own, counterpart }: Transfer, currency: string, others: Family[], today: string) {
+  const otherId =
+    others
+      .filter(eligibleIn(currency))
+      .find((one) => one.familyId === own.transfer?.counterpartFamilyId)?.familyId ?? "";
+  // sin medio no se propone otro
+  const side = (movement: Movement) => ({
+    ...sideOf(movement),
+    methodId: movement.paymentMethodId ?? "",
+  });
+  return {
+    amount: own.amount.currency === currency ? amountText(own.amount.amount, currency) : "",
+    concept: own.title,
+    date: today,
+    note: own.note ?? "",
+    own: side(own),
+    counterpart: otherId ? side(counterpart) : sideOf(),
+    otherId,
+  };
+}
 
 /** La parte de una familia: sus categorías, sus medios y lo elegido en ellos. */
 function useSide(familyId: string, original?: Movement) {
@@ -203,9 +233,9 @@ function SideFields({
   );
 }
 
-function TransferForm(props: Props & { transfer?: Transfer }) {
+function TransferForm(props: Props & { transfer?: Transfer; source?: Transfer }) {
   const { familyId, currency, transfer, draft, onType, onClose, onSaved, onStale, onGone } = props;
-  const { review } = props;
+  const { review, source } = props;
   const { session } = useSession();
   const { families = [] } = useFamilies();
   const own = families.find((one) => one.familyId === familyId);
@@ -216,17 +246,20 @@ function TransferForm(props: Props & { transfer?: Transfer }) {
   const [newId] = useState(() => crypto.randomUUID());
 
   const first = transfer?.own;
-  const [saved, setSaved] = useState(() => ({
-    amount: first ? amountText(first.amount.amount, currency) : "",
-    concept: first?.title ?? "",
-    date: first ? dayOf(first.occurredOn) : today,
-    note: first?.note ?? "",
-    own: review
-      ? { ...sideOf(), categoryId: review.initial.categoryId, tagId: review.initial.tagId }
-      : sideOf(transfer?.own),
-    counterpart: sideOf(transfer?.counterpart),
-    otherId: first?.transfer?.counterpartFamilyId ?? review?.initial.otherId ?? "",
-  }));
+  const [saved, setSaved] = useState(() => {
+    if (source) return copied(source, currency, others, today);
+    return {
+      amount: first ? amountText(first.amount.amount, currency) : "",
+      concept: first?.title ?? "",
+      date: first ? dayOf(first.occurredOn) : today,
+      note: first?.note ?? "",
+      own: review
+        ? { ...sideOf(), categoryId: review.initial.categoryId, tagId: review.initial.tagId }
+        : sideOf(transfer?.own),
+      counterpart: sideOf(transfer?.counterpart),
+      otherId: first?.transfer?.counterpartFamilyId ?? review?.initial.otherId ?? "",
+    };
+  });
   const [amount, setAmount] = useState(draft?.amount ?? saved.amount);
   const [concept, setConcept] = useState(draft?.concept ?? saved.concept);
   const [date, setDate] = useState(draft?.date ?? saved.date);
@@ -242,7 +275,7 @@ function TransferForm(props: Props & { transfer?: Transfer }) {
   const [busy, setBusy] = useState(false);
 
   const other = others.find((one) => one.familyId === otherId);
-  const eligible = (one: Family) => (one.defaultCurrency ?? "CLP") === currency;
+  const eligible = eligibleIn(currency);
   const clear = (field: string) => setErrors((now) => ({ ...now, [field]: undefined }));
   // la otra familia solo se pide cuando se ha elegido
   const ownSide = useSide(familyId, transfer?.own);
@@ -282,10 +315,15 @@ function TransferForm(props: Props & { transfer?: Transfer }) {
   const chosen = (side: Side, data: SideData | undefined, keep?: Movement) => {
     const category = data?.all.find((one) => one.id === side.categoryId);
     const tag = tagsOf(category, keep?.tagId).some((one) => one.id === side.tagId);
+    const methodId = side.methodId ?? data?.proposed?.id ?? "";
+    // lo copiado que ya está archivado queda vacío
+    const archived = !!source && category?.status === "DEPRECATED";
+    const gone =
+      !!source && !!data?.methods.data && !data.active.some((one) => one.id === methodId);
     return {
-      categoryId: category?.id ?? side.categoryId,
-      tagId: tag ? side.tagId : category ? "" : side.tagId,
-      methodId: side.methodId ?? data?.proposed?.id ?? "",
+      categoryId: archived ? "" : (category?.id ?? side.categoryId),
+      tagId: tag && !archived ? side.tagId : category ? "" : side.tagId,
+      methodId: gone ? "" : methodId,
     };
   };
 
@@ -450,7 +488,7 @@ function TransferForm(props: Props & { transfer?: Transfer }) {
       {review?.header}
       {transfer ? (
         <p>{t.editHint}</p>
-      ) : (
+      ) : source ? null : (
         <TypeSelector
           value="TRANSFER"
           transfer

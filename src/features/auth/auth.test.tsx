@@ -254,6 +254,7 @@ describe("cierre de sesión", () => {
 
   test("CA-11 al confirmar vuelve al acceso y después lleva a Inicio", async () => {
     await openDialog({ [LOGOUT]: [{ status: 204 }], [LOGIN]: [signedIn] });
+    localStorage.setItem("familyfin-dismissed-proposals", "{}");
 
     await confirm();
 
@@ -261,6 +262,8 @@ describe("cierre de sesión", () => {
     await fillLogin();
     await press(t.loginSubmit);
     await heading(texts.sections.home);
+    // los descartes de propuestas no sobreviven a la sesión
+    expect(localStorage.getItem("familyfin-dismissed-proposals")).toBeNull();
   });
 
   test("sin red explica por qué no se cerró y sigue dentro", async () => {

@@ -13,7 +13,7 @@ Estados: `Pendiente` · `En curso` · `Bloqueada` · `Hecha`.
 | **Entrega 2: Asistente** | | | | | |
 | T-04 | Chat: ruta, preguntar, cifras, cuota, ejemplos y errores | T-03 | CA-05, CA-06, CA-08, CA-09 | Componentes y backend local | Hecha |
 | T-05 | Contexto, conversación conservada y «Nueva conversación» | T-04 | CA-07, CA-10 | Componentes y backend local | Hecha |
-| T-06 | Navegador, documentación y PR | T-05 | Todos | Playwright, PR y sitio publicado | En curso |
+| T-06 | Navegador, documentación y PR | T-05 | Todos | Playwright, PR y sitio publicado | Hecha |
 
 ## Evidencia
 - **T-01 (2026-12-31):** pruebas portadas de la app (sin la proyección, que es de la 014) vistas
@@ -40,3 +40,4 @@ Estados: `Pendiente` · `En curso` · `Bloqueada` · `Hecha`.
   vulnerabilidades. Pendiente: verificar en el sitio publicado, con el asistente real. El lector de
   pantalla no se probó.
 - **T-03 (2026-12-31):** PR 22 mergeado; la usuaria probó los destacados en el sitio publicado y funcionan.
+- **T-06 (2026-12-31):** PR 23 mergeado; la usuaria probó el chat en el sitio publicado y funciona.

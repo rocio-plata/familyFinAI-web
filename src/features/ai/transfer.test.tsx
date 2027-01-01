@@ -8,6 +8,7 @@ import { createSession } from "../auth/session";
 
 // los destacados piden sus propios datos y tienen sus pruebas
 vi.mock("./MonthHighlights", () => ({ MonthHighlights: () => null }));
+vi.mock("../proposals/Proposals", () => ({ Proposals: () => null }));
 
 const t = texts.ai;
 const form = texts.movements.transfer;

@@ -111,6 +111,10 @@ persistencia.
   vive en memoria (`ConversationProvider`, por encima de las rutas): sigue al cambiar de sección y se
   pierde al recargar, salir o cambiar de familia. Con cada pregunta van las anteriores que quepan en
   los límites del backend (`history.ts`).
+- `features/proposals`: la bandeja «Propuestas» de «IA», calculada en el navegador con las reglas de la
+  app (`rules.ts`). Descartar guarda en `localStorage` solo la huella de la clave y el día
+  (`dismissed.ts`, 183 días, se borra al salir). «Registrar» abre los formularios de movimiento
+  (`proposal`) o de transferencia (`copyOf`) con los datos del último; lo archivado queda vacío.
 - `features/notifications`: «Notificaciones» (`/notificaciones`, desde la campana; `/invitaciones`
   lleva a ella): invitaciones recibidas y respuestas a las enviadas. `useNotifications` pide la
   primera tanda, la repite al volver y conserva lo ya cargado. Una respuesta se marca leída al

@@ -12,6 +12,7 @@ vi.mock("./prepareImage", () => ({ prepareImage: vi.fn() }));
 
 // los destacados piden sus propios datos y tienen sus pruebas
 vi.mock("./MonthHighlights", () => ({ MonthHighlights: () => null }));
+vi.mock("../proposals/Proposals", () => ({ Proposals: () => null }));
 
 const t = texts.ai;
 const ok = (body: unknown): Reply => ({ status: 200, body });

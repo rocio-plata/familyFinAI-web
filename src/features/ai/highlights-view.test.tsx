@@ -1,11 +1,13 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import { texts } from "../../shared/i18n/es";
 import { fakeApi, type Reply, signedIn } from "../../test-api";
 import { renderApp } from "../../test-render";
 import { createSession } from "../auth/session";
 import { currentMonth } from "../movements/rules";
+
+vi.mock("../proposals/Proposals", () => ({ Proposals: () => null }));
 
 const t = texts.ai.highlights;
 const ok = (body: unknown): Reply => ({ status: 200, body });
