@@ -1,3 +1,4 @@
+import { texts } from "../../shared/i18n/es";
 import type { CategoryType } from "../categories/rules";
 
 export type Movement = {
@@ -24,7 +25,15 @@ export type TransferLink = {
   /** Las dos partes siguen unidas. */
   linked: boolean;
   canManage: boolean;
+  /** La otra familia se eliminó: solo queda su nombre. */
+  counterpartFamilyDeleted?: boolean;
 };
+
+/** El nombre de la otra familia, que puede ya no existir. */
+export const counterpartName = (transfer: TransferLink) =>
+  transfer.counterpartFamilyDeleted
+    ? texts.movements.transfer.deletedFamily(transfer.counterpartFamilyName)
+    : transfer.counterpartFamilyName;
 
 // un mes es «AAAA-MM» y todo se calcula en la hora del navegador
 const key = (year: number, month: number) => `${year}-${String(month + 1).padStart(2, "0")}`;

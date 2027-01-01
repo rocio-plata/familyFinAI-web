@@ -68,6 +68,23 @@
   cursor: default;
 }
 
+/* separada del resto: afecta a los datos de todos */
+.dangerZone {
+  margin-top: var(--space-xl);
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--outline-variant);
+}
+
+.dangerZone .action:not(:disabled) {
+  border-color: var(--error);
+  color: var(--error);
+}
+
+.warning {
+  color: var(--error);
+  font-weight: 600;
+}
+
 .field {
   display: flex;
   flex-direction: column;

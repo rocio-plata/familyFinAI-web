@@ -241,6 +241,22 @@ describe("transferencias", () => {
     detail().getByRole("button", { name: texts.movements.detail.edit });
   });
 
+  test("con una familia eliminada lo dice y se gestiona como un movimiento normal", async () => {
+    await openPart(
+      part({
+        transfer: link({
+          linked: false,
+          counterpartFamilyId: null,
+          counterpartFamilyDeleted: true,
+        }),
+      }),
+    );
+    detail().getByText(t.to("Casa (familia eliminada)"));
+    detail().getByText(t.separatedByDeletion("Personal"));
+    detail().getByRole("button", { name: texts.movements.detail.edit });
+    detail().getByRole("button", { name: texts.movements.detail.delete });
+  });
+
   test("edita las dos partes enviando solo lo cambiado", async () => {
     const at = `${PATH}/tr1`;
     const { api } = await openPart(part(), { [at]: [ok(both), ok(both)] });
