@@ -18,7 +18,7 @@ Estados: `Pendiente` · `En curso` · `Bloqueada` · `Hecha`.
 | **Entrega 3: ordenar categorías y proyección** | | | | | |
 | T-08 | Ordenar categorías: reglas y diálogo | T-07 | CA-06 | Unitarias, componentes y backend local | Hecha |
 | T-09 | Proyección en «Lo destacado» | T-08 | CA-08 | Unitarias y componentes | Hecha |
-| T-10 | Navegador, documentación y PR | T-09 | Todos | Playwright, PR y sitio publicado | Pendiente |
+| T-10 | Navegador, documentación y PR | T-09 | Todos | Playwright, PR y sitio publicado | En curso |
 
 ## Evidencia
 - **T-01 (2027-01-01):** casos portados de la app (recurrente, transferencia, concepto y descartes),
@@ -48,3 +48,6 @@ Estados: `Pendiente` · `En curso` · `Bloqueada` · `Hecha`.
   categoría y 3 en otra propone moverlos, quedan los 12 en la habitual y el diálogo cabe a 360 px.
 - **T-09 (2027-01-01):** casos portados de la app, vistos fallar antes de escribir la regla.
   `npm run lint`, `npm run build` y `npm test` (447).
+- **T-10 (2027-01-01):** `npm run lint`, `npm run build`, `npm test` (447), Playwright en Chrome y
+  WebKit (162) y `npm audit --omit=dev`. Pendiente: verificar en el sitio publicado. El lector de
+  pantalla no se probó.

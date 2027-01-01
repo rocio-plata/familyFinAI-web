@@ -96,3 +96,55 @@ for (const [width, colorScheme] of [
     await expect(review).toBeFocused();
   });
 }
+
+for (const [width, colorScheme] of [
+  [360, "light"],
+  [360, "dark"],
+  [1280, "light"],
+] as const) {
+  test(`proyección y ordenar categorías, sin fallos a ${width} px (${colorScheme})`, async ({
+    page,
+    context,
+  }) => {
+    await mockApi(context, { signedIn: true });
+    await page.clock.setFixedTime(new Date(2026, 11, 12, 10));
+    const uber = (id: string, categoryId: string, day: number) => {
+      const occurredOn = new Date(2026, 11, day, 12).toISOString();
+      return {
+        id,
+        type: "EXPENSE",
+        title: "Uber",
+        categoryId,
+        amount: { amount: 10000, currency: "CLP" },
+        recordedBy: "u1",
+        occurredOn,
+        createdAt: occurredOn,
+      };
+    };
+    // nueve en una categoría y tres fuera; 90.000 gastados el día 12 de un límite de 200.000
+    const items = [
+      ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((day) => uber(`h${day}`, "c1", day)),
+      ...[10, 11, 12].map((day) => uber(`f${day}`, "c2", day)),
+    ];
+    await page.route("**/api/families/f1/items?**", (route) => {
+      const from = new Date(new URL(route.request().url()).searchParams.get("from") ?? "");
+      return route.fulfill({ json: from.getMonth() === 11 ? items : [] });
+    });
+    await page.emulateMedia({ colorScheme });
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/ia");
+
+    await expect(page.getByText(/A este ritmo, «Alimentación»/)).toBeVisible();
+    const move = page.getByRole("button", { name: t.move.moveOf("Uber") });
+    await move.click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("checkbox")).toHaveCount(3);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    expect(await dialog.evaluate((one) => one.scrollWidth - one.clientWidth)).toBe(0);
+    await dialog.getByRole("button", { name: texts.auth.cancel }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(move).toBeFocused();
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  });
+}
