@@ -115,6 +115,8 @@ persistencia.
   app (`rules.ts`). Descartar guarda en `localStorage` solo la huella de la clave y el día
   (`dismissed.ts`, 183 días, se borra al salir). «Registrar» abre los formularios de movimiento
   (`proposal`) o de transferencia (`copyOf`) con los datos del último; lo archivado queda vacío.
+  «Revisar y crear» (`BudgetPlanDialog`) crea los presupuestos uno a uno: un duplicado se omite, sin
+  conexión se detiene y reintentar solo envía lo que falta.
 - `features/notifications`: «Notificaciones» (`/notificaciones`, desde la campana; `/invitaciones`
   lleva a ella): invitaciones recibidas y respuestas a las enviadas. `useNotifications` pide la
   primera tanda, la repite al volver y conserva lo ya cargado. Una respuesta se marca leída al
