@@ -5,7 +5,7 @@ la app Android. Consume el mismo backend.
 
 - **Publicada en:** https://familyfinai-web.onrender.com
 - **Estado:** cuenta y sesión, categorías, medios de pago, movimientos, resumen de «Inicio», gestión
-  de familias, notificaciones, presupuestos, reportes y registro con IA a partir de texto o de una boleta, también de transferencias entre familias, lo destacado del mes un asistente para preguntar por las finanzas y propuestas para registrar lo que falta este mes. El orden de trabajo está en
+  de familias, notificaciones, presupuestos, reportes y registro con IA a partir de texto o de una boleta, también de transferencias entre familias, lo destacado del mes un asistente para preguntar por las finanzas y propuestas para registrar lo que falta este mes o crear sus presupuestos. El orden de trabajo está en
   [`docs/ROADMAP.md`](docs/ROADMAP.md).
 - **Stack:** React, TypeScript y Vite.
 

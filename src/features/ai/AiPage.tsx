@@ -188,12 +188,7 @@ function Assistant({ familyId, currency }: { familyId: string; currency: string 
     <div className={styles.layout}>
       <div className={styles.side}>
         <MonthHighlights familyId={familyId} currency={currency} changes={changes} />
-        <Proposals
-          familyId={familyId}
-          currency={currency}
-          changes={changes}
-          onSaved={(transfer) => saved(transfer ? texts.movements.transfer.saved : t.saved)}
-        />
+        <Proposals familyId={familyId} currency={currency} changes={changes} onSaved={saved} />
         <Link to={ASSISTANT_PATH} className={styles.ask}>
           {texts.assistant.open}
         </Link>

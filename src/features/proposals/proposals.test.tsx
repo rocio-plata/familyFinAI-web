@@ -46,6 +46,8 @@ async function open({ archived, history = [1, 2, 3], failFirst }: Options = {}) 
       ok({ limit: 30, remaining: 20, resetsAt: "2026-12-13T00:00:00Z" }),
     ),
     "/api/families/f1/suggestions": many(ok([])),
+    "/api/families/f1/budgets?period=2026-12": many(ok([{ id: "b1" }])),
+    "/api/families/f1/budgets?period=2027-01": many(ok([])),
     "/api/families/f1/categories?includeDeprecated=true": many(
       ok([{ id: "c1", type: "EXPENSE", name: "Ocio", status, displayOrder: 0, tags: [] }]),
     ),

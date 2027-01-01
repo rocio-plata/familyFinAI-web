@@ -1,9 +1,14 @@
 // Reglas portadas de la app (ProposalsCalculator y ConceptKey): deben proponer lo mismo que allí.
-import type { Category } from "../categories/rules";
-import { dayOf, type Movement } from "../movements/rules";
+import type { Budget } from "../budgets/rules";
+import { type Category, inDisplayOrder } from "../categories/rules";
+import { dayOf, type Movement, shiftMonth } from "../movements/rules";
 
 /** Días de margen tras el día habitual antes de dar algo por faltante. */
 const GRACE_DAYS = 3;
+/** Los presupuestos del mes siguiente se proponen cuando faltan estos días o menos. */
+const NEXT_MONTH_DAYS = 7;
+/** Meses anteriores con gasto que necesita una categoría para proponer su presupuesto. */
+const MIN_MONTHS_WITH_SPENDING = 2;
 
 type Missing = {
   /** La misma situación da la misma clave y otro mes o concepto, otra. */
@@ -173,4 +178,60 @@ export function missing(input: ProposalsInput): Proposal[] {
     ...missingExpenses(input, current, previous),
     ...missingTransfers(input, current, previous),
   ];
+}
+
+export type BudgetPlan = {
+  kind: "budgets";
+  key: string;
+  /** El mes sin presupuestos para el que se proponen. */
+  month: string;
+  /** En el orden de las categorías. */
+  items: { categoryId: string; limit: number }[];
+};
+
+type BudgetPlanInput = Omit<ProposalsInput, "current"> & {
+  /** Los del mes en curso y el siguiente; sin datos no se propone. */
+  budgets: { current?: Budget[]; next?: Budget[] };
+};
+
+/** El promedio, y después dos cifras significativas: siempre hacia arriba. */
+export function proposedLimit(total: number) {
+  const average = Math.ceil(total / 3);
+  if (average < 100) return average;
+  const step = 10 ** (String(average).length - 2);
+  return Math.ceil(average / step) * step;
+}
+
+/** El mes en curso si está vacío; si no, el siguiente cuando este termina y el otro está vacío. */
+function targetMonth({ today, budgets }: BudgetPlanInput) {
+  const [year, month, day] = today.split("-").map(Number) as [number, number, number];
+  const current = today.slice(0, 7);
+  if (!budgets.current) return undefined;
+  if (budgets.current.length === 0) return current;
+  const daysLeft = new Date(year, month, 0).getDate() - day;
+  return daysLeft <= NEXT_MONTH_DAYS && budgets.next?.length === 0
+    ? shiftMonth(current, 1)
+    : undefined;
+}
+
+/** Un límite por categoría de gasto activa, según lo gastado los meses anteriores. */
+export function budgetPlan(input: BudgetPlanInput): BudgetPlan | undefined {
+  const month = targetMonth(input);
+  if (!month) return undefined;
+  const items = inDisplayOrder(input.categories)
+    .filter(({ type, status }) => type === "EXPENSE" && status === "ACTIVE")
+    .flatMap(({ id }) => {
+      const monthly = input.previous.map((movements) =>
+        movements
+          .filter(
+            ({ type, categoryId, amount }) =>
+              type === "EXPENSE" && categoryId === id && amount.currency === input.currency,
+          )
+          .reduce((total, { amount }) => total + amount.amount, 0),
+      );
+      if (monthly.filter((total) => total > 0).length < MIN_MONTHS_WITH_SPENDING) return [];
+      const total = monthly.reduce((sum, one) => sum + one, 0);
+      return [{ categoryId: id, limit: proposedLimit(total) }];
+    });
+  return items.length > 0 ? { kind: "budgets", key: `budgets|${month}`, month, items } : undefined;
 }

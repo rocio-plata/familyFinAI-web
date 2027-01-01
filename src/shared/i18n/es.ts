@@ -471,6 +471,29 @@ export const texts = {
       `«${title}» (${amount}) suele registrarse cerca del día ${day} y este mes aún no está.`,
     transfer: (title: string, amount: string, family: string, day: number) =>
       `«${title}» (${amount} a ${family}) suele registrarse cerca del día ${day} y este mes aún no está.`,
+    plan: {
+      sentence: (month: string, count: number) =>
+        `Presupuestos de ${month}: te propongo ${count} según lo que gastaron los 3 meses anteriores.`,
+      review: "Revisar y crear",
+      reviewOf: (month: string) => `Revisar y crear los presupuestos de ${month}`,
+      discardOf: (month: string) => `Descartar los presupuestos de ${month}`,
+      title: (month: string) => `Presupuestos de ${month}`,
+      hint: "Cada límite es el promedio de los 3 meses anteriores, redondeado hacia arriba.",
+      limitOf: (name: string) => `Límite de ${name}`,
+      create: "Crear",
+      nothing: "Marca al menos una categoría.",
+      done: "Creado.",
+      exists: "Ya tenía presupuesto.",
+      notCreated: "No se pudo crear.",
+      failed: (names: string) => `No se pudo crear: ${names}.`,
+      created: (count: number, existing: number) =>
+        [
+          count === 1 ? "Se creó 1 presupuesto." : `Se crearon ${count} presupuestos.`,
+          existing > 0 && (existing === 1 ? "1 ya existía." : `${existing} ya existían.`),
+        ]
+          .filter(Boolean)
+          .join(" "),
+    },
     register: "Registrar",
     registerOf: (title: string) => `Registrar «${title}»`,
     discard: "Descartar",
