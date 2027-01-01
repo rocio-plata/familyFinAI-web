@@ -301,6 +301,8 @@ export const texts = {
       exceeded: (name: string, by: string) => `«${name}» superó su presupuesto por ${by}.`,
       near: (name: string, remaining: string) =>
         `«${name}» está cerca de su presupuesto: quedan ${remaining}.`,
+      projected: (name: string, day: number, projected: string, limit: string) =>
+        `A este ritmo, «${name}» superará su presupuesto alrededor del día ${day}: gastaría ${projected} de ${limit}.`,
       expenses: "Gastos del mes",
       income: "Ingresos del mes",
       largest: "Mayor gasto",

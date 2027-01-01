@@ -1,4 +1,4 @@
-// Casos de HighlightsCalculatorTest de la app, sin la proyección (014).
+// Casos de HighlightsCalculatorTest de la app.
 import { describe, expect, test } from "vitest";
 import type { Budget } from "../budgets/rules";
 import type { Category, CategoryType } from "../categories/rules";
@@ -244,5 +244,62 @@ describe("orden y máximo (CA-04)", () => {
     expect(run([], { previous: [last(3, 80_000)], budgets: [budget("food", 100_000)] })).toEqual(
       [],
     );
+  });
+});
+
+describe("proyección de un presupuesto (CA-08)", () => {
+  const at = (day: number) => new Date(2026, 10, day, 12);
+  const onDay = (day: number, spent: number, limit = 150_000) =>
+    run([movement(at(1), spent)], { budgets: [budget("food", limit)], today: at(day) });
+  const projected = (list: Highlight[]) => only(list, "projected");
+
+  test("el día 10 de un mes de 30 se superaría hacia el día 25", () => {
+    expect(projected(onDay(10, 60_000))).toMatchObject([
+      { category: { id: "food" }, spent: 60_000, limit: 150_000, projected: 180_000, day: 25 },
+    ]);
+  });
+
+  test("solo desde el día 7, redondeando hacia arriba", () => {
+    expect(projected(onDay(5, 60_000))).toEqual([]);
+    expect(projected(onDay(6, 60_000))).toEqual([]);
+    expect(projected(onDay(7, 60_000))).toMatchObject([{ projected: 257_143, day: 18 }]);
+  });
+
+  test("no si solo llega al límite o no hay gasto en la categoría", () => {
+    expect(projected(onDay(10, 50_000))).toEqual([]);
+    const other = run([movement(at(1), 1000, home)], {
+      budgets: [budget("food", 100)],
+      today: at(10),
+    });
+    expect(projected(other)).toEqual([]);
+  });
+
+  test("una categoría cerca o excedida no se repite", () => {
+    expect(onDay(10, 125_000).map(({ kind }) => kind)).not.toContain("projected");
+    expect(onDay(10, 160_000).map(({ kind }) => kind)).not.toContain("projected");
+  });
+
+  test("va tras las cercanas, por día, y dentro del máximo de 5", () => {
+    const spent = (amount: number, categoryId: string) => movement(at(1), amount, { categoryId });
+    const result = run(
+      [spent(200_000, "food"), spent(85_000, "home"), spent(60_000, "fun"), spent(40_000, "old")],
+      {
+        budgets: [
+          budget("food", 100_000),
+          budget("home", 100_000),
+          budget("fun", 150_000),
+          budget("old", 75_000),
+        ],
+        today: at(10),
+      },
+    );
+    expect(result).toHaveLength(5);
+    expect(result.slice(0, 4).map(({ kind }) => kind)).toEqual([
+      "exceeded",
+      "near",
+      "projected",
+      "projected",
+    ]);
+    expect(projected(result).map(({ day }) => day)).toEqual([19, 25]);
   });
 });

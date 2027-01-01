@@ -101,6 +101,10 @@ function Sentence({ one, currency }: { one: Highlight; currency: string }) {
       return <p className={styles.bad}>{t.exceeded(one.category.name, money(one.by))}</p>;
     case "near":
       return <p>{t.near(one.category.name, money(one.remaining))}</p>;
+    case "projected":
+      return (
+        <p>{t.projected(one.category.name, one.day, money(one.projected), money(one.limit))}</p>
+      );
     case "totals":
       return (
         <div className={styles.name}>

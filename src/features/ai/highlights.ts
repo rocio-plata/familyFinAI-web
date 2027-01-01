@@ -9,12 +9,23 @@ const MAX_HIGHLIGHTS = 5;
 const MIN_PERCENT = 20;
 /** …y si la diferencia supera 1/20 (el 5 %) del gasto del mes anterior en los mismos días. */
 const MIN_SHARE_DIVISOR = 20;
+/** La proyección de un presupuesto se calcula desde este día del mes. */
+const MIN_PROJECTION_DAY = 7;
 
 type Change = NonNullable<ReturnType<typeof variation>>;
 
 export type Highlight =
   | { kind: "exceeded"; category: Category; spent: number; limit: number; by: number }
   | { kind: "near"; category: Category; spent: number; limit: number; remaining: number }
+  /** Aún dentro, pero al ritmo de hoy se superará alrededor del día `day`. */
+  | {
+      kind: "projected";
+      category: Category;
+      spent: number;
+      limit: number;
+      projected: number;
+      day: number;
+    }
   | {
       kind: "totals";
       expense: number;
@@ -36,6 +47,19 @@ type Input = {
   today: Date;
 };
 
+type Projected = Extract<Highlight, { kind: "projected" }>;
+
+/** Ritmo lineal: lo gastado hasta hoy por los días del mes. */
+function projection(category: Category, spent: number, limit: number, today: Date): Projected[] {
+  const day = today.getDate();
+  if (day < MIN_PROJECTION_DAY || spent <= 0) return [];
+  const length = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+  const projected = Math.ceil((spent * length) / day);
+  if (projected <= limit) return [];
+  const reached = Math.ceil((limit * day) / spent);
+  return [{ kind: "projected", category, spent, limit, projected, day: reached }];
+}
+
 const sumOf = (movements: Movement[]) =>
   movements.reduce((total, { amount }) => total + amount.amount, 0);
 
@@ -46,14 +70,18 @@ export function highlights(input: Input): Highlight[] {
   return [
     ...budgets.filter(({ kind }) => kind === "exceeded"),
     ...budgets.filter(({ kind }) => kind === "near"),
+    ...budgets
+      .filter((one): one is Projected => one.kind === "projected")
+      .sort((a, b) => a.day - b.day),
     ...(totals ? [totals, ...variationsOf(input), ...largestOf(input)] : []),
   ].slice(0, MAX_HIGHLIGHTS);
 }
 
-function budgetsOf({ budgets, current, categories, currency }: Input): Highlight[] {
+function budgetsOf({ budgets, current, categories, currency, today }: Input): Highlight[] {
   const rows = budgets && budgetView(budgets, current, categories, currency)?.rows;
   return (rows ?? []).flatMap(({ category, spent, limit, state }): Highlight[] => {
-    if (!category || state === "within") return [];
+    if (!category) return [];
+    if (state === "within") return projection(category, spent, limit, today);
     return state === "exceeded"
       ? [{ kind: state, category, spent, limit, by: spent - limit }]
       : [{ kind: state, category, spent, limit, remaining: limit - spent }];
