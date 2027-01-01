@@ -1,0 +1,23 @@
+# TASKS: Bandeja de propuestas
+
+**SPEC:** `SPEC.md` (aprobada) · **PLAN:** `PLAN.md` (aprobado el 2027-01-01)
+
+Estados: `Pendiente` · `En curso` · `Bloqueada` · `Hecha`.
+
+| ID | Objetivo | Depende de | Criterios | Validación | Estado |
+| --- | --- | --- | --- | --- | --- |
+| **Entrega 1: lo que falta por registrar** | | | | | |
+| T-01 | Reglas de gastos y transferencias que faltan, y descartes | — | CA-02, CA-03, CA-07 | Pruebas unitarias con los casos de la app | Pendiente |
+| T-02 | Bandeja en «IA»: tarjetas, descartar y registrar un gasto | T-01 | CA-01, CA-02, CA-07 | Componentes y backend local | Pendiente |
+| T-03 | Registrar una transferencia frecuente | T-02 | CA-03 | Componentes y backend local | Pendiente |
+| T-04 | Navegador, documentación y PR | T-03 | CA-01 a CA-03, CA-07 | Playwright, PR y sitio publicado | Pendiente |
+| **Entrega 2: presupuestos del mes** | | | | | |
+| T-05 | Reglas de la propuesta de presupuestos | T-04 | CA-04 | Pruebas unitarias | Pendiente |
+| T-06 | Revisar y crear, con fallos parciales | T-05 | CA-04, CA-05 | Componentes y backend local | Pendiente |
+| T-07 | Navegador, documentación y PR | T-06 | CA-04, CA-05 | Playwright, PR y sitio publicado | Pendiente |
+| **Entrega 3: ordenar categorías y proyección** | | | | | |
+| T-08 | Ordenar categorías: reglas y diálogo | T-07 | CA-06 | Unitarias, componentes y backend local | Pendiente |
+| T-09 | Proyección en «Lo destacado» | T-08 | CA-08 | Unitarias y componentes | Pendiente |
+| T-10 | Navegador, documentación y PR | T-09 | Todos | Playwright, PR y sitio publicado | Pendiente |
+
+## Evidencia
