@@ -3,6 +3,7 @@ import { texts } from "../../shared/i18n/es";
 import { useResource } from "../account/useResource";
 import styles from "../ai/ai.module.css";
 import { useSession } from "../auth/SessionContext";
+import type { Budget } from "../budgets/rules";
 import type { Category } from "../categories/rules";
 import { MovementFormDialog } from "../movements/MovementFormDialog";
 import { amountText, formatMoney } from "../movements/money";
@@ -11,12 +12,14 @@ import {
   currentMonth,
   dayFromNow,
   type Movement,
+  monthLabel,
   monthRange,
   shiftMonth,
 } from "../movements/rules";
 import { TransferFormDialog } from "../movements/TransferFormDialog";
+import { BudgetPlanDialog } from "./BudgetPlanDialog";
 import { dismiss, notDismissed } from "./dismissed";
-import { missing, type Proposal } from "./rules";
+import { type BudgetPlan, budgetPlan, missing, type Proposal } from "./rules";
 
 const t = texts.proposals;
 
@@ -25,7 +28,8 @@ type Props = {
   currency: string;
   /** Cambia al registrar algo en la página: hay que volver a calcular. */
   changes: number;
-  onSaved: (transfer: boolean) => void;
+  /** Con el aviso de lo que se hizo. */
+  onSaved: (message: string) => void;
 };
 
 export function Proposals({ familyId, currency, changes, onSaved }: Props) {
@@ -43,7 +47,9 @@ export function Proposals({ familyId, currency, changes, onSaved }: Props) {
   const second = useResource<Movement[]>(items(2));
   const third = useResource<Movement[]>(items(3));
   const categories = useResource<Category[]>(`${base}/categories?includeDeprecated=true`);
-  const all = [current, last, second, third, categories];
+  const budgets = useResource<Budget[]>(`${base}/budgets?period=${month}`);
+  const nextBudgets = useResource<Budget[]>(`${base}/budgets?period=${shiftMonth(month, 1)}`);
+  const all = [current, last, second, third, categories, budgets, nextBudgets];
   const failed = all.some((one) => one.failed);
   const reload = () => {
     for (const one of all) one.reload();
@@ -54,21 +60,28 @@ export function Proposals({ familyId, currency, changes, onSaved }: Props) {
     if (changes > 0) reload();
   }, [changes]);
 
-  const [list, setList] = useState<Proposal[]>();
+  const [list, setList] = useState<(Proposal | BudgetPlan)[]>();
   const [dismissals, setDismissals] = useState(0);
-  const [registering, setRegistering] = useState<Proposal>();
+  const [registering, setRegistering] = useState<Proposal | BudgetPlan>();
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: `dismissals` obliga a leerlos de nuevo
   useEffect(() => {
     if (!current.data || !last.data || !second.data || !third.data || !categories.data) return;
     let latest = true;
-    const found = missing({
+    // sin los presupuestos de un mes se muestra lo demás
+    if (!(budgets.data || budgets.failed) || !(nextBudgets.data || nextBudgets.failed)) return;
+    const input = {
       today,
       current: current.data,
       previous: [last.data, second.data, third.data],
       categories: categories.data,
       currency,
+    };
+    const plan = budgetPlan({
+      ...input,
+      budgets: { current: budgets.data, next: nextBudgets.data },
     });
+    const found = [...missing(input), ...(plan ? [plan] : [])];
     void notDismissed(found, userId, familyId, today).then((next) => {
       if (latest) setList(next);
     });
@@ -81,6 +94,10 @@ export function Proposals({ familyId, currency, changes, onSaved }: Props) {
     second.data,
     third.data,
     categories.data,
+    budgets.data,
+    budgets.failed,
+    nextBudgets.data,
+    nextBudgets.failed,
     currency,
     today,
     userId,
@@ -114,33 +131,36 @@ export function Proposals({ familyId, currency, changes, onSaved }: Props) {
       {list?.length === 0 && <p>{t.none}</p>}
       {list && list.length > 0 && (
         <ul className={styles.list}>
-          {list.map((one) => (
-            <li key={one.key}>
-              <p className={styles.sentence}>{sentence(one, currency)}</p>
-              <div className={styles.buttons}>
-                <button
-                  type="button"
-                  className={movementStyles.action}
-                  aria-label={t.registerOf(one.title)}
-                  onClick={(event) => {
-                    // Safari no enfoca al pulsar, y el diálogo devuelve el foco a quien lo tenía
-                    event.currentTarget.focus();
-                    setRegistering(one);
-                  }}
-                >
-                  {t.register}
-                </button>
-                <button
-                  type="button"
-                  className={movementStyles.action}
-                  aria-label={t.discardOf(one.title)}
-                  onClick={() => void discard(one.key)}
-                >
-                  {t.discard}
-                </button>
-              </div>
-            </li>
-          ))}
+          {list.map((one) => {
+            const { text, action, name, discardName } = cardOf(one, currency);
+            return (
+              <li key={one.key}>
+                <p className={styles.sentence}>{text}</p>
+                <div className={styles.buttons}>
+                  <button
+                    type="button"
+                    className={movementStyles.action}
+                    aria-label={name}
+                    onClick={(event) => {
+                      // Safari no enfoca al pulsar, y el diálogo devuelve el foco a quien lo tenía
+                      event.currentTarget.focus();
+                      setRegistering(one);
+                    }}
+                  >
+                    {action}
+                  </button>
+                  <button
+                    type="button"
+                    className={movementStyles.action}
+                    aria-label={discardName}
+                    onClick={() => void discard(one.key)}
+                  >
+                    {t.discard}
+                  </button>
+                </div>
+              </li>
+            );
+          })}
         </ul>
       )}
       {registering?.kind === "expense" && (
@@ -159,7 +179,7 @@ export function Proposals({ familyId, currency, changes, onSaved }: Props) {
           onStale={reload}
           onSaved={() => {
             close();
-            onSaved(false);
+            onSaved(texts.ai.saved);
           }}
         />
       )}
@@ -172,7 +192,25 @@ export function Proposals({ familyId, currency, changes, onSaved }: Props) {
           onStale={reload}
           onSaved={() => {
             close();
-            onSaved(true);
+            onSaved(texts.movements.transfer.saved);
+          }}
+        />
+      )}
+      {registering?.kind === "budgets" && categories.data && (
+        <BudgetPlanDialog
+          plan={registering}
+          categories={categories.data}
+          familyId={familyId}
+          currency={currency}
+          onClose={() => {
+            close();
+            // pudo crearlos otra persona mientras tanto
+            reload();
+          }}
+          onDone={(created, existing) => {
+            close();
+            reload();
+            onSaved(t.plan.created(created, existing));
           }}
         />
       )}
@@ -180,9 +218,24 @@ export function Proposals({ familyId, currency, changes, onSaved }: Props) {
   );
 }
 
-function sentence(one: Proposal, currency: string) {
+function cardOf(one: Proposal | BudgetPlan, currency: string) {
+  if (one.kind === "budgets") {
+    const month = monthLabel(one.month);
+    return {
+      text: t.plan.sentence(month, one.items.length),
+      action: t.plan.review,
+      name: t.plan.reviewOf(month),
+      discardName: t.plan.discardOf(month),
+    };
+  }
   const amount = formatMoney(one.amount, currency);
-  return one.kind === "expense"
-    ? t.expense(one.title, amount, one.usualDay)
-    : t.transfer(one.title, amount, one.counterpartFamilyName, one.usualDay);
+  return {
+    text:
+      one.kind === "expense"
+        ? t.expense(one.title, amount, one.usualDay)
+        : t.transfer(one.title, amount, one.counterpartFamilyName, one.usualDay),
+    action: t.register,
+    name: t.registerOf(one.title),
+    discardName: t.discardOf(one.title),
+  };
 }

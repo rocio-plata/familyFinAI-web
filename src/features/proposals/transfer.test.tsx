@@ -68,6 +68,8 @@ async function open({ archived = false } = {}) {
       ok({ limit: 30, remaining: 20, resetsAt: "2026-12-13T00:00:00Z" }),
     ),
     "/api/families/f1/suggestions": many(ok([])),
+    "/api/families/f1/budgets?period=2026-12": many(ok([{ id: "b1" }])),
+    "/api/families/f1/budgets?period=2027-01": many(ok([])),
     ...lists("f1", "c1", "EXPENSE", "p1"),
     ...lists("f2", "c2", "INCOME", "p2"),
     "/api/families/f1/transfers/tr-1": [
