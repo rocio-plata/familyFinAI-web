@@ -1,0 +1,203 @@
+// Casos portados de ProposalsCalculatorTest y ConceptKeyTest de la app.
+import { describe, expect, it } from "vitest";
+import type { Category } from "../categories/rules";
+import type { Movement, TransferLink } from "../movements/rules";
+import { conceptKey, missing } from "./rules";
+
+const today = "2026-12-12";
+
+const category = (id: string): Category => ({
+  id,
+  type: "EXPENSE",
+  name: `Cat ${id}`,
+  status: "ACTIVE",
+  displayOrder: 0,
+  tags: [],
+});
+const categories = ["food", "subs", "other"].map(category);
+
+let next = 0;
+function movement(monthsAgo: number, day: number, over: Partial<Movement> = {}, at = today) {
+  const [year, month] = at.split("-").map(Number) as [number, number];
+  return {
+    id: `m-${next++}`,
+    type: "EXPENSE",
+    amount: { amount: 9990, currency: "CLP" },
+    categoryId: "subs",
+    tagId: null,
+    title: "Netflix",
+    recordedBy: "u-1",
+    occurredOn: new Date(year, month - 1 - monthsAgo, day, 12).toISOString(),
+    createdAt: "2026-01-01T00:00:00.000Z",
+    paymentMethodId: "p-card",
+    ...over,
+  } as Movement;
+}
+
+const clp = (amount: number) => ({ amount, currency: "CLP" });
+const netflix = (monthsAgo: number, day = 5, over: Partial<Movement> = {}) =>
+  movement(monthsAgo, day, over);
+const three = (over: Partial<Movement> = {}, day = 5) =>
+  [3, 2, 1].map((ago) => netflix(ago, day, over));
+
+const monthsAgoOf = (one: Movement, at: string) => {
+  const date = new Date(one.occurredOn);
+  const [year, month] = at.split("-").map(Number) as [number, number];
+  return year * 12 + month - 1 - (date.getFullYear() * 12 + date.getMonth());
+};
+
+function run(movements: Movement[], at = today, currency = "CLP") {
+  const of = (ago: number) => movements.filter((one) => monthsAgoOf(one, at) === ago);
+  return missing({
+    today: at,
+    current: of(0),
+    previous: [of(1), of(2), of(3)],
+    categories,
+    currency,
+  });
+}
+const keys = (movements: Movement[], at?: string) => run(movements, at).map(({ key }) => key);
+
+describe("concepto", () => {
+  it("ignora mayúsculas, tildes y espacios sobrantes", () => {
+    expect(conceptKey("  Café   LA  Peña ")).toBe("cafe la pena");
+    expect(conceptKey("Luz\t\nagua")).toBe("luz agua");
+    expect(conceptKey("Uber")).not.toBe(conceptKey("Uber Trip"));
+  });
+});
+
+describe("gasto que falta", () => {
+  it("se propone con los datos del último", () => {
+    const list = [
+      netflix(3, 5, { amount: clp(9490) }),
+      netflix(2),
+      netflix(1, 4, { title: "  NETFLIX ", tagId: "t-1" }),
+    ];
+
+    expect(run(list, "2026-12-09")).toEqual([
+      {
+        kind: "expense",
+        key: "recurring|netflix|subs|2026-12",
+        title: "NETFLIX",
+        categoryId: "subs",
+        tagId: "t-1",
+        methodId: "p-card",
+        amount: 9990,
+        usualDay: 5,
+      },
+    ]);
+  });
+
+  it("solo tras tres días de margen", () => {
+    expect(run(three(), "2026-12-08")).toEqual([]);
+    expect(run(three(), "2026-12-09")).toHaveLength(1);
+  });
+
+  it("hace falta en los tres meses", () => {
+    expect(run([netflix(3), netflix(1)])).toEqual([]);
+  });
+
+  it("los montos no pueden variar más del 10 %", () => {
+    const list = (a: number, b: number, c: number) =>
+      [a, b, c].map((amount, index) => netflix(3 - index, 5, { amount: clp(amount) }));
+
+    expect(run(list(10_000, 10_000, 11_500))).toEqual([]);
+    expect(run(list(9000, 11_000, 10_000))).toHaveLength(1);
+  });
+
+  it("no si ya está este mes, en cualquier categoría o como transferencia", () => {
+    const registered = netflix(0, 2, { categoryId: "other", title: "netflix" });
+    expect(run([...three(), registered])).toEqual([]);
+    const transfer = netflix(0, 2, { transfer: link() });
+    expect(run([...three(), transfer])).toEqual([]);
+  });
+
+  it("ignora otra moneda, los ingresos y una categoría que no existe", () => {
+    const usd = netflix(1, 5, { amount: { amount: 999, currency: "USD" } });
+    expect(run([netflix(3), netflix(2), usd])).toEqual([]);
+    expect(run(three({ type: "INCOME" }))).toEqual([]);
+    expect(run(three({ categoryId: "gone" }))).toEqual([]);
+  });
+
+  it("el día habitual no pasa del último del mes", () => {
+    // en febrero un gasto del 30 se espera el 28, y no llega a faltar ese mes
+    const at = "2027-02-28";
+    const list = [3, 2, 1].map((ago) => movement(ago, 30, {}, at));
+    expect(run(list, at)).toEqual([]);
+  });
+
+  it("ordena por día habitual", () => {
+    const list = [...three({ title: "Spotify" }, 6), ...three({ title: "Gimnasio" }, 2)];
+    expect(run(list).map(({ title }) => title)).toEqual(["Gimnasio", "Spotify"]);
+  });
+});
+
+function link(over: Partial<TransferLink> = {}): TransferLink {
+  return {
+    id: "tr",
+    direction: "OUT",
+    counterpartFamilyName: "Casa",
+    counterpartFamilyId: "f-2",
+    linked: true,
+    canManage: true,
+    ...over,
+  };
+}
+
+function rent(
+  monthsAgo: number,
+  { day = 5, amount = 50_000, title = "Arriendo", ...over }: Rent = {},
+) {
+  return movement(monthsAgo, day, {
+    amount: clp(amount),
+    title,
+    categoryId: "other",
+    transfer: link({ id: `tr-${monthsAgo}`, ...over }),
+  });
+}
+type Rent = Partial<TransferLink> & { day?: number; amount?: number; title?: string };
+const rents = (over: Rent = {}) => [3, 2, 1].map((ago) => rent(ago, over));
+
+describe("transferencia que falta", () => {
+  it("se propone con los datos de la última", () => {
+    const list = [rent(3), rent(2, { amount: 52_000 }), rent(1, { day: 4, title: " ARRIENDO " })];
+
+    expect(run(list)).toEqual([
+      {
+        kind: "transfer",
+        key: "transfer|arriendo|f-2|2026-12",
+        title: "ARRIENDO",
+        counterpartFamilyName: "Casa",
+        transferId: "tr-1",
+        amount: 50_000,
+        usualDay: 5,
+      },
+    ]);
+  });
+
+  it("solo tras el margen, en los tres meses y con montos parecidos", () => {
+    expect(run(rents(), "2026-12-08")).toEqual([]);
+    expect(run([rent(3, { amount: 45_000 }), rent(2, { amount: 55_000 }), rent(1)])).toHaveLength(
+      1,
+    );
+    expect(run([rent(3, { amount: 44_999 }), rent(2), rent(1)])).toEqual([]);
+    expect(run([rent(3), rent(1)])).toEqual([]);
+  });
+
+  it("no en el destino, sin acceso a la otra familia o separada", () => {
+    expect(run(rents({ direction: "IN" }))).toEqual([]);
+    expect(run(rents({ counterpartFamilyId: null }))).toEqual([]);
+    expect(run(rents({ linked: false }))).toEqual([]);
+  });
+
+  it("cada destino cuenta por separado", () => {
+    expect(run([...rents(), rent(0, { day: 1 })])).toEqual([]);
+    expect(run([...rents(), rent(0, { day: 1, counterpartFamilyId: "f-3" })])).toHaveLength(1);
+    expect(run([rent(3), rent(2, { counterpartFamilyId: "f-3" }), rent(1)])).toEqual([]);
+  });
+
+  it("va después de los gastos", () => {
+    const list = [...rents({ day: 2 }), ...three()];
+    expect(keys(list)).toEqual(["recurring|netflix|subs|2026-12", "transfer|arriendo|f-2|2026-12"]);
+  });
+});

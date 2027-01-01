@@ -7,7 +7,7 @@ Estados: `Pendiente` · `En curso` · `Bloqueada` · `Hecha`.
 | ID | Objetivo | Depende de | Criterios | Validación | Estado |
 | --- | --- | --- | --- | --- | --- |
 | **Entrega 1: lo que falta por registrar** | | | | | |
-| T-01 | Reglas de gastos y transferencias que faltan, y descartes | — | CA-02, CA-03, CA-07 | Pruebas unitarias con los casos de la app | Pendiente |
+| T-01 | Reglas de gastos y transferencias que faltan, y descartes | — | CA-02, CA-03, CA-07 | Pruebas unitarias con los casos de la app | Hecha |
 | T-02 | Bandeja en «IA»: tarjetas, descartar y registrar un gasto | T-01 | CA-01, CA-02, CA-07 | Componentes y backend local | Pendiente |
 | T-03 | Registrar una transferencia frecuente | T-02 | CA-03 | Componentes y backend local | Pendiente |
 | T-04 | Navegador, documentación y PR | T-03 | CA-01 a CA-03, CA-07 | Playwright, PR y sitio publicado | Pendiente |
@@ -21,3 +21,6 @@ Estados: `Pendiente` · `En curso` · `Bloqueada` · `Hecha`.
 | T-10 | Navegador, documentación y PR | T-09 | Todos | Playwright, PR y sitio publicado | Pendiente |
 
 ## Evidencia
+- **T-01 (2027-01-01):** casos portados de la app (recurrente, transferencia, concepto y descartes),
+  vistos fallar antes de escribir el código. Las reglas de presupuestos y de ordenar categorías llegan
+  en T-05 y T-08. `npm run lint`, `npm run build` y `npm test` (410).

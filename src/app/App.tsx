@@ -14,6 +14,7 @@ import { forgetLastMethods } from "../features/movements/lastMethod";
 import { NotFoundPage } from "../features/not-found/NotFoundPage";
 import { NotificationsPage } from "../features/notifications/NotificationsPage";
 import { INVITATIONS_PATH, NOTIFICATIONS_PATH } from "../features/notifications/paths";
+import { forgetDismissed } from "../features/proposals/dismissed";
 import { SignedInLayout } from "./SignedInLayout";
 import { sections } from "./sections";
 
@@ -25,6 +26,7 @@ export function App() {
     if (state.status !== "signedOut") return;
     forgetActiveFamily();
     forgetLastMethods();
+    forgetDismissed();
   }, [state.status]);
 
   return (
