@@ -8,6 +8,7 @@ import { createSession } from "../auth/session";
 
 // «IA» se visita de paso: sus destacados tienen sus propias pruebas
 vi.mock("../ai/MonthHighlights", () => ({ MonthHighlights: () => null }));
+vi.mock("../proposals/Proposals", () => ({ Proposals: () => null }));
 
 const t = texts.assistant;
 const ok = (body: unknown): Reply => ({ status: 200, body });

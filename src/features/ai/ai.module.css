@@ -165,8 +165,19 @@
   align-items: start;
 }
 
+.side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-lg);
+}
+
 .side p {
   overflow-wrap: anywhere;
+}
+
+/* la frase en su línea y las acciones debajo */
+.list .sentence {
+  flex-basis: 100%;
 }
 
 /* en ancho, los destacados en una columna al lado */
@@ -197,7 +208,6 @@
   justify-content: center;
   align-items: center;
   min-height: 48px;
-  margin-top: var(--space-md);
   padding: 0 var(--space-md);
   border: 1px solid var(--outline-variant);
   border-radius: 12px;

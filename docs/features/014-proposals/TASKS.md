@@ -8,7 +8,7 @@ Estados: `Pendiente` · `En curso` · `Bloqueada` · `Hecha`.
 | --- | --- | --- | --- | --- | --- |
 | **Entrega 1: lo que falta por registrar** | | | | | |
 | T-01 | Reglas de gastos y transferencias que faltan, y descartes | — | CA-02, CA-03, CA-07 | Pruebas unitarias con los casos de la app | Hecha |
-| T-02 | Bandeja en «IA»: tarjetas, descartar y registrar un gasto | T-01 | CA-01, CA-02, CA-07 | Componentes y backend local | Pendiente |
+| T-02 | Bandeja en «IA»: tarjetas, descartar y registrar un gasto | T-01 | CA-01, CA-02, CA-07 | Componentes y backend local | Hecha |
 | T-03 | Registrar una transferencia frecuente | T-02 | CA-03 | Componentes y backend local | Pendiente |
 | T-04 | Navegador, documentación y PR | T-03 | CA-01 a CA-03, CA-07 | Playwright, PR y sitio publicado | Pendiente |
 | **Entrega 2: presupuestos del mes** | | | | | |
@@ -24,3 +24,6 @@ Estados: `Pendiente` · `En curso` · `Bloqueada` · `Hecha`.
 - **T-01 (2027-01-01):** casos portados de la app (recurrente, transferencia, concepto y descartes),
   vistos fallar antes de escribir el código. Las reglas de presupuestos y de ordenar categorías llegan
   en T-05 y T-08. `npm run lint`, `npm run build` y `npm test` (410).
+- **T-02 (2027-01-01):** `npm run lint`, `npm run build` y `npm test` (416). Contra el backend local,
+  con el reloj del navegador en el 12 de diciembre: la tarjeta aparece, al registrar desaparece y a
+  360 px no hay desplazamiento lateral.

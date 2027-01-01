@@ -39,12 +39,24 @@ type Props = {
   onStale: () => void;
   /** Con qué empieza un alta abierta desde una categoría. */
   initial?: { type: CategoryType; categoryId: string };
+  /** Un alta de algo propuesto: empieza con sus datos y la fecha de hoy. */
+  proposal?: Proposed;
   /** Lo que ya se había escrito al volver desde «Transferencia». */
   draft?: Draft;
   /** Solo en un alta de quien tiene dos familias. */
   onTransfer?: (draft: Draft) => void;
   /** Revisar una sugerencia: se guarda confirmándola en lugar de crear. */
   review?: Review;
+};
+
+type Proposed = {
+  type: CategoryType;
+  amount: string;
+  concept: string;
+  categoryId: string;
+  tagId: string;
+  /** Si ya no está activo queda vacío: no se propone otro. */
+  methodId: string;
 };
 
 export type Review = {
@@ -103,7 +115,8 @@ export function MovementFormDialog(props: Props) {
   // lo que ya está guardado: cambia si al editar solo se guarda una parte
   const [saved, setSaved] = useState(
     () =>
-      review?.initial ?? {
+      review?.initial ??
+      (props.proposal && { ...props.proposal, date: today, note: "" }) ?? {
         type: movement?.type ?? initial?.type ?? ("EXPENSE" as CategoryType),
         amount: movement ? amountText(movement.amount.amount, currency) : "",
         concept: movement?.title ?? "",
@@ -144,7 +157,7 @@ export function MovementFormDialog(props: Props) {
   const remembered = lastMethod(userId, familyId);
   const proposed =
     [remembered, review?.defaultMethodId].find((id) => active.some((one) => one.id === id)) ?? "";
-  const methodId = chosenMethod ?? (movement ? saved.methodId : proposed);
+  const methodId = chosenMethod ?? (movement || props.proposal ? saved.methodId : proposed);
   const dirty =
     amount !== saved.amount ||
     concept !== saved.concept ||
