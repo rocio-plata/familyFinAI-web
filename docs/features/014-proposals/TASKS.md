@@ -9,7 +9,7 @@ Estados: `Pendiente` · `En curso` · `Bloqueada` · `Hecha`.
 | **Entrega 1: lo que falta por registrar** | | | | | |
 | T-01 | Reglas de gastos y transferencias que faltan, y descartes | — | CA-02, CA-03, CA-07 | Pruebas unitarias con los casos de la app | Hecha |
 | T-02 | Bandeja en «IA»: tarjetas, descartar y registrar un gasto | T-01 | CA-01, CA-02, CA-07 | Componentes y backend local | Hecha |
-| T-03 | Registrar una transferencia frecuente | T-02 | CA-03 | Componentes y backend local | Pendiente |
+| T-03 | Registrar una transferencia frecuente | T-02 | CA-03 | Componentes y backend local | Hecha |
 | T-04 | Navegador, documentación y PR | T-03 | CA-01 a CA-03, CA-07 | Playwright, PR y sitio publicado | Pendiente |
 | **Entrega 2: presupuestos del mes** | | | | | |
 | T-05 | Reglas de la propuesta de presupuestos | T-04 | CA-04 | Pruebas unitarias | Pendiente |
@@ -27,3 +27,6 @@ Estados: `Pendiente` · `En curso` · `Bloqueada` · `Hecha`.
 - **T-02 (2027-01-01):** `npm run lint`, `npm run build` y `npm test` (416). Contra el backend local,
   con el reloj del navegador en el 12 de diciembre: la tarjeta aparece, al registrar desaparece y a
   360 px no hay desplazamiento lateral.
+- **T-03 (2027-01-01):** `npm run lint`, `npm run build` y `npm test` (418). Contra el backend local
+  con dos familias y el reloj del navegador en el 12 de diciembre: la tarjeta aparece, al guardar se
+  crea también el ingreso en la otra familia y la tarjeta desaparece.

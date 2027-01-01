@@ -469,6 +469,8 @@ export const texts = {
     none: "No hay propuestas por ahora.",
     expense: (title: string, amount: string, day: number) =>
       `«${title}» (${amount}) suele registrarse cerca del día ${day} y este mes aún no está.`,
+    transfer: (title: string, amount: string, family: string, day: number) =>
+      `«${title}» (${amount} a ${family}) suele registrarse cerca del día ${day} y este mes aún no está.`,
     register: "Registrar",
     registerOf: (title: string) => `Registrar «${title}»`,
     discard: "Descartar",

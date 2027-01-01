@@ -192,7 +192,7 @@ function Assistant({ familyId, currency }: { familyId: string; currency: string 
           familyId={familyId}
           currency={currency}
           changes={changes}
-          onSaved={() => saved(t.saved)}
+          onSaved={(transfer) => saved(transfer ? texts.movements.transfer.saved : t.saved)}
         />
         <Link to={ASSISTANT_PATH} className={styles.ask}>
           {texts.assistant.open}

@@ -14,8 +14,9 @@ import {
   monthRange,
   shiftMonth,
 } from "../movements/rules";
+import { TransferFormDialog } from "../movements/TransferFormDialog";
 import { dismiss, notDismissed } from "./dismissed";
-import { type MissingExpense, missing, type Proposal } from "./rules";
+import { missing, type Proposal } from "./rules";
 
 const t = texts.proposals;
 
@@ -24,7 +25,7 @@ type Props = {
   currency: string;
   /** Cambia al registrar algo en la página: hay que volver a calcular. */
   changes: number;
-  onSaved: () => void;
+  onSaved: (transfer: boolean) => void;
 };
 
 export function Proposals({ familyId, currency, changes, onSaved }: Props) {
@@ -55,7 +56,7 @@ export function Proposals({ familyId, currency, changes, onSaved }: Props) {
 
   const [list, setList] = useState<Proposal[]>();
   const [dismissals, setDismissals] = useState(0);
-  const [registering, setRegistering] = useState<MissingExpense>();
+  const [registering, setRegistering] = useState<Proposal>();
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: `dismissals` obliga a leerlos de nuevo
   useEffect(() => {
@@ -67,7 +68,7 @@ export function Proposals({ familyId, currency, changes, onSaved }: Props) {
       previous: [last.data, second.data, third.data],
       categories: categories.data,
       currency,
-    }).filter((one) => one.kind === "expense");
+    });
     void notDismissed(found, userId, familyId, today).then((next) => {
       if (latest) setList(next);
     });
@@ -86,6 +87,8 @@ export function Proposals({ familyId, currency, changes, onSaved }: Props) {
     familyId,
     dismissals,
   ]);
+
+  const close = () => setRegistering(undefined);
 
   async function discard(key: string) {
     await dismiss(userId, familyId, key, today);
@@ -113,24 +116,20 @@ export function Proposals({ familyId, currency, changes, onSaved }: Props) {
         <ul className={styles.list}>
           {list.map((one) => (
             <li key={one.key}>
-              <p className={styles.sentence}>
-                {t.expense(one.title, formatMoney(one.amount, currency), one.usualDay)}
-              </p>
+              <p className={styles.sentence}>{sentence(one, currency)}</p>
               <div className={styles.buttons}>
-                {one.kind === "expense" && (
-                  <button
-                    type="button"
-                    className={movementStyles.action}
-                    aria-label={t.registerOf(one.title)}
-                    onClick={(event) => {
-                      // Safari no enfoca al pulsar, y el diálogo devuelve el foco a quien lo tenía
-                      event.currentTarget.focus();
-                      setRegistering(one);
-                    }}
-                  >
-                    {t.register}
-                  </button>
-                )}
+                <button
+                  type="button"
+                  className={movementStyles.action}
+                  aria-label={t.registerOf(one.title)}
+                  onClick={(event) => {
+                    // Safari no enfoca al pulsar, y el diálogo devuelve el foco a quien lo tenía
+                    event.currentTarget.focus();
+                    setRegistering(one);
+                  }}
+                >
+                  {t.register}
+                </button>
                 <button
                   type="button"
                   className={movementStyles.action}
@@ -144,7 +143,7 @@ export function Proposals({ familyId, currency, changes, onSaved }: Props) {
           ))}
         </ul>
       )}
-      {registering && (
+      {registering?.kind === "expense" && (
         <MovementFormDialog
           familyId={familyId}
           currency={currency}
@@ -156,14 +155,34 @@ export function Proposals({ familyId, currency, changes, onSaved }: Props) {
             tagId: registering.tagId ?? "",
             methodId: registering.methodId ?? "",
           }}
-          onClose={() => setRegistering(undefined)}
+          onClose={close}
           onStale={reload}
           onSaved={() => {
-            setRegistering(undefined);
-            onSaved();
+            close();
+            onSaved(false);
+          }}
+        />
+      )}
+      {registering?.kind === "transfer" && (
+        <TransferFormDialog
+          familyId={familyId}
+          currency={currency}
+          copyOf={registering.transferId}
+          onClose={close}
+          onStale={reload}
+          onSaved={() => {
+            close();
+            onSaved(true);
           }}
         />
       )}
     </section>
   );
+}
+
+function sentence(one: Proposal, currency: string) {
+  const amount = formatMoney(one.amount, currency);
+  return one.kind === "expense"
+    ? t.expense(one.title, amount, one.usualDay)
+    : t.transfer(one.title, amount, one.counterpartFamilyName, one.usualDay);
 }
