@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Budget } from "../budgets/rules";
 import type { Category } from "../categories/rules";
 import type { Movement, TransferLink } from "../movements/rules";
-import { budgetPlan, conceptKey, missing, proposedLimit } from "./rules";
+import { budgetPlan, conceptKey, missing, proposedLimit, recategorizations } from "./rules";
 
 const today = "2026-12-12";
 
@@ -302,5 +302,92 @@ describe("presupuestos del mes", () => {
     expect(
       [955_000, 95_535, 135, 19, 300_000, 2_986_000].map((total) => proposedLimit(total)),
     ).toEqual([320_000, 32_000, 45, 7, 100_000, 1_000_000]);
+  });
+});
+
+describe("ordenar categorías", () => {
+  const tag = (id: string, status: "ACTIVE" | "DEPRECATED") => ({
+    id,
+    name: id,
+    status,
+    displayOrder: 0,
+  });
+  const list = [
+    { ...category("transport"), tags: [tag("t-app", "ACTIVE"), tag("t-old", "DEPRECATED")] },
+    category("food"),
+    category("other"),
+    { ...category("old"), status: "DEPRECATED" as const },
+    { ...category("salary"), type: "INCOME" as const },
+  ];
+  const uber = (ago: number, categoryId: string, day = 1, over: Partial<Movement> = {}) =>
+    movement(ago, day, { amount: clp(5000), title: "Uber", categoryId, ...over });
+  const times = (count: number, categoryId: string, over: Partial<Movement> = {}, ago = 1) =>
+    Array.from({ length: count }, (_, index) => uber(ago, categoryId, index + 1, over));
+
+  function run(movements: Movement[]) {
+    const of = (ago: number) => movements.filter((one) => monthsAgoOf(one, today) === ago);
+    return recategorizations({
+      today,
+      current: of(0),
+      previous: [of(1), of(2), of(3)],
+      categories: list,
+      currency: "CLP",
+    });
+  }
+
+  it("propone mover los que están fuera de la habitual, del más reciente al más antiguo", () => {
+    const habitual = [0, 1, 2, 3].flatMap((ago) => times(3, "transport", { tagId: "t-app" }, ago));
+    const outside = [uber(2, "other"), uber(1, "other", 3), uber(0, "food")];
+
+    expect(run([...habitual, ...outside])).toEqual([
+      {
+        kind: "recategorize",
+        key: "recategorize|uber|EXPENSE|transport",
+        title: "Uber",
+        type: "EXPENSE",
+        categoryId: "transport",
+        tagId: "t-app",
+        movements: [outside[2], outside[1], outside[0]],
+      },
+    ]);
+  });
+
+  it("hacen falta 4 movimientos y el 75 % en la habitual", () => {
+    expect(run([...times(6, "transport"), ...times(4, "other", {}, 2)])).toEqual([]);
+    expect(run([...times(3, "transport"), uber(2, "other")])).toHaveLength(1);
+    expect(run([...times(2, "transport"), uber(2, "other")])).toEqual([]);
+  });
+
+  it("no propone hacia una categoría archivada ni mezcla gastos e ingresos", () => {
+    expect(run([...times(4, "old"), uber(2, "other")])).toEqual([]);
+    expect(run([...times(4, "transport"), uber(2, "salary", 1, { type: "INCOME" })])).toEqual([]);
+  });
+
+  it("no cuenta las transferencias ni otra moneda", () => {
+    expect(run([...times(12, "transport"), uber(1, "food", 20, { transfer: link() })])).toEqual([]);
+    const usd = { amount: { amount: 1, currency: "USD" } };
+    expect(run([...times(12, "transport"), uber(1, "food", 20, usd)])).toEqual([]);
+  });
+
+  it("la etiqueta es la más usada y activa; en empate, la del más reciente", () => {
+    const other = uber(2, "other");
+    expect(run([...times(4, "transport", { tagId: "t-old" }), other])[0]?.tagId).toBeNull();
+    const untagged = [...times(3, "transport"), uber(1, "transport", 9, { tagId: "t-app" })];
+    expect(run([...untagged, other])[0]?.tagId).toBeNull();
+    const tied = [
+      uber(1, "transport", 20, { tagId: "t-app" }),
+      uber(1, "transport", 2),
+      uber(2, "transport", 1, { tagId: "t-app" }),
+      uber(2, "transport", 3),
+      uber(3, "other"),
+    ];
+    expect(run(tied)[0]?.tagId).toBe("t-app");
+  });
+
+  it("primero las que afectan a más movimientos", () => {
+    const copec = (categoryId: string, day: number) => uber(1, categoryId, day, { title: "Copec" });
+    const few = [...[1, 2, 3, 4].map((day) => copec("transport", day)), copec("other", 5)];
+    const many = [...times(8, "transport"), uber(2, "other"), uber(3, "other")];
+    expect(run([...few, ...many]).map(({ title }) => title)).toEqual(["Uber", "Copec"]);
   });
 });

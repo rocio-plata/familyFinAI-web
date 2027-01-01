@@ -494,6 +494,32 @@ export const texts = {
           .filter(Boolean)
           .join(" "),
     },
+    move: {
+      sentence: (title: string, count: number, category: string) =>
+        count === 1
+          ? `1 movimiento de «${title}» está fuera de ${category}, su categoría habitual.`
+          : `${count} movimientos de «${title}» están fuera de ${category}, su categoría habitual.`,
+      move: "Mover",
+      moveOf: (title: string) => `Mover los movimientos de «${title}»`,
+      discardOf: (title: string) => `Descartar mover «${title}»`,
+      title: (title: string) => `Mover «${title}»`,
+      hint: (category: string) => `Los marcados pasan a ${category}.`,
+      nothing: "Marca al menos un movimiento.",
+      done: "Movido.",
+      gone: "Ya no existe.",
+      targetGone: "La categoría de destino ya no está disponible. No se movió nada más.",
+      failed: (count: number) =>
+        count === 1
+          ? "No se pudo mover 1 movimiento."
+          : `No se pudieron mover ${count} movimientos.`,
+      moved: (count: number, gone: number) =>
+        [
+          count === 1 ? "Se movió 1 movimiento." : `Se movieron ${count} movimientos.`,
+          gone > 0 && (gone === 1 ? "1 ya no existía." : `${gone} ya no existían.`),
+        ]
+          .filter(Boolean)
+          .join(" "),
+    },
     register: "Registrar",
     registerOf: (title: string) => `Registrar «${title}»`,
     discard: "Descartar",

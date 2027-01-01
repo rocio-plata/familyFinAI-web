@@ -235,3 +235,70 @@ export function budgetPlan(input: BudgetPlanInput): BudgetPlan | undefined {
     });
   return items.length > 0 ? { kind: "budgets", key: `budgets|${month}`, month, items } : undefined;
 }
+
+export type Recategorize = {
+  kind: "recategorize";
+  key: string;
+  title: string;
+  type: Movement["type"];
+  /** La categoría habitual del concepto y su etiqueta más usada. */
+  categoryId: string;
+  tagId: string | null;
+  /** Los que están fuera, del más reciente al más antiguo. */
+  movements: Movement[];
+};
+
+/** Movimientos necesarios de un concepto para proponer ordenarlo. */
+const MIN_CONCEPT_MOVEMENTS = 4;
+
+/** La más frecuente en la habitual, en empate la del más reciente, si sigue activa. */
+function targetTag(habitual: Movement[], target: Category) {
+  const counts = new Map<string | null, number>();
+  for (const { tagId } of habitual) {
+    counts.set(tagId ?? null, (counts.get(tagId ?? null) ?? 0) + 1);
+  }
+  const top = Math.max(...counts.values());
+  const latest = [...habitual]
+    .sort(newestFirst)
+    .find((one) => counts.get(one.tagId ?? null) === top);
+  const active = target.tags.some((tag) => tag.id === latest?.tagId && tag.status === "ACTIVE");
+  return active ? (latest?.tagId ?? null) : null;
+}
+
+/** Conceptos casi siempre en una categoría activa y alguna vez en otra. */
+export function recategorizations(input: ProposalsInput): Recategorize[] {
+  // las transferencias se cambian desde su formulario
+  const all = [input.current, ...input.previous]
+    .flat()
+    .filter((one) => !one.transfer && one.amount.currency === input.currency);
+  const groups = groupBy(all, (one) => JSON.stringify([conceptKey(one.title), one.type]));
+
+  return [...groups]
+    .flatMap(([group, movements]): Recategorize[] => {
+      const [concept, type] = JSON.parse(group) as [string, Movement["type"]];
+      if (!concept || movements.length < MIN_CONCEPT_MOVEMENTS) return [];
+      const [categoryId, habitual] = [...groupBy(movements, (one) => one.categoryId)].sort(
+        (a, b) => b[1].length - a[1].length,
+      )[0] as [string, Movement[]];
+      // al menos el 75 % en la habitual
+      if (habitual.length * 4 < movements.length * 3) return [];
+      const target = input.categories.find(({ id }) => id === categoryId);
+      const outside = movements.filter((one) => one.categoryId !== categoryId);
+      if (target?.status !== "ACTIVE" || outside.length === 0) return [];
+      return [
+        {
+          kind: "recategorize",
+          key: `recategorize|${concept}|${type}|${categoryId}`,
+          title: ([...movements].sort(newestFirst)[0] as Movement).title.trim(),
+          type,
+          categoryId,
+          tagId: targetTag(habitual, target),
+          movements: outside.sort(newestFirst),
+        },
+      ];
+    })
+    .sort((a, b) => {
+      const [first, second] = [conceptKey(a.title), conceptKey(b.title)];
+      return b.movements.length - a.movements.length || (first < second ? -1 : 1);
+    });
+}

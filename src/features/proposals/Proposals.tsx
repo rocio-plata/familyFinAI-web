@@ -19,7 +19,17 @@ import {
 import { TransferFormDialog } from "../movements/TransferFormDialog";
 import { BudgetPlanDialog } from "./BudgetPlanDialog";
 import { dismiss, notDismissed } from "./dismissed";
-import { type BudgetPlan, budgetPlan, missing, type Proposal } from "./rules";
+import { RecategorizeDialog } from "./RecategorizeDialog";
+import {
+  type BudgetPlan,
+  budgetPlan,
+  missing,
+  type Proposal,
+  type Recategorize,
+  recategorizations,
+} from "./rules";
+
+type Card = Proposal | BudgetPlan | Recategorize;
 
 const t = texts.proposals;
 
@@ -60,9 +70,9 @@ export function Proposals({ familyId, currency, changes, onSaved }: Props) {
     if (changes > 0) reload();
   }, [changes]);
 
-  const [list, setList] = useState<(Proposal | BudgetPlan)[]>();
+  const [list, setList] = useState<Card[]>();
   const [dismissals, setDismissals] = useState(0);
-  const [registering, setRegistering] = useState<Proposal | BudgetPlan>();
+  const [registering, setRegistering] = useState<Card>();
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: `dismissals` obliga a leerlos de nuevo
   useEffect(() => {
@@ -81,7 +91,7 @@ export function Proposals({ familyId, currency, changes, onSaved }: Props) {
       ...input,
       budgets: { current: budgets.data, next: nextBudgets.data },
     });
-    const found = [...missing(input), ...(plan ? [plan] : [])];
+    const found = [...missing(input), ...(plan ? [plan] : []), ...recategorizations(input)];
     void notDismissed(found, userId, familyId, today).then((next) => {
       if (latest) setList(next);
     });
@@ -132,7 +142,7 @@ export function Proposals({ familyId, currency, changes, onSaved }: Props) {
       {list && list.length > 0 && (
         <ul className={styles.list}>
           {list.map((one) => {
-            const { text, action, name, discardName } = cardOf(one, currency);
+            const { text, action, name, discardName } = cardOf(one, currency, categories.data);
             return (
               <li key={one.key}>
                 <p className={styles.sentence}>{text}</p>
@@ -214,11 +224,37 @@ export function Proposals({ familyId, currency, changes, onSaved }: Props) {
           }}
         />
       )}
+      {registering?.kind === "recategorize" && categories.data && (
+        <RecategorizeDialog
+          proposal={registering}
+          categories={categories.data}
+          familyId={familyId}
+          onClose={() => {
+            close();
+            // la categoría de destino pudo archivarse mientras tanto
+            reload();
+          }}
+          onDone={(moved, gone) => {
+            close();
+            reload();
+            onSaved(t.move.moved(moved, gone));
+          }}
+        />
+      )}
     </section>
   );
 }
 
-function cardOf(one: Proposal | BudgetPlan, currency: string) {
+function cardOf(one: Card, currency: string, categories: Category[] = []) {
+  if (one.kind === "recategorize") {
+    const target = categories.find(({ id }) => id === one.categoryId)?.name ?? "";
+    return {
+      text: t.move.sentence(one.title, one.movements.length, target),
+      action: t.move.move,
+      name: t.move.moveOf(one.title),
+      discardName: t.move.discardOf(one.title),
+    };
+  }
   if (one.kind === "budgets") {
     const month = monthLabel(one.month);
     return {
