@@ -27,7 +27,7 @@ continuación; no reemplaza a la SPEC, el PLAN ni las TASKS de cada una.
 | 11 | Reportes | `011-reports` | 014 | Hecha | Publicada y verificada por la usuaria |
 | 12 | Registro con IA por texto y recibo | `012-ai-entry` | 015, 017, 021 | Hecha | Publicada y verificada por la usuaria; el recibo se sube desde el computador |
 | 13 | Asistente y destacados del mes | `013-assistant` | 018 | Hecha | Publicada y verificada por la usuaria |
-| 14 | Bandeja de propuestas | `014-proposals` | 019, 021 | Tareas | |
+| 14 | Bandeja de propuestas | `014-proposals` | 019, 021 | En curso | |
 
 ## Diferencias acordadas con la app
 
